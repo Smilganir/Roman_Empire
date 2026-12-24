@@ -5,6 +5,7 @@ import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
 import { YEAR_ALIASES, YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
+import { VizTooltip } from "./VizTooltip";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -78,6 +79,7 @@ export default function App() {
             <Timeline
               year={year}
               emperors={data.emperors}
+              timeline={data.timeline}
               highlight={highlight}
               onYear={setYear}
               onEmperor={(name) =>
@@ -158,10 +160,7 @@ export default function App() {
             <div className="attr">© OpenFreeMap © OpenStreetMap</div>
 
             {(hoverEvent || hoverCity) && (
-              <div
-                className="tooltip"
-                style={{ left: tipPos.x + 16, top: tipPos.y + 16 }}
-              >
+              <VizTooltip x={tipPos.x} y={tipPos.y}>
                 {hoverEvent && (
                   <>
                     <div>{hoverEvent.yearLabel}</div>
@@ -196,7 +195,7 @@ export default function App() {
                     </div>
                   </>
                 )}
-              </div>
+              </VizTooltip>
             )}
           </div>
 

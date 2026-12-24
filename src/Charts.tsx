@@ -1,13 +1,25 @@
+import { useEffect, useState, type PointerEvent } from "react";
 import {
   COIN_EMPERORS,
   EMPEROR_COLORS,
   GROUP_COLORS,
   ROAD_COLORS,
+  asset,
   formatAreaPie,
   formatMillions,
   formatRoadK,
 } from "./constants";
 import type { Highlight, Stats } from "./types";
+import { TipRows, VizTooltip } from "./VizTooltip";
+
+const COIN_FILES: Record<string, string> = {
+  Rome: "rome",
+  Augustus: "augustus",
+  Trajan: "trajan",
+  "Julius Caesar": "caesar",
+  Claudius: "claudius",
+  "Pompey the Great": "pompey",
+};
 
 export function EmperorsArea({
   stats,
@@ -25,6 +37,30 @@ export function EmperorsArea({
   })).filter((r) => r.value > 0);
 
   const max = 2_000_000;
+  const [tip, setTip] = useState<{
+    name: string;
+    area: string;
+    x: number;
+    y: number;
+    sticky: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!tip?.sticky) return;
+    const close = () => setTip(null);
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [tip?.sticky]);
+
+  function show(name: string, value: number, ev: PointerEvent, sticky: boolean) {
+    setTip({
+      name,
+      area: formatMillions(value),
+      x: ev.clientX,
+      y: ev.clientY,
+      sticky,
+    });
+  }
 
   return (
     <div className="emperors-card">
@@ -34,15 +70,42 @@ export function EmperorsArea({
       <div style={{ borderTop: "1px solid #ccc", marginBottom: 6 }} />
       {rows.map((r) => {
         const dim = Boolean(highlight.emperor && highlight.emperor !== r.name);
+        const coin = COIN_FILES[r.name];
         return (
           <div
             key={r.name}
             className={`bar-row${dim ? " dim" : ""}`}
             onClick={() => onEmperor(highlight.emperor === r.name ? null : r.name)}
-            title={`${r.label}\nProvinces Area: ${Math.round(r.value).toLocaleString()}`}
+            onPointerEnter={(ev) => {
+              if (ev.pointerType === "mouse") show(r.name, r.value, ev, false);
+            }}
+            onPointerMove={(ev) => {
+              if (ev.pointerType !== "mouse") return;
+              setTip((cur) =>
+                cur && !cur.sticky ? { ...cur, x: ev.clientX, y: ev.clientY } : cur,
+              );
+            }}
+            onPointerLeave={(ev) => {
+              if (ev.pointerType === "mouse") {
+                setTip((cur) => (cur?.sticky ? cur : null));
+              }
+            }}
+            onPointerUp={(ev) => {
+              if (ev.pointerType === "mouse") return;
+              ev.stopPropagation();
+              show(r.name, r.value, ev, true);
+            }}
           >
             <div className="bar-name">{r.label}</div>
-            <div className="coin">{r.name.slice(0, 2)}</div>
+            {coin ? (
+              <img
+                className="coin-img"
+                src={asset(`images/coins/${coin}.png`)}
+                alt=""
+              />
+            ) : (
+              <div className="coin">{r.name.slice(0, 2)}</div>
+            )}
             <div className="bar-track">
               <div
                 className="bar-fill"
@@ -56,6 +119,14 @@ export function EmperorsArea({
           </div>
         );
       })}
+      {tip && (
+        <VizTooltip x={tip.x} y={tip.y}>
+          <TipRows
+            title={tip.name}
+            rows={[{ label: "Provinces Area:", value: tip.area }]}
+          />
+        </VizTooltip>
+      )}
     </div>
   );
 }

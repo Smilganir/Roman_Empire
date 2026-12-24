@@ -338,15 +338,17 @@ export default function EmpireMap({
       const hits = map.queryRenderedFeatures(e.point, {
         layers: ["events", "cities"].filter((id) => map.getLayer(id)),
       });
+      const canvas = map.getCanvas().getBoundingClientRect();
+      const point = { x: canvas.left + e.point.x, y: canvas.top + e.point.y };
       const ev = hits.find((h) => h.layer.id === "events");
       if (ev) {
-        onHoverEvent(ev.properties as unknown as MapEvent, e.point);
+        onHoverEvent(ev.properties as unknown as MapEvent, point);
         onHoverCity(null);
         return;
       }
       const city = hits.find((h) => h.layer.id === "cities");
       if (city) {
-        onHoverCity(city.properties as unknown as City, e.point);
+        onHoverCity(city.properties as unknown as City, point);
         onHoverEvent(null);
         return;
       }

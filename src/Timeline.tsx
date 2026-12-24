@@ -1,5 +1,7 @@
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { YEAR_VALUES, asset } from "./constants";
-import type { Emperor, Highlight } from "./types";
+import type { Emperor, Highlight, TimelineRow } from "./types";
+import { TipRows, VizTooltip } from "./VizTooltip";
 
 const RULE_MIN = -79;
 const RULE_MAX = 117;
@@ -79,9 +81,18 @@ function pct(year: number): number {
   return ((year - RULE_MIN) / (RULE_MAX - RULE_MIN)) * 100;
 }
 
+interface TipState {
+  node: ReactNode;
+  x: number;
+  y: number;
+  sticky: boolean;
+  wide?: boolean;
+}
+
 interface Props {
   year: number;
   emperors: Emperor[];
+  timeline: TimelineRow[];
   highlight: Highlight;
   onYear: (year: number) => void;
   onEmperor: (name: string | null) => void;
@@ -91,11 +102,68 @@ interface Props {
 export default function Timeline({
   year,
   emperors,
+  timeline,
   highlight,
   onYear,
   onEmperor,
   onDynasty,
 }: Props) {
+  const [tip, setTip] = useState<TipState | null>(null);
+
+  const tickInfo = useMemo(() => {
+    const map = new Map<number, { date: string; title: string }>();
+    for (const row of timeline) {
+      const y = Math.trunc(row.cleanYear);
+      const prev = map.get(y);
+      if (!prev || (!prev.title && row.eventTitle)) {
+        map.set(y, {
+          date: row.established ?? "",
+          title: row.eventTitle ?? "",
+        });
+      }
+    }
+    return map;
+  }, [timeline]);
+
+  useEffect(() => {
+    if (!tip?.sticky) return;
+    const close = () => setTip(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [tip?.sticky]);
+
+  function show(node: ReactNode, ev: PointerEvent, sticky: boolean, wide = false) {
+    setTip({ node, x: ev.clientX, y: ev.clientY, sticky, wide });
+  }
+
+  function hoverProps(node: ReactNode, wide = false) {
+    return {
+      onPointerEnter: (ev: PointerEvent) => {
+        if (ev.pointerType === "mouse") show(node, ev, false, wide);
+      },
+      onPointerMove: (ev: PointerEvent) => {
+        if (ev.pointerType !== "mouse") return;
+        setTip((cur) =>
+          cur && !cur.sticky ? { ...cur, x: ev.clientX, y: ev.clientY } : cur,
+        );
+      },
+      onPointerLeave: (ev: PointerEvent) => {
+        if (ev.pointerType === "mouse") {
+          setTip((cur) => (cur?.sticky ? cur : null));
+        }
+      },
+      onPointerUp: (ev: PointerEvent) => {
+        if (ev.pointerType === "mouse") return;
+        ev.stopPropagation();
+        show(node, ev, true, wide);
+      },
+    };
+  }
+
   return (
     <div className="timeline">
       <div className="timeline-scroll">
@@ -109,13 +177,23 @@ export default function Timeline({
             }}
           >
             <div className="axis-line" />
-            {YEAR_VALUES.map((y) => (
-              <span
-                key={y}
-                className="axis-tick"
-                style={{ left: `${pct(y)}%` }}
-              />
-            ))}
+            {YEAR_VALUES.map((y) => {
+              const info = tickInfo.get(y);
+              const node = info ? (
+                <>
+                  <div className="viz-tip-title">{info.date}</div>
+                  {info.title ? <div className="viz-tip-body">{info.title}</div> : null}
+                </>
+              ) : null;
+              return (
+                <span
+                  key={y}
+                  className="axis-tick"
+                  style={{ left: `${pct(y)}%` }}
+                  {...(node ? hoverProps(node) : {})}
+                />
+              );
+            })}
             {AXIS_MARKS.map((m) => (
               <span
                 key={m.year}
@@ -129,6 +207,18 @@ export default function Timeline({
             {DYNASTIES.map((d) => {
               const dim =
                 highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
+              const sample = emperors.find((e) => e.dynastyOrder === d.order);
+              const node = sample ? (
+                <>
+                  <div className="viz-tip-title viz-tip-pre">
+                    {sample.dynastyLabel}
+                  </div>
+                  <div className="viz-tip-period">{sample.dynastyPeriod}</div>
+                  <div className="viz-tip-bio viz-tip-pre">
+                    {sample.dynastyDescription}
+                  </div>
+                </>
+              ) : null;
               return (
                 <button
                   key={d.order}
@@ -139,6 +229,7 @@ export default function Timeline({
                     ev.stopPropagation();
                     onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
                   }}
+                  {...(node ? hoverProps(node, true) : {})}
                 >
                   <span className="dynasty-medal">{d.roman}</span>
                   <span className="dynasty-label">
@@ -168,6 +259,22 @@ export default function Timeline({
                     highlight.dynastyOrder !== e.dynastyOrder),
               );
               const file = BUST_FILES[e.name];
+              const bustTip = (
+                <>
+                  <div className="viz-tip-title">{e.name}</div>
+                  <div className="viz-tip-years">{e.rulingYearsLabel}</div>
+                  <div className="viz-tip-bio viz-tip-pre">{e.emperorShortSummary}</div>
+                </>
+              );
+              const reignTip = (
+                <TipRows
+                  title={e.name}
+                  rows={[
+                    { label: "Rule Start:", value: formatRule(e.ruleStart) },
+                    { label: "Rule End:", value: formatRule(e.ruleEnd) },
+                  ]}
+                />
+              );
               return (
                 <button
                   key={e.name}
@@ -184,33 +291,32 @@ export default function Timeline({
                       className="reign-bust"
                       src={asset(`images/busts/${file}.png`)}
                       alt=""
+                      {...hoverProps(bustTip, true)}
                     />
                   )}
                   <span
                     className="reign-bar"
                     style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
+                    {...hoverProps(reignTip)}
                   />
-                  <span className="reign-name">
-                    {e.name === "Julius Caesar" ? (
-                      <>
-                        Julius
-                        <br />
-                        Caesar
-                      </>
-                    ) : e.name === "Pompey the Great" ? (
-                      "Pompey the Great"
-                    ) : (
-                      e.name
-                    )}
-                  </span>
+                  <span className="reign-name">{e.name}</span>
                 </button>
               );
             })}
           </div>
         </div>
       </div>
+      {tip && (
+        <VizTooltip x={tip.x} y={tip.y} wide={tip.wide}>
+          {tip.node}
+        </VizTooltip>
+      )}
     </div>
   );
+}
+
+function formatRule(value: number): string {
+  return Math.round(value).toLocaleString("en-US");
 }
 
 function nearestYear(raw: number): number {
