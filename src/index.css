@@ -664,19 +664,28 @@ select {
   overflow: visible;
 }
 
+.reign-bust-guides {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 82px;
+  stroke: #a39b92;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
 .reign-bust-slot {
   z-index: 1;
+  top: 9px;
+  height: 68px;
+  transform: translateX(-50%);
 }
 
 .reign-bust {
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  width: 72px;
-  height: 69px;
-  transform: translateX(-50%);
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .reign-band {
@@ -807,11 +816,6 @@ select {
   .timeline-board {
     min-width: 1330px;
     height: 220px;
-  }
-
-  .reign-bust {
-    width: 72px;
-    height: 69px;
   }
 
   .reign-name {
