@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import maplibregl, { Map, MapMouseEvent } from "maplibre-gl";
+import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import CityPanel from "./CityPanel";
 import { styleCityLandscape, styleCityRoadHighlight } from "./cityMapStyle";
 import type { CityScene } from "./city3d";
@@ -76,7 +76,7 @@ export default function EmpireMap({
   plottedCities.current = cities.filter((city) => isMappedCity(city, year));
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const refreshScene = useRef<() => void>(() => {});
-  const overviewZoom = useRef<number | undefined>(undefined);
+  const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
   const lastRevealedEmperor = useRef<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -97,18 +97,24 @@ export default function EmpireMap({
       maxPitch: 65,
     });
     mapRef.current = map;
-    const fit = () => {
-      map.resize();
-      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+    const atOverview = () => {
+      if (!overview.current || Math.abs(overview.current.zoom - map.getZoom()) > 0.0001) return false;
+      if (Math.abs(map.getBearing()) > 0.01 || map.getPitch() > 0.01) return false;
+      const center = map.project(overview.current.center);
+      const canvas = map.getCanvas();
+      return Math.hypot(center.x - canvas.clientWidth / 2, center.y - canvas.clientHeight / 2) < 2;
     };
-    const updateResetControl = () => {
-      const zoom = overviewZoom.current;
-      setShowReset(zoom != null && Math.abs(zoom - map.getZoom()) > 0.0001);
-    };
+    const updateResetControl = () => setShowReset(Boolean(overview.current && !atOverview()));
     const measureOverview = () => {
-      overviewZoom.current = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 })?.zoom;
+      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 });
+      if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
+      overview.current = { center: camera.center, zoom: camera.zoom };
+      // Match the full empire view to the size of this map pane. A global
+      // fixed zoom floor would clip the empire on narrower screens.
+      map.setMinZoom(camera.zoom);
     };
     map.on("zoom", updateResetControl);
+    map.on("moveend", updateResetControl);
     map.on("load", () => {
       for (const layer of map.getStyle().layers ?? []) {
         const id = layer.id;
@@ -135,16 +141,16 @@ export default function EmpireMap({
       if (map.getLayer("water")) {
         map.setPaintProperty("water", "fill-color", "#dce5e4");
       }
-      fit();
+      map.resize();
       measureOverview();
+      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
       updateResetControl();
     });
     const ro = new ResizeObserver(() => {
-      const previous = overviewZoom.current;
-      const atOverview = previous != null && Math.abs(previous - map.getZoom()) < 0.0001;
+      const wasOverview = !overview.current || atOverview();
       map.resize();
       measureOverview();
-      if (atOverview) map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+      if (wasOverview) map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
       updateResetControl();
     });
     ro.observe(ref.current);
@@ -823,13 +829,19 @@ function revealEmperor(
   // A selected fill at overview scale can be covered by labels and roads.
   // Frame the actual source polygons when they would otherwise be hard to find.
   if (in3D || outside || viewportArea < width * height * (mobile ? 0.008 : 0.005)) {
-    map.fitBounds(bounds, {
-      padding: mobile ? { top: 72, right: 28, bottom: 52, left: 28 } : { top: 100, right: 350, bottom: 185, left: 70 },
-      maxZoom: CITY3D_ZOOM - 0.45,
-      pitch: 0,
-      bearing: 0,
-      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480,
-    });
+    const padding = mobile ? { top: 72, right: 28, bottom: 52, left: 28 }
+      : { top: 100, right: 350, bottom: 185, left: 70 };
+    const options = { maxZoom: CITY3D_ZOOM - 0.45, pitch: 0, bearing: 0,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480 };
+    // For wide holdings, use less padding instead of trying to zoom out
+    // past the overview and clipping one end of the selected territory.
+    for (const margin of [padding, 18, 0]) {
+      const fit = map.cameraForBounds(bounds, { ...options, padding: margin });
+      if (typeof fit?.zoom === "number" && (fit.zoom >= map.getMinZoom() - 0.0001 || margin === 0)) {
+        map.fitBounds(bounds, { ...options, padding: margin });
+        break;
+      }
+    }
   }
   if (mobile) {
     const rect = canvas.getBoundingClientRect();
