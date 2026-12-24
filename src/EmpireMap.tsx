@@ -77,7 +77,6 @@ export default function EmpireMap({
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const refreshScene = useRef<() => void>(() => {});
   const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
-  const lastRevealedEmperor = useRef<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
 
@@ -671,16 +670,6 @@ export default function EmpireMap({
         roadDim ? 0.15 : 0.81,
       ]);
       refreshScene.current();
-
-      const emperor = highlight.emperor ?? null;
-      if (!emperor) lastRevealedEmperor.current = null;
-      else if (lastRevealedEmperor.current !== emperor) {
-        const holdings = visible.filter((feature) => feature.properties.emperor === emperor);
-        if (holdings.length) {
-          focus.current = null;
-          if (revealEmperor(map, holdings, sceneVisible.current)) lastRevealedEmperor.current = emperor;
-        }
-      }
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
@@ -790,70 +779,6 @@ function upsertSource(map: Map, id: string, data: GeoJSON.GeoJSON) {
   const src = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
   if (src) src.setData(data);
   else map.addSource(id, { type: "geojson", data });
-}
-
-function revealEmperor(
-  map: Map,
-  holdings: GeoJSON.Feature<GeoJSON.Geometry, ProvinceProps>[],
-  in3D: boolean,
-): boolean {
-  const canvas = map.getCanvas();
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  const mobile = window.matchMedia("(max-width: 900px)").matches;
-  const bounds = new maplibregl.LngLatBounds();
-  let viewportArea = 0;
-  let outside = false;
-  for (const { geometry } of holdings) {
-    const polygons = geometry.type === "Polygon" ? [geometry.coordinates]
-      : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
-    for (const polygon of polygons) {
-      for (const [i, ring] of polygon.entries()) {
-        if (ring.length < 3) continue;
-        const points: { x: number; y: number }[] = [];
-        for (const [lng, lat] of ring) {
-          if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
-          bounds.extend([lng, lat]);
-          const point = map.project([lng, lat]);
-          if (point.x < 10 || point.x > width - 10 || point.y < 10 || point.y > height - 10) outside = true;
-          points.push(point);
-        }
-        const doubleArea = points.reduce((area, point, j) => {
-          const next = points[(j + 1) % points.length];
-          return area + point.x * next.y - next.x * point.y;
-        }, 0);
-        viewportArea += (i === 0 ? 1 : -1) * Math.abs(doubleArea) / 2;
-      }
-    }
-  }
-  if (bounds.isEmpty()) return false;
-  // A selected fill at overview scale can be covered by labels and roads.
-  // Frame the actual source polygons when they would otherwise be hard to find.
-  if (in3D || outside || viewportArea < width * height * (mobile ? 0.008 : 0.005)) {
-    const padding = mobile ? { top: 72, right: 28, bottom: 52, left: 28 }
-      : { top: 100, right: 350, bottom: 185, left: 70 };
-    const options = { maxZoom: CITY3D_ZOOM - 0.45, pitch: 0, bearing: 0,
-      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480 };
-    // For wide holdings, use less padding instead of trying to zoom out
-    // past the overview and clipping one end of the selected territory.
-    for (const margin of [padding, 18, 0]) {
-      const fit = map.cameraForBounds(bounds, { ...options, padding: margin });
-      if (typeof fit?.zoom === "number" && (fit.zoom >= map.getMinZoom() - 0.0001 || margin === 0)) {
-        map.fitBounds(bounds, { ...options, padding: margin });
-        break;
-      }
-    }
-  }
-  if (mobile) {
-    const rect = canvas.getBoundingClientRect();
-    const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(0, rect.top));
-    if (visibleHeight < rect.height * 0.6) {
-      map.getContainer().scrollIntoView({
-        block: "nearest",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      });
-    }
-  }
-  return true;
 }
 
 function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
