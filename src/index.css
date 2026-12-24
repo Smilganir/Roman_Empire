@@ -902,12 +902,19 @@ select {
   font-size: 16px;
 }
 
-.city3d-key button {
-  padding: 5px 8px;
-  background: #7c332c;
-  color: white;
-  border: 0;
-  border-radius: 3px;
+.map-reset {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  padding: 0 12px;
+  min-height: 36px;
+  background: #fffdf8;
+  color: #61342d;
+  font: 600 13px/1 system-ui, sans-serif;
+  border: 1px solid #d9d0c2;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
   cursor: pointer;
 }
 
@@ -916,7 +923,7 @@ select {
 .city3d-key summary { cursor: pointer; }
 .city3d-key a { color: #61342d; }
 .city3d-key .city3d-credit { font-size: 11px; }
-.city3d-status { bottom: auto; top: 12px; }
+.city3d-status { bottom: auto; top: 56px; }
 
 @media (min-width: 901px) {
   .map-stage:has(.city3d-key) .emperors-card,

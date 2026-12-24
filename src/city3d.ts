@@ -27,8 +27,15 @@ export interface CityIndexEntry {
 }
 
 let cityIndex: Promise<Record<string, CityIndexEntry>> | undefined;
+const recentScenes = new Map<string, CityScene>();
 
 export async function loadCityScene(name: string): Promise<CityScene | null> {
+  const cached = recentScenes.get(name);
+  if (cached) {
+    recentScenes.delete(name);
+    recentScenes.set(name, cached);
+    return cached;
+  }
   cityIndex ??= fetch(asset("data/cities3d/index.json"))
     .then((res) => {
       if (!res.ok) throw new Error("City index unavailable");
@@ -42,7 +49,10 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   if (!entry) return null;
   const res = await fetch(asset(`data/cities3d/${entry.file}`));
   if (!res.ok) throw new Error("City scene unavailable");
-  return res.json() as Promise<CityScene>;
+  const scene = await res.json() as CityScene;
+  recentScenes.set(name, scene);
+  if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
+  return scene;
 }
 
 // Use a few readable anchors at city scale. Near the Forum, reveal the
@@ -85,44 +95,55 @@ const sceneSourceIds = [
   "city3d-landmarks", "city3d-labels",
 ];
 
-export function removeSceneLayers(map: MapLibreMap) {
-  for (const id of sceneLayerIds) if (map.getLayer(id)) map.removeLayer(id);
-  for (const id of sceneSourceIds) if (map.getSource(id)) map.removeSource(id);
+function sceneId(base: string, name: string) {
+  return `${base}:${name}`;
+}
+
+export function removeSceneLayers(map: MapLibreMap, name: string) {
+  for (const base of sceneLayerIds) {
+    const id = sceneId(base, name);
+    if (map.getLayer(id)) map.removeLayer(id);
+  }
+  for (const base of sceneSourceIds) {
+    const id = sceneId(base, name);
+    if (map.getSource(id)) map.removeSource(id);
+  }
 }
 
 export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
-  const add = (id: string, data: GeoJSON.FeatureCollection) => {
-    if (!map.getSource(id)) map.addSource(id, { type: "geojson", data });
+  const id = (base: string) => sceneId(base, scene.name);
+  const add = (base: string, data: GeoJSON.FeatureCollection) => {
+    map.addSource(id(base), { type: "geojson", data });
   };
+  // Keep every city marker above the buildings so it remains visible and clickable.
+  const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
   add("city3d-boundary", scene.boundary);
-  add("city3d-walls", scene.walls);
   add("city3d-buildings", scene.buildings);
-  add("city3d-osm", scene.osmBuildings);
   const isRome = scene.name === "Roma";
-  add("city3d-landmarks", isRome ? romeDisplayData(scene.landmarks) : scene.landmarks);
-  add("city3d-labels", isRome ? romeDisplayData(scene.labels) : scene.labels);
 
-  map.addLayer({
-    id: "city3d-boundary",
+  addLayer({
+    id: id("city3d-boundary"),
     type: "line",
-    source: "city3d-boundary",
+    source: id("city3d-boundary"),
     paint: { "line-color": "#8c3b2e", "line-width": 1.2, "line-dasharray": [3, 2], "line-opacity": 0.75 },
   });
-  map.addLayer({
-    id: "city3d-simulated",
+  addLayer({
+    id: id("city3d-simulated"),
     type: "fill-extrusion",
-    source: "city3d-buildings",
+    source: id("city3d-buildings"),
     paint: {
       "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#d2b08a", 15, "#b98f66"],
       "fill-extrusion-height": ["get", "height"],
       "fill-extrusion-opacity": 0.94,
     },
   });
+  if (scene.kind === "generic") return;
   if (scene.osmBuildings.features.length) {
-    map.addLayer({
-      id: "city3d-osm-buildings",
+    add("city3d-osm", scene.osmBuildings);
+    addLayer({
+      id: id("city3d-osm-buildings"),
       type: "fill-extrusion",
-      source: "city3d-osm",
+      source: id("city3d-osm"),
       paint: {
         "fill-extrusion-color": "#dcc9a3",
         "fill-extrusion-height": ["get", "height"],
@@ -130,17 +151,18 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       },
     });
   }
-  map.addLayer({
-    id: "city3d-open",
+  add("city3d-landmarks", isRome ? romeDisplayData(scene.landmarks) : scene.landmarks);
+  addLayer({
+    id: id("city3d-open"),
     type: "fill-extrusion",
-    source: "city3d-landmarks",
+    source: id("city3d-landmarks"),
     filter: ["in", ["get", "kind"], ["literal", ["open", "arena"]]],
     paint: { "fill-extrusion-color": "#e6dcc4", "fill-extrusion-height": ["get", "height"] },
   });
-  map.addLayer({
-    id: "city3d-landmarks",
+  addLayer({
+    id: id("city3d-landmarks"),
     type: "fill-extrusion",
-    source: "city3d-landmarks",
+    source: id("city3d-landmarks"),
     filter: ["==", ["get", "kind"], "landmark"],
     paint: {
       "fill-extrusion-color": ["case", ["get", "later"], "#cfcbc3", "#f1ebdd"],
@@ -149,19 +171,21 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       "fill-extrusion-opacity": 1,
     },
   });
-  map.addLayer({
-    id: "city3d-walls",
+  add("city3d-walls", scene.walls);
+  addLayer({
+    id: id("city3d-walls"),
     type: "line",
-    source: "city3d-walls",
+    source: id("city3d-walls"),
     paint: {
       "line-color": "#8c3b2e",
       "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4],
     },
   });
-  map.addLayer({
-    id: "city3d-labels",
+  add("city3d-labels", isRome ? romeDisplayData(scene.labels) : scene.labels);
+  addLayer({
+    id: id("city3d-labels"),
     type: "symbol",
-    source: "city3d-labels",
+    source: id("city3d-labels"),
     layout: {
       "text-field": isRome ? [
         "step", ["zoom"],
@@ -239,7 +263,7 @@ export function hideSimulatedBuildingsInWater(map: MapLibreMap, scene: CityScene
     const ring = feat.geometry.coordinates[0];
     return !ring.some((pt) => rings.some((waterRing) => pointInRing(pt[0], pt[1], waterRing) || nearRing(pt[0], pt[1], waterRing, 0.0012)));
   });
-  const source = map.getSource("city3d-buildings") as import("maplibre-gl").GeoJSONSource | undefined;
+  const source = map.getSource(sceneId("city3d-buildings", scene.name)) as import("maplibre-gl").GeoJSONSource | undefined;
   source?.setData({ type: "FeatureCollection", features: kept });
   return true;
 }
