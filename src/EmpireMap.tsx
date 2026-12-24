@@ -21,6 +21,7 @@ const MAX_BUFFER_SCENES = 8;
 type BuildingMode = "auto" | "on" | "off";
 const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
+const OVERVIEW_3D_PITCH = 32;
 const NEARBY_CITY_METERS = 50_000;
 
 type MappedCity = City & { lon: number; lat: number };
@@ -65,14 +66,14 @@ export default function EmpireMap({
   const [scenes, setScenes] = useState<CityScene[]>([]);
   const [regional, setRegional] = useState(false);
   const [showReset, setShowReset] = useState(false);
-  const [buildingsEnabled, setBuildingsEnabled] = useState(false);
   const [active3D, setActive3D] = useState(false);
-  const [zoomHint, setZoomHint] = useState(false);
+  const [wide3D, setWide3D] = useState(false);
   const mode = useRef<BuildingMode>("auto");
   const [sceneStatus, setSceneStatus] = useState("");
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
+  const detailVisible = useRef(false);
   const roadHighlight = useRef(highlight.roadClass);
   roadHighlight.current = highlight.roadClass;
   const hoverRefs = useRef({ onHoverCity, onHoverEvent });
@@ -86,11 +87,13 @@ export default function EmpireMap({
   const mapRef = useRef<Map | null>(null);
 
   function toggleBuildings() {
-    mode.current = buildingsEnabled ? "off" : "on";
+    mode.current = sceneVisible.current ? "off" : "on";
     refreshScene.current();
   }
 
   function goToOverview() {
+    // Reset returns to the flat overview. Keep an explicit 2D choice through Reset.
+    if (mode.current === "on") mode.current = "auto";
     focus.current = null;
     mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
   }
@@ -180,7 +183,7 @@ export default function EmpireMap({
     let lastPublished: CityScene[] = [];
     let lastScan = 0;
     let mounting: number | undefined;
-    let tiltPending = false;
+    let tiltPending = 0;
 
     function setLandscape(show: boolean) {
       if (sceneVisible.current === show) return;
@@ -282,14 +285,17 @@ export default function EmpireMap({
       const zoom = map.getZoom();
       const clickZoom = focus.current?.landingZoom;
       if (clickZoom != null && zoom < Math.min(clickZoom - 0.07, CITY3D_ZOOM - 0.07)) focus.current = null;
-      // At close zoom, panning across open country or water must not exit 3D.
-      const close = zoom >= CITY3D_ZOOM || (sceneVisible.current && zoom >= CITY3D_ZOOM - 0.07);
-      const use3D = mode.current !== "off" && (close || focus.current?.landingZoom != null);
-      setBuildingsEnabled(use3D || mode.current === "on");
-      setZoomHint(mode.current === "on" && !use3D);
+      // A manual switch controls the map at every zoom. Detail is still scale-dependent:
+      // at empire scale, full-size buildings are smaller than a pixel and cities use markers.
+      const close = zoom >= CITY3D_ZOOM || (detailVisible.current && zoom >= CITY3D_ZOOM - 0.07);
+      const showDetail = mode.current !== "off" && (close || focus.current?.landingZoom != null);
+      const use3D = mode.current === "on" || showDetail;
+      detailVisible.current = showDetail;
+      setWide3D(use3D && !showDetail);
       setRegional(zoom < CITY3D_ZOOM);
       if (sceneVisible.current !== use3D) {
-        tiltPending = use3D && focus.current?.landingZoom == null && map.getPitch() < 35;
+        const target = showDetail ? 52 : OVERVIEW_3D_PITCH;
+        tiltPending = use3D && focus.current?.landingZoom == null && map.getPitch() < Math.min(target, 35) ? target : 0;
         setLandscape(use3D);
       }
       if (finished && !map.isMoving()) {
@@ -298,12 +304,12 @@ export default function EmpireMap({
           return;
         }
         if (use3D && tiltPending) {
-          if (map.getPitch() >= 35) tiltPending = false;
-          else map.easeTo({ pitch: 52, duration: 350 });
+          if (map.getPitch() >= Math.min(tiltPending - 0.01, 35)) tiltPending = 0;
+          else map.easeTo({ pitch: tiltPending, duration: 350 });
         }
       }
 
-      if (use3D) {
+      if (showDetail) {
         const bounds = map.getBounds();
         const west = bounds.getWest(), east = bounds.getEast(), south = bounds.getSouth(), north = bounds.getNorth();
         const lonSpan = east - west, latSpan = north - south;
@@ -369,8 +375,6 @@ export default function EmpireMap({
       refreshScene.current = () => {};
     };
   }, []);
-
-  useEffect(() => { refreshScene.current(); }, [cities, year]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -667,6 +671,7 @@ export default function EmpireMap({
       if (roadParam === "Road") {
         map.setPaintProperty("province-fill", "fill-opacity", 0.15);
       }
+      refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
@@ -677,13 +682,13 @@ export default function EmpireMap({
     const map = mapRef.current;
     if (!map) return;
     const onMove = (e: MapMouseEvent) => {
-      if (sceneVisible.current) {
+      if (detailVisible.current) {
         onHoverEvent(null);
         onHoverCity(null);
         return;
       }
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: ["events", "cities"].filter((id) => map.getLayer(id)),
+        layers: (sceneVisible.current ? ["cities"] : ["events", "cities"]).filter((id) => map.getLayer(id)),
       });
       const canvas = map.getCanvas().getBoundingClientRect();
       const point = { x: canvas.left + e.point.x, y: canvas.top + e.point.y };
@@ -765,11 +770,12 @@ export default function EmpireMap({
     <div className="empire-map" data-buildings-active={active3D}>
       <div className="map-canvas" ref={ref} />
       <div className="map-controls">
-        <button type="button" className="map-control" aria-pressed={buildingsEnabled} onClick={toggleBuildings}>3D buildings</button>
+        <button type="button" className="map-control" aria-pressed={active3D} onClick={toggleBuildings}>3D buildings</button>
         {showReset && <button type="button" className="map-control" onClick={goToOverview}>Reset map</button>}
       </div>
       {scenes.length > 0 && <CityPanel key={scenes[0].name} scenes={scenes} compact={regional} />}
-      {(sceneStatus || zoomHint) && <div className="city3d-status" role="status">{sceneStatus || "Zoom in or select a city to see buildings."}</div>}
+      {(sceneStatus || wide3D) && <div className="city3d-status" role="status">{sceneStatus || "City markers at this scale. Zoom in or select a city for buildings."}</div>}
+      {active3D && !scenes.length && <a className="map-relief-credit" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a>}
     </div>
   );
 }
