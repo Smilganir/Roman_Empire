@@ -53,7 +53,6 @@ export default function App() {
   }, [data, year]);
 
   const empGroup = highlight.group ?? "None";
-  const roadParam = highlight.roadClass ? "Road" : "None";
   const yearStats = useMemo(() => {
     if (!data) return null;
     const conquestAreasKm2: Record<string, number> = {};
@@ -155,7 +154,6 @@ export default function App() {
               year={year}
               highlight={highlight}
               empGroup={empGroup}
-              roadParam={roadParam}
               onHoverEvent={(ev, pt) => {
                 setHoverEvent(ev);
                 if (pt) setTipPos(pt);
@@ -170,7 +168,7 @@ export default function App() {
               stats={yearStats}
               highlight={highlight}
               onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name }))
+                setHighlight((h) => ({ ...h, emperor: name, group: null }))
               }
             />
 
@@ -180,7 +178,7 @@ export default function App() {
                 visible={year === 117}
                 highlight={highlight}
                 onClass={(cls) => {
-                  setHighlight((h) => ({ ...h, roadClass: cls }));
+                  setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
                 }}
               />
               <AreaPie
@@ -188,7 +186,7 @@ export default function App() {
                 visible={year === 117}
                 highlight={highlight}
                 onGroup={(g) => {
-                  setHighlight((h) => ({ ...h, group: g, emperor: null }));
+                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
                 }}
               />
             </div>

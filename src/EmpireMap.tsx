@@ -45,7 +45,6 @@ interface Props {
   year: number;
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
-  roadParam: string;
   onHoverEvent: (event: MapEvent | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
 }
@@ -58,7 +57,6 @@ export default function EmpireMap({
   year,
   highlight,
   empGroup,
-  roadParam,
   onHoverEvent,
   onHoverCity,
 }: Props) {
@@ -373,19 +371,21 @@ export default function EmpireMap({
       });
       const provinceFc: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",
-        features: visible.map((f) => ({
-          ...f,
-          properties: {
-            ...f.properties,
-            color: EMPEROR_COLORS[f.properties.emperor ?? ""] ?? "#cccccc",
-            groupColor:
-              f.properties.group === "Empire"
-                ? GROUP_COLORS.Empire
-                : GROUP_COLORS.Republic,
-            label: provinceLabel(f.properties.name),
-            dim: isDimProvince(f.properties, highlight),
-          },
-        })),
+        features: visible.map((f) => {
+          const emperor = f.properties.emperor;
+          const selected = Boolean(highlight.emperor && highlight.emperor === emperor);
+          return {
+            ...f,
+            properties: {
+              ...f.properties,
+              selected,
+              color: selected ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? "#cccccc",
+              groupColor: f.properties.group === "Empire" ? GROUP_COLORS.Empire : GROUP_COLORS.Republic,
+              label: provinceLabel(f.properties.name),
+              dim: isDimProvince(f.properties, highlight),
+            },
+          };
+        }),
       };
 
       upsertSource(map, "provinces", provinceFc);
@@ -398,19 +398,17 @@ export default function EmpireMap({
           source: "provinces",
           paint: {
             "fill-color": ["get", "color"],
-              "fill-opacity": [
-              "case",
-              ["get", "dim"],
-              0.28,
-              0.81,
-            ],
+            "fill-opacity": 0.81,
           },
         });
         map.addLayer({
           id: "province-line",
           type: "line",
           source: "provinces",
-          paint: { "line-color": "#ffffff", "line-width": 1 },
+          paint: {
+            "line-color": ["case", ["get", "selected"], "#544c44", "#ffffff"],
+            "line-width": ["case", ["get", "selected"], 1.5, 1],
+          },
         });
         map.addLayer({
           id: "group-fill",
@@ -466,8 +464,8 @@ export default function EmpireMap({
             "text-max-width": 8,
           },
           paint: {
-            "text-color": "#ffffff",
-            "text-halo-color": "rgba(55,48,44,0.42)",
+            "text-color": ["case", ["get", "selected"], "#3d332c", "#ffffff"],
+            "text-halo-color": ["case", ["get", "selected"], "#ffffff", "rgba(55,48,44,0.42)"],
             "text-halo-width": 1.05,
           },
         });
@@ -484,8 +482,8 @@ export default function EmpireMap({
             "text-ignore-placement": true,
           },
           paint: {
-            "text-color": "#ffffff",
-            "text-halo-color": "rgba(40,48,52,0.35)",
+            "text-color": ["case", ["get", "selected"], "#3d332c", "#ffffff"],
+            "text-halo-color": ["case", ["get", "selected"], "#ffffff", "rgba(40,48,52,0.35)"],
             "text-halo-width": 0.8,
           },
         });
@@ -654,15 +652,19 @@ export default function EmpireMap({
         (map.getSource("events") as maplibregl.GeoJSONSource).setData(eventFc);
       }
 
-      if (roadParam === "Road") {
-        map.setPaintProperty("province-fill", "fill-opacity", 0.15);
-      }
+      // Derive every opacity from the current selection. Clearing Roads must not
+      // leave the base map in the reduced-opacity style from the previous click.
+      map.setPaintProperty("province-fill", "fill-opacity", [
+        "case", ["get", "selected"], 1,
+        ["get", "dim"], roadDim ? 0.09 : 0.28,
+        roadDim ? 0.15 : 0.81,
+      ]);
       refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
-  }, [provinces, roads, cities, events, year, highlight, empGroup, roadParam]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup]);
 
   useEffect(() => {
     const map = mapRef.current;

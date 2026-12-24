@@ -154,7 +154,7 @@ export function RoadsPie({
   stats: Stats;
   visible: boolean;
   highlight: Highlight;
-  onClass: (cls: string | null) => void;
+  onClass: (cls: string) => void;
 }) {
   if (!visible) return null;
   const major = stats.roadKm["Major Road"] ?? 0;
@@ -170,7 +170,7 @@ export function RoadsPie({
         ]}
         center={`${formatRoadK(total)}\nkm`}
         highlightKey={highlight.roadClass}
-        onSlice={(k) => onClass(highlight.roadClass === k ? null : k)}
+        onSlice={onClass}
         format={formatRoadK}
       />
     </div>
@@ -186,7 +186,7 @@ export function AreaPie({
   stats: Stats;
   visible: boolean;
   highlight: Highlight;
-  onGroup: (g: "Empire" | "Republic" | null) => void;
+  onGroup: (g: "Empire" | "Republic") => void;
 }) {
   if (!visible) return null;
   let republic = 0;
@@ -206,31 +206,28 @@ export function AreaPie({
         ]}
         center={`${formatAreaPie(total)}\nsqr km`}
         highlightKey={highlight.group}
-        onSlice={(k) =>
-          onGroup(highlight.group === k ? null : (k as "Empire" | "Republic"))
-        }
+        onSlice={onGroup}
         format={formatAreaPie}
       />
     </div>
   );
 }
 
-function Donut({
+function Donut<Key extends string>({
   slices,
   center,
   highlightKey,
   onSlice,
   format,
 }: {
-  slices: { key: string; label: string; value: number; color: string }[];
+  slices: { key: Key; label: string; value: number; color: string }[];
   center: string;
   highlightKey?: string | null;
-  onSlice: (key: string) => void;
+  onSlice: (key: Key) => void;
   format: (n: number) => string;
 }) {
   const total = slices.reduce((s, x) => s + x.value, 0) || 1;
   const r = 52;
-  const c = 2 * Math.PI * r;
   let offset = 0;
   const labels = slices.map((s) => {
     const frac = s.value / total;
@@ -244,31 +241,35 @@ function Donut({
     };
   });
   offset = 0;
+  const point = (fraction: number) => {
+    const angle = (fraction - 0.25) * 2 * Math.PI;
+    return `${84 + r * Math.cos(angle)} ${84 + r * Math.sin(angle)}`;
+  };
   return (
     <div className="donut-plot">
-      <svg viewBox="0 0 168 168" width="148" height="148">
+      <svg viewBox="0 0 168 168" width="148" height="148" aria-hidden="true">
         {slices.map((s) => {
           const frac = s.value / total;
-          const dash = frac * c;
-          const el = (
-            <circle
+          const start = offset;
+          offset += frac;
+          if (frac <= 0) return null;
+          // Use actual arcs so each pointer hit belongs to the painted slice,
+          // rather than overlapping full-circle elements with dashed strokes.
+          const d = frac >= 1
+            ? `M ${point(start)} A ${r} ${r} 0 1 1 ${point(start + 0.5)} A ${r} ${r} 0 1 1 ${point(start)}`
+            : `M ${point(start)} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${point(offset)}`;
+          return (
+            <path
               key={s.key}
-              cx="84"
-              cy="84"
-              r={r}
+              d={d}
               fill="none"
               stroke={s.color}
               strokeWidth="22"
-              strokeDasharray={`${dash} ${c - dash}`}
-              strokeDashoffset={-offset}
-              transform="rotate(-90 84 84)"
               opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
               style={{ cursor: "pointer" }}
               onClick={() => onSlice(s.key)}
             />
           );
-          offset += dash;
-          return el;
         })}
         <circle cx="84" cy="84" r="36" fill="#fbfbfb" />
         {center.split("\n").map((line, i) => (
@@ -290,6 +291,7 @@ function Donut({
           key={s.key}
           type="button"
           className="donut-label"
+          aria-pressed={highlightKey === s.key}
           style={{
             left: s.left,
             top: s.top,
