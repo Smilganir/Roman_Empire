@@ -114,8 +114,19 @@ export function EmperorsArea({
                   background: EMPEROR_COLORS[r.name] ?? "#999",
                 }}
               />
+              <div
+                className="bar-val"
+                style={{
+                  left: `${Math.min(100, (r.value / max) * 100)}%`,
+                  transform:
+                    r.value / max > 0.72
+                      ? "translate(-100%, -50%)"
+                      : "translate(4px, -50%)",
+                }}
+              >
+                {formatMillions(r.value)}
+              </div>
             </div>
-            <div className="bar-val">{formatMillions(r.value)}</div>
           </div>
         );
       })}
@@ -215,7 +226,7 @@ function Donut({
   format: (n: number) => string;
 }) {
   const total = slices.reduce((s, x) => s + x.value, 0) || 1;
-  const r = 46;
+  const r = 52;
   const c = 2 * Math.PI * r;
   let offset = 0;
   const labels = slices.map((s) => {
@@ -225,29 +236,29 @@ function Donut({
     const angle = -Math.PI / 2 + mid * Math.PI * 2;
     return {
       ...s,
-      left: 98 + Math.cos(angle) * 70,
-      top: 80 + Math.sin(angle) * 58,
+      left: 104 + Math.cos(angle) * 86,
+      top: 86 + Math.sin(angle) * 70,
     };
   });
   offset = 0;
   return (
     <div className="donut-plot">
-      <svg viewBox="0 0 156 156" width="124" height="124">
+      <svg viewBox="0 0 168 168" width="148" height="148">
         {slices.map((s) => {
           const frac = s.value / total;
           const dash = frac * c;
           const el = (
             <circle
               key={s.key}
-              cx="78"
-              cy="78"
+              cx="84"
+              cy="84"
               r={r}
               fill="none"
               stroke={s.color}
-              strokeWidth="20"
+              strokeWidth="22"
               strokeDasharray={`${dash} ${c - dash}`}
               strokeDashoffset={-offset}
-              transform="rotate(-90 78 78)"
+              transform="rotate(-90 84 84)"
               opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
               style={{ cursor: "pointer" }}
               onClick={() => onSlice(s.key)}
@@ -256,14 +267,14 @@ function Donut({
           offset += dash;
           return el;
         })}
-        <circle cx="78" cy="78" r="32" fill="#fbfbfb" />
+        <circle cx="84" cy="84" r="36" fill="#fbfbfb" />
         {center.split("\n").map((line, i) => (
           <text
             key={line}
-            x="78"
-            y={i === 0 ? 76 : 92}
+            x="84"
+            y={i === 0 ? 82 : 98}
             textAnchor="middle"
-            fontSize={i === 0 ? 18 : 12}
+            fontSize={i === 0 ? 20 : 12}
             fontWeight={i === 0 ? 700 : 400}
             fill="#1b1b1b"
           >
@@ -293,19 +304,22 @@ function Donut({
 }
 
 export function SizeLegend() {
-  const items = [500, 1000, 1500, 1783];
+  const items = [
+    { n: 0, d: 4 },
+    { n: 500, d: 11 },
+    { n: 1000, d: 14 },
+    { n: 1500, d: 17 },
+    { n: 1783, d: 18 },
+  ];
   return (
     <div className="legend-size">
       <div>Cities Area (km²)</div>
-      {items.map((n) => {
-        const d = 7 + (n / 1783) * 16;
-        return (
-          <div key={n}>
-            <span className="dot" style={{ width: d, height: d }} />
-            {n.toLocaleString()}
-          </div>
-        );
-      })}
+      {items.map(({ n, d }) => (
+        <div key={n}>
+          <span className="dot" style={{ width: d, height: d }} />
+          {n.toLocaleString()}
+        </div>
+      ))}
     </div>
   );
 }

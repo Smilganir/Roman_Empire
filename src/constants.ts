@@ -102,11 +102,17 @@ export const COIN_EMPERORS = [
 ] as const;
 
 export const MAP_BOUNDS = {
-  minLon: -12,
-  maxLon: 52,
-  minLat: 24,
-  maxLat: 58,
+  minLon: -7.9,
+  maxLon: 53,
+  minLat: 25,
+  maxLat: 53,
 };
+
+/** Visible Tableau map extent, fitted to the 1330×924 map pane. */
+export const MAP_VIEW_BOUNDS: [[number, number], [number, number]] = [
+  [-12.043, 23.578],
+  [44.987, 53.729],
+];
 
 export const DYNASTY_MARKERS = [
   { year: -79, label: "79 BC" },
@@ -140,8 +146,8 @@ export function cityLabel(name: string): string {
 
 export function provinceLabel(name: string): string {
   if (name === "Alpes Graiae et Poeninae") return "Alpes Graiae";
-  if (name === "Hispania Tarraconensis") return "Tarraconensis";
-  if (name === "Baetica") return "Baetica";
+  if (name === "Tarraconensis") return "Hispania\nTarraconensis";
+  if (name === "Cilicia") return "Cilicia\net Cyprus";
   const i = name.indexOf(" ");
   if (i < 0) return name;
   return `${name.slice(0, i + 1)}\n${name.slice(i + 1)}`;
