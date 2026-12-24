@@ -1,0 +1,85 @@
+export type EmperorName =
+  | "Rome"
+  | "Pompey the Great"
+  | "Julius Caesar"
+  | "Augustus"
+  | "Tiberius"
+  | "Caligula"
+  | "Claudius"
+  | "Nero"
+  | "Vespasian"
+  | "Titus"
+  | "Domitian"
+  | "Nerva"
+  | "Trajan";
+
+export interface ProvinceProps {
+  name: string;
+  established: string | null;
+  cleanYear: number | null;
+  emperor: string | null;
+  eventTitle: string | null;
+  group: "Empire" | "Republic" | null;
+  areaKm2: number;
+}
+
+export interface City {
+  ancient: string;
+  modern: string | null;
+  province: string | null;
+  country: string | null;
+  startDate: number | null;
+  lon: number | null;
+  lat: number | null;
+  area: number | null;
+}
+
+export interface Emperor {
+  name: string;
+  alias: string;
+  ruleStart: number | null;
+  ruleEnd: number | null;
+  rulingYearsLabel: string | null;
+  shortSummary: string | null;
+  emperorShortSummary: string | null;
+  dynasty: string | null;
+  dynastyOrder: string | null;
+  dynastyPeriod: string | null;
+  dynastyStart: number | null;
+  dynastyEnd: number | null;
+  dynastyDescription: string | null;
+  dynastyLabel: string | null;
+  group: "Empire" | "Republic" | null;
+}
+
+export interface MapEvent {
+  event: string;
+  yearLabel: string | null;
+  eventYear: number | null;
+  lat: number | null;
+  lon: number | null;
+  imageUrl: string | null;
+  cloudinaryUrl: string | null;
+}
+
+export interface TimelineRow {
+  cleanYear: number;
+  established: string | null;
+  emperor: string | null;
+  eventTitle: string | null;
+  province: string | null;
+}
+
+export interface Stats {
+  provinceAreasKm2: Record<string, number>;
+  conquestAreasKm2: Record<string, number>;
+  roadKm: Record<string, number>;
+  roadKmTotal: number;
+}
+
+export interface Highlight {
+  emperor?: string | null;
+  group?: "Empire" | "Republic" | null;
+  roadClass?: string | null;
+  dynastyOrder?: string | null;
+}

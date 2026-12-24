@@ -1,0 +1,229 @@
+import {
+  COIN_EMPERORS,
+  EMPEROR_COLORS,
+  GROUP_COLORS,
+  ROAD_COLORS,
+  formatAreaPie,
+  formatMillions,
+  formatRoadK,
+} from "./constants";
+import type { Highlight, Stats } from "./types";
+
+export function EmperorsArea({
+  stats,
+  highlight,
+  onEmperor,
+}: {
+  stats: Stats;
+  highlight: Highlight;
+  onEmperor: (name: string | null) => void;
+}) {
+  const rows = COIN_EMPERORS.map((name) => ({
+    name,
+    label: name === "Rome" ? "Rome Republic" : name,
+    value: stats.conquestAreasKm2[name] ?? 0,
+  })).filter((r) => r.value > 0);
+
+  const max = 2_000_000;
+
+  return (
+    <div className="emperors-card">
+      <h2>
+        Emperors Conquests area <span style={{ fontSize: 12 }}>(km²)</span>
+      </h2>
+      <div style={{ borderTop: "1px solid #ccc", marginBottom: 6 }} />
+      {rows.map((r) => {
+        const dim = Boolean(highlight.emperor && highlight.emperor !== r.name);
+        return (
+          <div
+            key={r.name}
+            className={`bar-row${dim ? " dim" : ""}`}
+            onClick={() => onEmperor(highlight.emperor === r.name ? null : r.name)}
+            title={`${r.label}\nProvinces Area: ${Math.round(r.value).toLocaleString()}`}
+          >
+            <div className="bar-name">{r.label}</div>
+            <div className="coin">{r.name.slice(0, 2)}</div>
+            <div className="bar-track">
+              <div
+                className="bar-fill"
+                style={{
+                  width: `${Math.min(100, (r.value / max) * 100)}%`,
+                  background: EMPEROR_COLORS[r.name] ?? "#999",
+                }}
+              />
+            </div>
+            <div className="bar-val">{formatMillions(r.value)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function RoadsPie({
+  stats,
+  visible,
+  highlight,
+  onClass,
+}: {
+  stats: Stats;
+  visible: boolean;
+  highlight: Highlight;
+  onClass: (cls: string | null) => void;
+}) {
+  if (!visible) return null;
+  const major = stats.roadKm["Major Road"] ?? 0;
+  const minor = stats.roadKm["Minor Road"] ?? 0;
+  const total = stats.roadKmTotal;
+  return (
+    <div className="donut-card">
+      <h2>Roads</h2>
+      <Donut
+        slices={[
+          { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
+          { key: "Minor Road", label: "Minor", value: minor, color: ROAD_COLORS["Minor Road"] },
+        ]}
+        center={`${formatRoadK(total)}\nkm`}
+        highlightKey={highlight.roadClass}
+        onSlice={(k) => onClass(highlight.roadClass === k ? null : k)}
+        format={formatRoadK}
+      />
+    </div>
+  );
+}
+
+export function AreaPie({
+  stats,
+  visible,
+  highlight,
+  onGroup,
+}: {
+  stats: Stats;
+  visible: boolean;
+  highlight: Highlight;
+  onGroup: (g: "Empire" | "Republic" | null) => void;
+}) {
+  if (!visible) return null;
+  let republic = 0;
+  let empire = 0;
+  for (const [emp, area] of Object.entries(stats.conquestAreasKm2)) {
+    if (emp === "Rome" || emp === "Pompey the Great") republic += area;
+    else empire += area;
+  }
+  const total = republic + empire;
+  return (
+    <div className="donut-card">
+      <h2>Area</h2>
+      <Donut
+        slices={[
+          { key: "Republic", label: "Republic", value: republic, color: GROUP_COLORS.Republic },
+          { key: "Empire", label: "Empire", value: empire, color: GROUP_COLORS.Empire },
+        ]}
+        center={`${formatAreaPie(total)}\nsqr km`}
+        highlightKey={highlight.group}
+        onSlice={(k) =>
+          onGroup(highlight.group === k ? null : (k as "Empire" | "Republic"))
+        }
+        format={formatAreaPie}
+      />
+    </div>
+  );
+}
+
+function Donut({
+  slices,
+  center,
+  highlightKey,
+  onSlice,
+  format,
+}: {
+  slices: { key: string; label: string; value: number; color: string }[];
+  center: string;
+  highlightKey?: string | null;
+  onSlice: (key: string) => void;
+  format: (n: number) => string;
+}) {
+  const total = slices.reduce((s, x) => s + x.value, 0) || 1;
+  const r = 54;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      <svg viewBox="0 0 140 140" width="120" height="120">
+        {slices.map((s) => {
+          const frac = s.value / total;
+          const dash = frac * c;
+          const el = (
+            <circle
+              key={s.key}
+              cx="70"
+              cy="70"
+              r={r}
+              fill="none"
+              stroke={s.color}
+              strokeWidth="22"
+              strokeDasharray={`${dash} ${c - dash}`}
+              strokeDashoffset={-offset}
+              transform="rotate(-90 70 70)"
+              opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
+              style={{ cursor: "pointer" }}
+              onClick={() => onSlice(s.key)}
+            />
+          );
+          offset += dash;
+          return el;
+        })}
+        <circle cx="70" cy="70" r="38" fill="#f7f7f7" />
+        {center.split("\n").map((line, i) => (
+          <text
+            key={line}
+            x="70"
+            y={i === 0 ? 68 : 84}
+            textAnchor="middle"
+            fontSize={i === 0 ? 16 : 11}
+            fontWeight={i === 0 ? 700 : 400}
+            fill="#1b1b1b"
+          >
+            {line}
+          </text>
+        ))}
+      </svg>
+      <div style={{ fontSize: 11 }}>
+        {slices.map((s) => (
+          <div
+            key={s.key}
+            style={{
+              opacity: highlightKey && highlightKey !== s.key ? 0.35 : 1,
+              cursor: "pointer",
+              marginBottom: 4,
+            }}
+            onClick={() => onSlice(s.key)}
+          >
+            <span style={{ color: s.color }}>{s.label}</span>
+            <div>
+              <b>{format(s.value)}</b>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function SizeLegend() {
+  const items = [500, 1000, 1500, 1783];
+  return (
+    <div className="legend-size">
+      <div>Cities Area (km²)</div>
+      {items.map((n) => {
+        const d = 6 + (n / 1783) * 16;
+        return (
+          <div key={n}>
+            <span className="dot" style={{ width: d, height: d }} />
+            {n.toLocaleString()}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
