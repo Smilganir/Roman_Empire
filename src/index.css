@@ -872,3 +872,133 @@ select {
     padding-bottom: 16px;
   }
 }
+
+.city-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 40;
+  width: min(560px, 46vw);
+  height: 100vh;
+  height: 100dvh;
+  background: #f7f3ea;
+  color: #333;
+  border-left: 1px solid #d9d0c2;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  font-family: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+.city-panel-loading {
+  align-items: center;
+  justify-content: center;
+}
+
+.city-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px 10px;
+  background: #fff;
+  border-bottom: 1px solid #e4dccf;
+}
+
+.city-panel-head h2 {
+  margin: 0;
+  font-family: Cinzel, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.city-panel-head p {
+  margin: 2px 0 0;
+  color: #555;
+  font-size: 13px;
+}
+
+.city-panel-close {
+  flex: none;
+  border: 1px solid #7c332c;
+  background: #7c332c;
+  color: #fff;
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.city-panel-map {
+  flex: 1;
+  min-height: 220px;
+  position: relative;
+}
+
+.city-panel-status {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.92);
+  padding: 8px 12px;
+  border-radius: 6px;
+  z-index: 2;
+}
+
+.city-panel-legend {
+  padding: 10px 14px 12px;
+  background: #fff;
+  border-top: 1px solid #e4dccf;
+  font-size: 13px;
+}
+
+.city-panel-legend strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.city-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+}
+
+.swatch {
+  width: 16px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  flex: none;
+}
+
+.swatch.marble { background: #f1ebdd; }
+.swatch.osm { background: #dcc9a3; }
+.swatch.sim { background: #c9a27a; }
+.swatch.later { background: #cfcbc3; }
+
+.city-panel-note,
+.city-panel-attr {
+  margin: 6px 0 0;
+  color: #555;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@media (max-width: 900px) {
+  .city-panel {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  .city-panel-head h2 {
+    font-size: 20px;
+  }
+
+  .city-panel-legend {
+    max-height: 34vh;
+    overflow: auto;
+  }
+}

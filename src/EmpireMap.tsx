@@ -22,6 +22,7 @@ interface Props {
   roadParam: string;
   onHoverEvent: (event: MapEvent | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
+  onSelectCity: (city: City) => void;
 }
 
 export default function EmpireMap({
@@ -35,7 +36,10 @@ export default function EmpireMap({
   roadParam,
   onHoverEvent,
   onHoverCity,
+  onSelectCity,
 }: Props) {
+  const selectCityRef = useRef(onSelectCity);
+  selectCityRef.current = onSelectCity;
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
 
@@ -428,9 +432,37 @@ export default function EmpireMap({
       onHoverEvent(null);
       onHoverCity(null);
     };
+    const onClick = (e: MapMouseEvent) => {
+      const hits = map.queryRenderedFeatures(e.point, {
+        layers: ["cities"].filter((id) => map.getLayer(id)),
+      });
+      if (!hits.length) return;
+      let best = hits[0];
+      let bestDist = Infinity;
+      for (const hit of hits) {
+        const geom = hit.geometry;
+        if (geom.type !== "Point") continue;
+        const projected = map.project(geom.coordinates as [number, number]);
+        const dist = (projected.x - e.point.x) ** 2 + (projected.y - e.point.y) ** 2;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = hit;
+        }
+      }
+      onHoverCity(null);
+      selectCityRef.current(best.properties as unknown as City);
+    };
     map.on("mousemove", onMove);
+    map.on("click", onClick);
+    map.on("mouseenter", "cities", () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "cities", () => {
+      map.getCanvas().style.cursor = "";
+    });
     return () => {
       map.off("mousemove", onMove);
+      map.off("click", onClick);
     };
   }, [onHoverCity, onHoverEvent]);
 
