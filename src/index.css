@@ -670,9 +670,8 @@ select {
   position: absolute;
   left: 50%;
   top: 18px;
-  height: 78px;
-  width: auto;
-  max-width: 90px;
+  width: 75px;
+  height: 69px;
   transform: translateX(-50%);
   object-fit: contain;
   pointer-events: auto;
@@ -802,7 +801,8 @@ select {
   }
 
   .reign-bust {
-    height: 60px;
+    width: 75px;
+    height: 69px;
   }
 
   .reign-name {
