@@ -65,6 +65,21 @@ export default function App() {
     return { ...data.stats, conquestAreasKm2 };
   }, [data, year]);
 
+  const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
+  const mapHighlight = useMemo(
+    () => missingConquests ? { ...highlight, emperor: null } : highlight,
+    [highlight, missingConquests],
+  );
+
+  function toggleEmperor(name: string) {
+    setHighlight((h) => ({
+      ...h,
+      emperor: h.emperor === name ? null : name,
+      group: null,
+      dynastyOrder: null,
+    }));
+  }
+
   if (error) return <div className="app-shell">{error}</div>;
   if (!data || !yearStats) return <div className="app-shell">Loading…</div>;
 
@@ -102,9 +117,7 @@ export default function App() {
               stepperYears={data.stepperYears}
               highlight={highlight}
               onYear={setYear}
-              onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name, group: null }))
-              }
+              onEmperor={toggleEmperor}
               onDynasty={(order) =>
                 setHighlight((h) => ({ ...h, dynastyOrder: order }))
               }
@@ -144,6 +157,11 @@ export default function App() {
                 </div>
               </div>
               <div className="event-title">{title}</div>
+              {missingConquests && (
+                <div className="event-title" role="status">
+                  {highlight.emperor}: no recorded conquests by this year.
+                </div>
+              )}
             </div>
 
             <EmpireMap
@@ -152,7 +170,7 @@ export default function App() {
               cities={data.cities}
               events={data.events}
               year={year}
-              highlight={highlight}
+              highlight={mapHighlight}
               empGroup={empGroup}
               onHoverEvent={(ev, pt) => {
                 setHoverEvent(ev);
@@ -167,9 +185,7 @@ export default function App() {
             <EmperorsArea
               stats={yearStats}
               highlight={highlight}
-              onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name, group: null }))
-              }
+              onEmperor={toggleEmperor}
             />
 
             <div className="pies">

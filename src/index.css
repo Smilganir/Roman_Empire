@@ -722,7 +722,14 @@ select {
 }
 
 .emperors-card .bar-row {
+  width: 100%;
   min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
 }
 
 .emperors-card .coin-img,

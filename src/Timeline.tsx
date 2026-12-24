@@ -102,7 +102,7 @@ interface Props {
   stepperYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
-  onEmperor: (name: string | null) => void;
+  onEmperor: (name: string) => void;
   onDynasty: (order: string | null) => void;
 }
 
@@ -296,10 +296,9 @@ export default function Timeline({
                   type="button"
                   className={`reign reign-bust-slot${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
-                  onClick={() => {
-                    onEmperor(highlight.emperor === e.name ? null : e.name);
-                    onYear(nearestYear(e.ruleStart!, stepperYears));
-                  }}
+                  aria-label={e.name}
+                  aria-pressed={highlight.emperor === e.name}
+                  onClick={() => onEmperor(e.name)}
                 >
                   {file && (
                     <img
@@ -357,10 +356,9 @@ export default function Timeline({
                   type="button"
                   className={`reign reign-bar-slot${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
-                  onClick={() => {
-                    onEmperor(highlight.emperor === e.name ? null : e.name);
-                    onYear(nearestYear(e.ruleStart!, stepperYears));
-                  }}
+                  aria-label={e.name}
+                  aria-pressed={highlight.emperor === e.name}
+                  onClick={() => onEmperor(e.name)}
                 >
                   <span
                     className="reign-bar"

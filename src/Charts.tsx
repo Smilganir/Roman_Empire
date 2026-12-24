@@ -28,7 +28,7 @@ export function EmperorsArea({
 }: {
   stats: Stats;
   highlight: Highlight;
-  onEmperor: (name: string | null) => void;
+  onEmperor: (name: string) => void;
 }) {
   const extra = Object.keys(stats.conquestAreasKm2).filter(
     (name) => !(COIN_EMPERORS as readonly string[]).includes(name),
@@ -75,10 +75,12 @@ export function EmperorsArea({
         const dim = Boolean(highlight.emperor && highlight.emperor !== r.name);
         const coin = COIN_FILES[r.name];
         return (
-          <div
+          <button
             key={r.name}
+            type="button"
+            aria-pressed={highlight.emperor === r.name}
             className={`bar-row${dim ? " dim" : ""}`}
-            onClick={() => onEmperor(highlight.emperor === r.name ? null : r.name)}
+            onClick={() => onEmperor(r.name)}
             onPointerEnter={(ev) => {
               if (ev.pointerType === "mouse") show(r.name, r.value, ev, false);
             }}
@@ -99,7 +101,7 @@ export function EmperorsArea({
               show(r.name, r.value, ev, true);
             }}
           >
-            <div className="bar-name">{r.label}</div>
+            <span className="bar-name">{r.label}</span>
             {coin ? (
               <img
                 className="coin-img"
@@ -107,17 +109,17 @@ export function EmperorsArea({
                 alt=""
               />
             ) : (
-              <div className="coin">{r.name.slice(0, 2)}</div>
+              <span className="coin">{r.name.slice(0, 2)}</span>
             )}
-            <div className="bar-track">
-              <div
+            <span className="bar-track">
+              <span
                 className="bar-fill"
                 style={{
                   width: `${Math.min(100, (r.value / max) * 100)}%`,
                   background: EMPEROR_COLORS[r.name] ?? "#999",
                 }}
               />
-              <div
+              <span
                 className="bar-val"
                 style={{
                   left: `${Math.min(100, (r.value / max) * 100)}%`,
@@ -128,9 +130,9 @@ export function EmperorsArea({
                 }}
               >
                 {formatMillions(r.value)}
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+          </button>
         );
       })}
       {tip && (
