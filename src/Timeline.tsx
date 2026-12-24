@@ -1,4 +1,4 @@
-import { DYNASTY_MARKERS, YEAR_VALUES } from "./constants";
+import { DYNASTY_MARKERS, YEAR_VALUES, asset } from "./constants";
 import type { Emperor, Highlight } from "./types";
 
 const RULE_MIN = -79;
@@ -109,7 +109,7 @@ export default function Timeline({
                 fill={color}
               />
               <image
-                href={`${import.meta.env.BASE_URL}images/bust.svg`}
+                href={asset("images/bust.svg")}
                 x={mid - 16}
                 y="96"
                 width="32"

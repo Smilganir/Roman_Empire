@@ -3,7 +3,7 @@
 A static React reproduction of Nir Smilga’s Tableau Public dashboard
 [Roman Empire Establishment 79BC-117AD](https://public.tableau.com/app/profile/nir.smilga/viz/RomanEmpireEstablishment79BC-117AD/RomanEmpire).
 
-The app is published at [https://smilganir.github.io/roman_empire/](https://smilganir.github.io/roman_empire/).
+The app is published at [https://smilganir.github.io/Roman_Empire/](https://smilganir.github.io/Roman_Empire/). GitHub Pages paths are case-sensitive, and the repository name is `Roman_Empire`.
 
 ## Source
 
@@ -50,6 +50,6 @@ npm run preview
 
 ## Deploy
 
-GitHub Actions builds the Vite app with `VITE_BASE=/roman_empire/` and deploys `dist/` to GitHub Pages.
+GitHub Actions builds the Vite app with a relative base (`./`) and deploys `dist/` to GitHub Pages. Relative asset URLs keep the site working at `https://smilganir.github.io/Roman_Empire/` regardless of how the repository name is capitalized in other links.
 
 In the repository settings, Pages must use **Source: GitHub Actions**. After that, a push to `main` publishes the site.
