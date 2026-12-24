@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent } from "maplibre-gl";
 import CityPanel from "./CityPanel";
+import { styleCityLandscape, styleCityRoadHighlight } from "./cityMapStyle";
 import type { CityScene } from "./city3d";
 import {
   EMPEROR_COLORS,
@@ -64,6 +65,8 @@ export default function EmpireMap({
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
+  const roadHighlight = useRef(highlight.roadClass);
+  roadHighlight.current = highlight.roadClass;
   const hoverRefs = useRef({ onHoverCity, onHoverEvent });
   hoverRefs.current = { onHoverCity, onHoverEvent };
   const plottedCities = useRef<MappedCity[]>([]);
@@ -160,7 +163,10 @@ export default function EmpireMap({
     const originalVisibility = new globalThis.Map<string, "visible" | "none">();
 
     function setOverviewLayersHidden(hidden: boolean) {
-      sceneVisible.current = hidden;
+      if (sceneVisible.current !== hidden) {
+        sceneVisible.current = hidden;
+        styleCityLandscape(map!, hidden, roadHighlight.current);
+      }
       if (hidden) {
         for (const layer of map!.getStyle().layers ?? []) {
           if ("source" in layer && ["provinces", "events"].includes(String(layer.source))) {
@@ -428,6 +434,7 @@ export default function EmpireMap({
       }
 
       const roadDim = highlight.roadClass;
+      styleCityRoadHighlight(map, roadDim);
       map.setPaintProperty(
         "major-roads",
         "line-opacity",

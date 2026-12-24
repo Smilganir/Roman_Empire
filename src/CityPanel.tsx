@@ -11,7 +11,7 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
     {scenes.some((entry) => entry.hasOsmBuildings) && <p>Light tan: mapped ancient building outlines.</p>}
     <p>Brown: simulated building blocks.{scenes.some((entry) => entry.hasLater) ? " Gray: buildings after 117 AD." : ""}</p>
   </>;
-  const credit = <p className="city3d-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors (ODbL)</a> · OpenFreeMap · OpenMapTiles</p>;
+  const credit = <p className="city3d-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors (ODbL)</a> · OpenFreeMap · OpenMapTiles · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a></p>;
   return (
     <aside className="city3d-key" aria-label="3D city view and sources">
       <div className="city3d-key-heading">
@@ -23,6 +23,7 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
         <summary>{compact ? "Map key and sources" : "Sources and scene notes"}</summary>
         {compact && legend}
         {scene.note && <p>{scene.note}</p>}
+        <p>The shaded relief uses modern elevation (Copernicus EU-DEM, USGS SRTM and other Mapzen sources). The hill shading does not raise the ground or buildings. Greens show modern parks and woodland. The trees and stone pattern are decorative, not mapped ancient trees or road surfaces.</p>
         {scenes.length > 1 && <p>Neighboring scenes are also illustrative and do not change with the timeline.</p>}
       </details>
       {credit}
