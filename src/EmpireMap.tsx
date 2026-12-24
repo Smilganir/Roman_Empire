@@ -4,6 +4,7 @@ import {
   EMPEROR_COLORS,
   GROUP_COLORS,
   MAP_BOUNDS,
+  asset,
   provinceLabel,
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
@@ -42,32 +43,48 @@ export default function EmpireMap({
       container: ref.current,
       style: "https://tiles.openfreemap.org/styles/positron",
       bounds: [
-        [-10.5, 23.5],
-        [48.5, 56.2],
+        [-10.6, 27.6],
+        [45.4, 54.4],
       ],
-      fitBoundsOptions: { padding: 8 },
-      attributionControl: { compact: true },
+      fitBoundsOptions: { padding: 4 },
+      attributionControl: false,
     });
     mapRef.current = map;
     const fit = () => {
       map.resize();
       map.fitBounds(
         [
-          [-10.5, 23.5],
-          [48.5, 56.2],
+          [-10.6, 27.6],
+          [45.4, 54.4],
         ],
-        { padding: 8, duration: 0 },
+        { padding: 4, duration: 0 },
       );
     };
     map.on("load", () => {
       for (const layer of map.getStyle().layers ?? []) {
+        const id = layer.id;
         if (
-          layer.type === "symbol" &&
-          !layer.id.startsWith("province-") &&
-          !layer.id.startsWith("city-")
+          layer.type === "symbol" ||
+          id.startsWith("boundary") ||
+          id.startsWith("highway") ||
+          id.startsWith("road") ||
+          id.startsWith("railway") ||
+          id.startsWith("tunnel") ||
+          id.startsWith("aeroway") ||
+          id === "building" ||
+          id === "park" ||
+          id.startsWith("landuse") ||
+          id.startsWith("landcover") ||
+          id === "waterway"
         ) {
-          map.setLayoutProperty(layer.id, "visibility", "none");
+          map.setLayoutProperty(id, "visibility", "none");
         }
+      }
+      if (map.getLayer("background")) {
+        map.setPaintProperty("background", "background-color", "#f4f4f4");
+      }
+      if (map.getLayer("water")) {
+        map.setPaintProperty("water", "fill-color", "#dce5e4");
       }
       fit();
     });
@@ -75,10 +92,10 @@ export default function EmpireMap({
       map.resize();
       map.fitBounds(
         [
-          [-10.5, 23.5],
-          [48.5, 56.2],
+          [-10.6, 27.6],
+          [45.4, 54.4],
         ],
-        { padding: 8, duration: 0 },
+        { padding: 4, duration: 0 },
       );
     });
     ro.observe(ref.current);
@@ -137,7 +154,7 @@ export default function EmpireMap({
           id: "province-line",
           type: "line",
           source: "provinces",
-          paint: { "line-color": "#e8e7e0", "line-width": 0.8 },
+          paint: { "line-color": "#ffffff", "line-width": 1 },
         });
         map.addLayer({
           id: "group-fill",
@@ -175,16 +192,36 @@ export default function EmpireMap({
           id: "province-label",
           type: "symbol",
           source: "provinces",
+          filter: [">", ["length", ["get", "name"]], 4],
           layout: {
             "text-field": ["get", "label"],
-            "text-size": 10,
+            "text-size": 11,
             "text-font": ["Noto Sans Bold"],
             "text-allow-overlap": false,
+            "text-padding": 2,
           },
           paint: {
             "text-color": "#ffffff",
-            "text-halo-color": "rgba(0,0,0,0.25)",
-            "text-halo-width": 0.6,
+            "text-halo-color": "rgba(55,48,44,0.42)",
+            "text-halo-width": 1.05,
+          },
+        });
+        map.addLayer({
+          id: "legion-label",
+          type: "symbol",
+          source: "provinces",
+          filter: ["<=", ["length", ["get", "name"]], 4],
+          layout: {
+            "text-field": ["get", "name"],
+            "text-size": 12,
+            "text-font": ["Noto Sans Bold"],
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+          },
+          paint: {
+            "text-color": "#ffffff",
+            "text-halo-color": "rgba(40,48,52,0.35)",
+            "text-halo-width": 0.8,
           },
         });
       } else {
@@ -225,7 +262,8 @@ export default function EmpireMap({
             type: "Feature",
             properties: {
               ...c,
-              label: (c.area ?? 0) >= 140 ? c.ancient : "",
+              label:
+                c.ancient === "Roma" ? "" : (c.area ?? 0) >= 140 ? c.ancient : "",
               roma: c.ancient === "Roma" ? 1 : 0,
             },
             geometry: { type: "Point", coordinates: [c.lon!, c.lat!] },
@@ -268,10 +306,15 @@ export default function EmpireMap({
           layout: {
             "text-field": ["get", "label"],
             "text-size": 10,
-            "text-offset": [0, 0.9],
+            "text-offset": [0, 0.85],
             "text-font": ["Noto Sans Regular"],
+            "text-allow-overlap": false,
           },
-          paint: { "text-color": "#222" },
+          paint: {
+            "text-color": "#3a3a3a",
+            "text-halo-color": "rgba(255,255,255,0.75)",
+            "text-halo-width": 1,
+          },
         });
       } else {
         (map.getSource("cities") as maplibregl.GeoJSONSource).setData(cityFc);
@@ -290,20 +333,43 @@ export default function EmpireMap({
       };
       upsertSource(map, "events", eventFc);
       if (!map.getLayer("roma-label")) {
-        map.addLayer({
-          id: "roma-label",
-          type: "symbol",
-          source: "cities",
-          filter: ["==", ["get", "ancient"], "Roma"],
-          layout: {
-            "text-field": "Roma",
-            "text-size": 16,
-            "text-offset": [0, 1.1],
-            "text-font": ["Noto Sans Bold"],
-            "text-allow-overlap": true,
-          },
-          paint: { "text-color": "#7c332c" },
-        });
+        const addRoma = () => {
+          if (map.getLayer("roma-label")) return;
+          map.addLayer({
+            id: "roma-coin",
+            type: "symbol",
+            source: "cities",
+            filter: ["==", ["get", "ancient"], "Roma"],
+            layout: {
+              "icon-image": "roma-coin",
+              "icon-size": 0.17,
+              "icon-offset": [0, -36],
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+            },
+          });
+          map.addLayer({
+            id: "roma-label",
+            type: "symbol",
+            source: "cities",
+            filter: ["==", ["get", "ancient"], "Roma"],
+            layout: {
+              "text-field": "Roma",
+              "text-size": 16,
+              "text-offset": [0, 1.15],
+              "text-font": ["Noto Sans Bold"],
+              "text-allow-overlap": true,
+            },
+            paint: { "text-color": "#7c332c" },
+          });
+        };
+        if (map.hasImage("roma-coin")) addRoma();
+        else {
+          void map.loadImage(asset("images/coins/rome.png")).then((img) => {
+            if (!map.hasImage("roma-coin")) map.addImage("roma-coin", img.data);
+            addRoma();
+          });
+        }
       }
 
       if (!map.getLayer("events")) {

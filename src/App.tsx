@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { YEAR_ALIASES, YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
+import { YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { VizTooltip } from "./VizTooltip";
@@ -95,17 +95,37 @@ export default function App() {
             <div className="year-block">
               <div className="year-row">
                 <div className="year-label">{yearDisplay(year)}</div>
-                <select
-                  className="year-select"
-                  value={year}
-                  onChange={(e) => setYear(Number(e.target.value))}
-                >
-                  {YEAR_VALUES.map((y) => (
-                    <option key={y} value={y}>
-                      {YEAR_ALIASES[y] ?? yearDisplay(y)}
-                    </option>
-                  ))}
-                </select>
+                <div className="year-stepper">
+                  <button
+                    type="button"
+                    aria-label="Previous year"
+                    disabled={year === YEAR_VALUES[0]}
+                    onClick={() => {
+                      const i = YEAR_VALUES.indexOf(
+                        year as (typeof YEAR_VALUES)[number],
+                      );
+                      if (i > 0) setYear(YEAR_VALUES[i - 1]);
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <span className="year-track" aria-hidden="true" />
+                  <button
+                    type="button"
+                    aria-label="Next year"
+                    disabled={year === YEAR_VALUES[YEAR_VALUES.length - 1]}
+                    onClick={() => {
+                      const i = YEAR_VALUES.indexOf(
+                        year as (typeof YEAR_VALUES)[number],
+                      );
+                      if (i >= 0 && i < YEAR_VALUES.length - 1) {
+                        setYear(YEAR_VALUES[i + 1]);
+                      }
+                    }}
+                  >
+                    ›
+                  </button>
+                </div>
               </div>
               <div className="event-title">{title}</div>
             </div>
@@ -203,9 +223,11 @@ export default function App() {
             <span>
               <b>Data:</b> Project Mercury, ArcGIS, OpenAI
             </span>
+            <span className="footer-sep">|</span>
             <span>
               <b>Images:</b> Wikimedia Commons
             </span>
+            <span className="footer-sep">|</span>
             <span>
               <b>Design:</b> Nir Smilga
             </span>

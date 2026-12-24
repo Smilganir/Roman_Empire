@@ -151,8 +151,8 @@ export function RoadsPie({
       <h2>Roads</h2>
       <Donut
         slices={[
-          { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
           { key: "Minor Road", label: "Minor", value: minor, color: ROAD_COLORS["Minor Road"] },
+          { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
         ]}
         center={`${formatRoadK(total)}\nkm`}
         highlightKey={highlight.roadClass}
@@ -187,8 +187,8 @@ export function AreaPie({
       <h2>Area</h2>
       <Donut
         slices={[
-          { key: "Republic", label: "Republic", value: republic, color: GROUP_COLORS.Republic },
           { key: "Empire", label: "Empire", value: empire, color: GROUP_COLORS.Empire },
+          { key: "Republic", label: "Republic", value: republic, color: GROUP_COLORS.Republic },
         ]}
         center={`${formatAreaPie(total)}\nsqr km`}
         highlightKey={highlight.group}
@@ -215,27 +215,39 @@ function Donut({
   format: (n: number) => string;
 }) {
   const total = slices.reduce((s, x) => s + x.value, 0) || 1;
-  const r = 54;
+  const r = 46;
   const c = 2 * Math.PI * r;
   let offset = 0;
+  const labels = slices.map((s) => {
+    const frac = s.value / total;
+    const mid = offset + frac / 2;
+    offset += frac;
+    const angle = -Math.PI / 2 + mid * Math.PI * 2;
+    return {
+      ...s,
+      left: 98 + Math.cos(angle) * 70,
+      top: 80 + Math.sin(angle) * 58,
+    };
+  });
+  offset = 0;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-      <svg viewBox="0 0 140 140" width="120" height="120">
+    <div className="donut-plot">
+      <svg viewBox="0 0 156 156" width="124" height="124">
         {slices.map((s) => {
           const frac = s.value / total;
           const dash = frac * c;
           const el = (
             <circle
               key={s.key}
-              cx="70"
-              cy="70"
+              cx="78"
+              cy="78"
               r={r}
               fill="none"
               stroke={s.color}
-              strokeWidth="22"
+              strokeWidth="20"
               strokeDasharray={`${dash} ${c - dash}`}
               strokeDashoffset={-offset}
-              transform="rotate(-90 70 70)"
+              transform="rotate(-90 78 78)"
               opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
               style={{ cursor: "pointer" }}
               onClick={() => onSlice(s.key)}
@@ -244,12 +256,12 @@ function Donut({
           offset += dash;
           return el;
         })}
-        <circle cx="70" cy="70" r="38" fill="#f7f7f7" />
+        <circle cx="78" cy="78" r="32" fill="#fbfbfb" />
         {center.split("\n").map((line, i) => (
           <text
             key={line}
-            x="70"
-            y={i === 0 ? 68 : 84}
+            x="78"
+            y={i === 0 ? 76 : 92}
             textAnchor="middle"
             fontSize={i === 0 ? 16 : 11}
             fontWeight={i === 0 ? 700 : 400}
@@ -259,24 +271,23 @@ function Donut({
           </text>
         ))}
       </svg>
-      <div style={{ fontSize: 11 }}>
-        {slices.map((s) => (
-          <div
-            key={s.key}
-            style={{
-              opacity: highlightKey && highlightKey !== s.key ? 0.35 : 1,
-              cursor: "pointer",
-              marginBottom: 4,
-            }}
-            onClick={() => onSlice(s.key)}
-          >
-            <span style={{ color: s.color }}>{s.label}</span>
-            <div>
-              <b>{format(s.value)}</b>
-            </div>
-          </div>
-        ))}
-      </div>
+      {labels.map((s) => (
+        <button
+          key={s.key}
+          type="button"
+          className="donut-label"
+          style={{
+            left: s.left,
+            top: s.top,
+            opacity: highlightKey && highlightKey !== s.key ? 0.35 : 1,
+            color: s.color,
+          }}
+          onClick={() => onSlice(s.key)}
+        >
+          {s.label}
+          <b>{format(s.value)}</b>
+        </button>
+      ))}
     </div>
   );
 }
@@ -287,7 +298,7 @@ export function SizeLegend() {
     <div className="legend-size">
       <div>Cities Area (km²)</div>
       {items.map((n) => {
-        const d = 6 + (n / 1783) * 16;
+        const d = 8 + (n / 1783) * 14;
         return (
           <div key={n}>
             <span className="dot" style={{ width: d, height: d }} />
