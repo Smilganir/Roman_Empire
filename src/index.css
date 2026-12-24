@@ -670,7 +670,7 @@ select {
   position: absolute;
   left: 50%;
   top: 18px;
-  width: 75px;
+  width: 72px;
   height: 69px;
   transform: translateX(-50%);
   object-fit: contain;
@@ -801,7 +801,7 @@ select {
   }
 
   .reign-bust {
-    width: 75px;
+    width: 72px;
     height: 69px;
   }
 
