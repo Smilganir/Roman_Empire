@@ -192,6 +192,12 @@ export default function EmpireMap({
       setOverviewLayersHidden(scenesInView.length > 0);
     }
 
+    function settleCityPitch() {
+      if (active.size && !focus.current && map!.getZoom() >= CITY3D_ZOOM && !map!.isMoving() && map!.getPitch() < 35) {
+        map!.easeTo({ pitch: 52, duration: 400 });
+      }
+    }
+
     async function load(name: string) {
       pending.add(name);
       try {
@@ -208,7 +214,6 @@ export default function EmpireMap({
         if (first) {
           hoverRefs.current.onHoverCity(null);
           hoverRefs.current.onHoverEvent(null);
-          if (!focus.current && !map!.isMoving() && map!.getPitch() < 35) map!.easeTo({ pitch: 52, duration: 400 });
         }
       } catch {
         if (alive && wanted.has(name)) {
@@ -218,7 +223,10 @@ export default function EmpireMap({
         }
       } finally {
         pending.delete(name);
-        if (alive) publishScenes();
+        if (alive) {
+          publishScenes();
+          settleCityPitch();
+        }
       }
     }
 
@@ -262,6 +270,9 @@ export default function EmpireMap({
       // A wheel gesture can interrupt a camera animation. End at flat north-up on exit.
       if (!wanted.size && (was3D || (!deep && !focus.current)) && !map.isMoving() && (map.getPitch() || map.getBearing())) {
         map.jumpTo({ pitch: 0, bearing: 0 });
+      } else {
+        // Another wheel event can interrupt the initial tilt. Settle it after the zoom ends.
+        settleCityPitch();
       }
     };
     const handleMove = (event: { cityFocus?: string }) => {
