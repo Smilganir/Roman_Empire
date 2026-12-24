@@ -536,8 +536,8 @@ select {
 
 .dynasty-label {
   color: #555555;
-  font-size: 14px;
-  line-height: 1.12;
+  font-size: 12px;
+  line-height: 1.15;
   white-space: nowrap;
   font-weight: 400;
 }
@@ -659,6 +659,11 @@ select {
   background: transparent;
   padding: 0;
   cursor: pointer;
+  overflow: visible;
+}
+
+.reign-bust-slot {
+  z-index: 1;
 }
 
 .reign-bust {
@@ -673,22 +678,47 @@ select {
   pointer-events: auto;
 }
 
+.reign-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 82px;
+  height: 18px;
+  background: #f4f4f4;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.reign-bar-slot {
+  z-index: 3;
+  height: 18px;
+  top: 82px;
+}
+
 .reign-bar {
   position: absolute;
   left: 0;
   right: 0;
-  top: 84px;
+  top: 2px;
   height: 14px;
 }
 
 .four-emperors {
   top: 118px;
   font-size: 10px;
-  z-index: 2;
+  line-height: 1.05;
+  z-index: 4;
 }
 
-.reign-name-edge {
-  font-size: 11px;
+.four-emperors-leader {
+  position: absolute;
+  top: 100px;
+  width: 1px;
+  height: 18px;
+  background: #8a8a8a;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
 }
 
 .emperors-card .bar-row {
@@ -711,6 +741,12 @@ select {
   line-height: 1.05;
   white-space: nowrap;
   text-align: center;
+  z-index: 4;
+}
+
+.reign-name.four-emperors {
+  top: 118px;
+  font-size: 10px;
 }
 
 .attr {
@@ -771,6 +807,10 @@ select {
 
   .reign-name {
     font-size: 10px;
+  }
+
+  .reign-name.four-emperors {
+    font-size: 9px;
   }
 
   .map-stage {

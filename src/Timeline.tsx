@@ -242,7 +242,7 @@ export default function Timeline({
                   key={d.order}
                   type="button"
                   className={`dynasty-mark${dim ? " dim" : ""}`}
-                  style={{ left: `${pct(d.year) + MEDAL_OFFSET + (d.order === "b" ? 2.2 : 0)}%` }}
+                  style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
@@ -254,9 +254,12 @@ export default function Timeline({
                     <b>{d.roman}</b>
                   </span>
                   <span className="dynasty-label">
-                    {d.lines[0]}
-                    <br />
-                    {d.lines[1]}
+                    {d.lines.map((line, i) => (
+                      <span key={line}>
+                        {i > 0 && <br />}
+                        {line}
+                      </span>
+                    ))}
                   </span>
                 </button>
               );
@@ -287,6 +290,52 @@ export default function Timeline({
                   <div className="viz-tip-bio viz-tip-pre">{e.emperorShortSummary}</div>
                 </>
               );
+              return (
+                <button
+                  key={`bust-${e.name}`}
+                  type="button"
+                  className={`reign reign-bust-slot${dim ? " dim" : ""}`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                  onClick={() => {
+                    onEmperor(highlight.emperor === e.name ? null : e.name);
+                    onYear(nearestYear(e.ruleStart!, stepperYears));
+                  }}
+                >
+                  {file && (
+                    <img
+                      className="reign-bust"
+                      src={asset(`images/busts/${file}.png`)}
+                      alt=""
+                      {...hoverProps(bustTip, true)}
+                    />
+                  )}
+                  {e.ruleEnd! - e.ruleStart! >= 2 && (
+                    <span
+                      className="reign-name"
+                      style={
+                        e.name === "Vespasian"
+                          ? { marginLeft: -8 }
+                          : e.name === "Titus"
+                            ? { marginLeft: 10 }
+                            : undefined
+                      }
+                    >
+                      {e.name}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            <div className="reign-band" aria-hidden="true" />
+            {emperors.map((e) => {
+              if (e.ruleStart == null || e.ruleEnd == null) return null;
+              const left = pct(e.ruleStart);
+              const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
+              const dim = Boolean(
+                (highlight.emperor && highlight.emperor !== e.name) ||
+                  (highlight.dynastyOrder &&
+                    highlight.dynastyOrder !== e.dynastyOrder),
+              );
               const reignTip = (
                 <TipRows
                   title={e.name}
@@ -304,41 +353,33 @@ export default function Timeline({
               );
               return (
                 <button
-                  key={e.name}
+                  key={`bar-${e.name}`}
                   type="button"
-                  className={`reign${dim ? " dim" : ""}`}
+                  className={`reign reign-bar-slot${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
                   onClick={() => {
                     onEmperor(highlight.emperor === e.name ? null : e.name);
                     onYear(nearestYear(e.ruleStart!, stepperYears));
                   }}
                 >
-                  {file && (
-                    <img
-                      className="reign-bust"
-                      src={asset(`images/busts/${file}.png`)}
-                      alt=""
-                      {...hoverProps(bustTip, true)}
-                    />
-                  )}
                   <span
                     className="reign-bar"
                     style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
                     {...hoverProps(reignTip)}
                   />
-                  {e.ruleEnd! - e.ruleStart! >= 2 && e.name !== "Nero" && e.name !== "Vespasian" && (
-                    <span className="reign-name">{e.name}</span>
-                  )}
                 </button>
               );
             })}
             <span
+              className="four-emperors-leader"
+              style={{ left: `${(pct(68.45) + pct(69.96)) / 2}%` }}
+              aria-hidden="true"
+            />
+            <span
               className="reign-name four-emperors"
               style={{ left: `${(pct(68.45) + pct(69.96)) / 2}%` }}
             >
-              Galba, Otho,
-              <br />
-              Vitellius
+              Galba, Otho, Vitellius
             </span>
           </div>
         </div>
