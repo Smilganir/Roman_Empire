@@ -1,0 +1,247 @@
+import { useEffect, useMemo, useState } from "react";
+import EmpireMap from "./EmpireMap";
+import Timeline from "./Timeline";
+import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
+import { YEAR_ALIASES, YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
+import { loadData, type AppData } from "./loadData";
+import type { City, Highlight, MapEvent } from "./types";
+
+export default function App() {
+  const [data, setData] = useState<AppData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [year, setYear] = useState(117);
+  const [highlight, setHighlight] = useState<Highlight>({});
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [hoverEvent, setHoverEvent] = useState<MapEvent | null>(null);
+  const [hoverCity, setHoverCity] = useState<City | null>(null);
+  const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    loadData()
+      .then(setData)
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  const title = useMemo(() => {
+    if (!data) return "";
+    const exact = data.timeline.find((r) => r.cleanYear === year && r.eventTitle);
+    if (exact?.eventTitle) return exact.eventTitle;
+    const prev = [...data.timeline]
+      .filter((r) => r.cleanYear <= year && r.eventTitle)
+      .sort((a, b) => b.cleanYear - a.cleanYear)[0];
+    return prev?.eventTitle ?? "";
+  }, [data, year]);
+
+  const empGroup = highlight.group ?? "None";
+  const roadParam = highlight.roadClass ? "Road" : "None";
+  const yearStats = useMemo(() => {
+    if (!data) return null;
+    const conquestAreasKm2: Record<string, number> = {};
+    for (const f of data.provinces.features) {
+      const emp = f.properties.emperor;
+      const cy = f.properties.cleanYear;
+      if (!emp || cy == null || cy > year) continue;
+      conquestAreasKm2[emp] = (conquestAreasKm2[emp] ?? 0) + (f.properties.areaKm2 ?? 0);
+    }
+    return { ...data.stats, conquestAreasKm2 };
+  }, [data, year]);
+
+  if (error) return <div className="app-shell">{error}</div>;
+  if (!data || !yearStats) return <div className="app-shell">Loading…</div>;
+
+  return (
+    <div className="app-shell">
+      <div className="dash">
+        <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
+        <div className="dash-inner">
+          <div className="top-bar">
+            <button
+              className="icon-btn"
+              title="Phone Freindly Layout"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            >
+              <img src={asset("images/mobile-button.png")} alt="Phone Freindly Layout" />
+            </button>
+            <button
+              className="icon-btn"
+              title={infoOpen ? "Explore the Viz!" : "See explanatory video "}
+              onClick={() => setInfoOpen((v) => !v)}
+            >
+              <img
+                src={asset(infoOpen ? "images/x-button.png" : "images/i-button.png")}
+                alt=""
+              />
+            </button>
+          </div>
+
+          <div className="timeline-wrap">
+            <Timeline
+              year={year}
+              emperors={data.emperors}
+              highlight={highlight}
+              onYear={setYear}
+              onEmperor={(name) =>
+                setHighlight((h) => ({ ...h, emperor: name, group: null }))
+              }
+              onDynasty={(order) =>
+                setHighlight((h) => ({ ...h, dynastyOrder: order }))
+              }
+            />
+          </div>
+
+          <div className="map-stage">
+            <div className="year-block">
+              <div className="year-row">
+                <div className="year-label">{yearDisplay(year)}</div>
+                <select
+                  className="year-select"
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                >
+                  {YEAR_VALUES.map((y) => (
+                    <option key={y} value={y}>
+                      {YEAR_ALIASES[y] ?? yearDisplay(y)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="event-title">{title}</div>
+            </div>
+
+            <EmpireMap
+              provinces={data.provinces}
+              roads={data.roads}
+              cities={data.cities}
+              events={data.events}
+              year={year}
+              highlight={highlight}
+              empGroup={empGroup}
+              roadParam={roadParam}
+              onHoverEvent={(ev, pt) => {
+                setHoverEvent(ev);
+                if (pt) setTipPos(pt);
+              }}
+              onHoverCity={(city, pt) => {
+                setHoverCity(city);
+                if (pt) setTipPos(pt);
+              }}
+            />
+
+            <EmperorsArea
+              stats={yearStats}
+              highlight={highlight}
+              onEmperor={(name) =>
+                setHighlight((h) => ({ ...h, emperor: name }))
+              }
+            />
+
+            <div className="pies">
+              <RoadsPie
+                stats={data.stats}
+                visible={year === 117}
+                highlight={highlight}
+                onClass={(cls) => {
+                  setHighlight((h) => ({ ...h, roadClass: cls }));
+                }}
+              />
+              <AreaPie
+                stats={data.stats}
+                visible={year === 117}
+                highlight={highlight}
+                onGroup={(g) => {
+                  setHighlight((h) => ({ ...h, group: g, emperor: null }));
+                }}
+              />
+            </div>
+
+            <SizeLegend />
+            <div className="attr">© OpenFreeMap © OpenStreetMap</div>
+
+            {(hoverEvent || hoverCity) && (
+              <div
+                className="tooltip"
+                style={{ left: tipPos.x + 16, top: tipPos.y + 16 }}
+              >
+                {hoverEvent && (
+                  <>
+                    <div>{hoverEvent.yearLabel}</div>
+                    <b>{hoverEvent.event}</b>
+                    {hoverEvent.cloudinaryUrl && (
+                      <img src={hoverEvent.cloudinaryUrl} alt="" />
+                    )}
+                  </>
+                )}
+                {hoverCity && (
+                  <>
+                    <b>{hoverCity.ancient}</b>
+                    <div>
+                      <span className="muted">Province: </span>
+                      <b>{hoverCity.province}</b>
+                    </div>
+                    <div>
+                      <span className="muted">Area: </span>
+                      <b>{hoverCity.area}</b>km²
+                    </div>
+                    <div>
+                      <span className="muted">Established at: </span>
+                      <b>{cityStartLabel(hoverCity.startDate)}</b>
+                    </div>
+                    <div>
+                      <span className="muted">Modern Toponym: </span>
+                      <b>{hoverCity.modern}</b>
+                    </div>
+                    <div>
+                      <span className="muted">Modern Country: </span>
+                      <b>{hoverCity.country}</b>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="footer">
+            <span>
+              <b>Data:</b> Project Mercury, ArcGIS, OpenAI
+            </span>
+            <span>
+              <b>Images:</b> Wikimedia Commons
+            </span>
+            <span>
+              <b>Design:</b> Nir Smilga
+            </span>
+            <a href="https://www.linkedin.com/in/%E2%80%ABnir-smilga%E2%80%AC%E2%80%8E-1a744631/" target="_blank" rel="noreferrer">
+              <img src={asset("images/linkedin.png")} alt="LinkedIn" />
+            </a>
+            <a href="https://twitter.com/SmilgaNir" target="_blank" rel="noreferrer">
+              <img src={asset("images/twitter.png")} alt="Twitter" />
+            </a>
+            <a href="https://public.tableau.com/app/profile/nir.smilga" target="_blank" rel="noreferrer">
+              <img src={asset("images/tableau.png")} alt="Tableau" />
+            </a>
+          </div>
+        </div>
+
+        {infoOpen && (
+          <div className="overlay">
+            <button
+              className="icon-btn overlay-close"
+              title="Explore the Viz!"
+              onClick={() => setInfoOpen(false)}
+            >
+              <img src={asset("images/x-button.png")} alt="Close" />
+            </button>
+            <div className="banner">
+              ** This visualization is a simplified representation of history, some details may be inaccurate **
+            </div>
+            <iframe
+              title="Explanatory video"
+              src="https://www.youtube.com/embed/AY7hQaWZIUU?autoplay=1&showinfo=0&fs=0&modestbranding=1"
+              allow="autoplay; encrypted-media"
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

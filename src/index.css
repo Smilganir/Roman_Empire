@@ -1,0 +1,410 @@
+:root {
+  --bg: #f4f4f4;
+  --ink: #333;
+  --muted: #555;
+  --bordo: #7c332c;
+  --panel: #ffffff;
+  --line: #d9d9d9;
+  font-family: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: #e8e8e8;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 8px;
+}
+
+.dash {
+  position: relative;
+  width: min(1400px, 100%);
+  background: #f7f7f7;
+  box-shadow: 0 0 0 1px #ddd;
+  overflow: hidden;
+}
+
+.dash-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dash-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 120px 220px auto 36px;
+  min-height: 1300px;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 12px 0;
+}
+
+.icon-btn {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.timeline-wrap {
+  padding: 0 28px;
+}
+
+.map-stage {
+  position: relative;
+  margin: 0 28px;
+  min-height: 860px;
+  background: #ebebeb;
+}
+
+.map-canvas,
+.map-canvas.maplibregl-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.year-block {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  text-align: center;
+  width: min(360px, 70%);
+  pointer-events: none;
+}
+
+.year-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.year-label {
+  color: var(--bordo);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.year-select {
+  background: #f5f5f5;
+  border: 1px solid #ccc;
+  padding: 2px 6px;
+  max-width: 140px;
+}
+
+.event-title {
+  margin-top: 4px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #333;
+  white-space: pre-line;
+}
+
+.emperors-card {
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  z-index: 3;
+  width: 280px;
+  background: rgba(255, 255, 255, 0.82);
+  padding: 8px 10px 10px;
+}
+
+.emperors-card h2,
+.donut-card h2 {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 15px;
+  color: #555;
+  font-weight: 700;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 78px 28px 1fr 52px;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.bar-row.dim {
+  opacity: 0.28;
+}
+
+.bar-name {
+  font-size: 11px;
+  color: #606b76;
+  text-align: right;
+  line-height: 1.1;
+}
+
+.coin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #8a8178;
+  background: radial-gradient(circle at 35% 30%, #f3efe6, #b7b0a4 55%, #7d756c);
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  font-weight: 700;
+  color: #3d3832;
+}
+
+.bar-track {
+  height: 12px;
+  background: transparent;
+}
+
+.bar-fill {
+  height: 100%;
+}
+
+.bar-val {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pies {
+  position: absolute;
+  left: 12px;
+  bottom: 28px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.donut-card {
+  width: 200px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 6px;
+}
+
+.legend-size {
+  position: absolute;
+  right: 16px;
+  bottom: 36px;
+  z-index: 3;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 6px 8px;
+  font-size: 11px;
+  color: #555;
+}
+
+.legend-size .dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: #323a48;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: #555;
+  font-size: 12px;
+  padding: 4px 12px 8px;
+}
+
+.footer a img {
+  height: 16px;
+  width: auto;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 8;
+  background: #fff;
+  border: 1px solid #ccc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 8px 10px;
+  max-width: 280px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.tooltip img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  margin-top: 6px;
+}
+
+.tooltip .muted {
+  color: #787878;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+}
+
+.overlay-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 11;
+}
+
+.overlay .banner {
+  color: #fff;
+  text-align: center;
+  font-size: 18px;
+  padding: 10px;
+}
+
+.overlay iframe {
+  flex: 1;
+  border: 0;
+  width: 100%;
+}
+
+.timeline {
+  position: relative;
+  height: 210px;
+  user-select: none;
+}
+
+.timeline svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.attr {
+  position: absolute;
+  left: 36px;
+  bottom: 4px;
+  font-size: 10px;
+  color: #666;
+  z-index: 3;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    padding: 0;
+  }
+
+  .dash {
+    width: 100%;
+  }
+
+  .dash-inner {
+    min-height: auto;
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .dash-bg {
+    object-fit: cover;
+    object-position: top center;
+    height: 92px;
+  }
+
+  .timeline-wrap {
+    padding: 0 8px;
+  }
+
+  .timeline {
+    height: 168px;
+  }
+
+  .map-stage {
+    margin: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .map-canvas,
+  .map-canvas.maplibregl-map {
+    position: relative;
+    inset: auto;
+    height: 62vh;
+    min-height: 360px;
+  }
+
+  .year-block {
+    position: relative;
+    left: auto;
+    transform: none;
+    width: 100%;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .emperors-card,
+  .pies,
+  .legend-size,
+  .attr {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    bottom: auto;
+    width: auto;
+    margin: 8px;
+  }
+
+  .pies {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .donut-card {
+    width: auto;
+  }
+
+  .footer {
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+  }
+}
