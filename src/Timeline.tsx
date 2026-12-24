@@ -1,10 +1,81 @@
-import { DYNASTY_MARKERS, YEAR_VALUES, asset } from "./constants";
+import { YEAR_VALUES, asset } from "./constants";
 import type { Emperor, Highlight } from "./types";
 
 const RULE_MIN = -79;
 const RULE_MAX = 117;
 
-function nx(year: number): number {
+const REIGN_COLORS: Record<string, string> = {
+  "Pompey the Great": "#b4a1a3",
+  "Julius Caesar": "#9c6f6a",
+  Augustus: "#a0a18f",
+  Tiberius: "#9a9da5",
+  Caligula: "#b3b7b8",
+  Claudius: "#d7c1a2",
+  Nero: "#d4d4d4",
+  Vespasian: "#acb0b1",
+  Titus: "#9b938f",
+  Domitian: "#b7afab",
+  Nerva: "#cdc4c0",
+  Trajan: "#b3957b",
+};
+
+const BUST_FILES: Record<string, string> = {
+  "Pompey the Great": "pompey",
+  "Julius Caesar": "caesar",
+  Augustus: "augustus",
+  Tiberius: "tiberius",
+  Caligula: "caligula",
+  Claudius: "claudius",
+  Nero: "nero",
+  Vespasian: "vespasian",
+  Titus: "titus",
+  Domitian: "domitian",
+  Nerva: "nerva",
+  Trajan: "trajan",
+};
+
+const DYNASTIES = [
+  {
+    order: "a",
+    year: -79,
+    roman: "I",
+    lines: ["Transition from", "Republic to Empire"],
+  },
+  {
+    order: "b",
+    year: -30,
+    roman: "II",
+    lines: ["Augustus and the Establishment", "of the Roman Empire"],
+  },
+  {
+    order: "c",
+    year: 14,
+    roman: "III",
+    lines: ["Julio-Claudian Dynasty", "and Turmoil"],
+  },
+  {
+    order: "d",
+    year: 69,
+    roman: "IV",
+    lines: ["Flavian Dynasty", "and the Jewish War"],
+  },
+  {
+    order: "e",
+    year: 96,
+    roman: "V",
+    lines: ['The "Five', 'Good Emperors"'],
+  },
+];
+
+const AXIS_MARKS = [
+  { year: -79, label: "79 BC" },
+  { year: -30, label: "30 BC" },
+  { year: 14, label: "14 AD" },
+  { year: 69, label: "69 AD" },
+  { year: 96, label: "96 AD" },
+];
+
+function pct(year: number): number {
   return ((year - RULE_MIN) / (RULE_MAX - RULE_MIN)) * 100;
 }
 
@@ -25,129 +96,119 @@ export default function Timeline({
   onEmperor,
   onDynasty,
 }: Props) {
-  const dynasties = uniqueDynasties(emperors);
-
   return (
     <div className="timeline">
-      <svg viewBox="0 0 1000 210" preserveAspectRatio="none">
-        <line x1="40" y1="78" x2="960" y2="78" stroke="#b7b1a6" strokeWidth="2" />
-        {DYNASTY_MARKERS.map((m) => {
-          const x = 40 + nx(m.year) * 9.2;
-          return (
-            <g key={m.year}>
-              <circle cx={x} cy="78" r="6" fill="#8d8374" />
-              <text x={x} y="98" textAnchor="middle" fontSize="12" fill="#666">
-                {m.label}
-              </text>
-            </g>
-          );
-        })}
-        {YEAR_VALUES.map((y) => {
-          const x = 40 + nx(y) * 9.2;
-          return (
-            <line
-              key={y}
-              x1={x}
-              y1="72"
-              x2={x}
-              y2="84"
-              stroke="#c8c2b8"
-              strokeWidth="1"
+      <div className="timeline-scroll">
+        <div className="timeline-board">
+          <div
+            className="axis-row"
+            onClick={(ev) => {
+              const rect = ev.currentTarget.getBoundingClientRect();
+              const t = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+              onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN)));
+            }}
+          >
+            <div className="axis-line" />
+            {YEAR_VALUES.map((y) => (
+              <span
+                key={y}
+                className="axis-tick"
+                style={{ left: `${pct(y)}%` }}
+              />
+            ))}
+            {AXIS_MARKS.map((m) => (
+              <span
+                key={m.year}
+                className="axis-bronze"
+                style={{ left: `${pct(m.year)}%` }}
+              >
+                <i />
+                <em>{m.label}</em>
+              </span>
+            ))}
+            {DYNASTIES.map((d) => {
+              const dim =
+                highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
+              return (
+                <button
+                  key={d.order}
+                  type="button"
+                  className={`dynasty-mark${dim ? " dim" : ""}`}
+                  style={{ left: `${pct(d.year)}%` }}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
+                  }}
+                >
+                  <span className="dynasty-medal">{d.roman}</span>
+                  <span className="dynasty-label">
+                    {d.lines[0]}
+                    <br />
+                    {d.lines[1]}
+                  </span>
+                </button>
+              );
+            })}
+            <span className="axis-arrow" />
+            <span
+              className="axis-pin"
+              style={{ left: `${pct(year)}%` }}
+              title={String(year)}
             />
-          );
-        })}
-        {dynasties.map((d) => {
-          const x1 = 40 + nx(d.start) * 9.2;
-          const x2 = 40 + nx(Math.min(d.end, 117)) * 9.2;
-          const dim =
-            highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
-          return (
-            <g
-              key={d.order}
-              opacity={dim ? 0.35 : 1}
-              style={{ cursor: "pointer" }}
-              onClick={() =>
-                onDynasty(highlight.dynastyOrder === d.order ? null : d.order)
-              }
-            >
-              <text x={(x1 + x2) / 2} y="22" textAnchor="middle" fontSize="13" fill="#858585">
-                {d.roman}
-              </text>
-              <text x={(x1 + x2) / 2} y="40" textAnchor="middle" fontSize="11" fill="#666">
-                {d.label.replace("\n", " ")}
-              </text>
-            </g>
-          );
-        })}
-        {emperors.map((e) => {
-          if (e.ruleStart == null || e.ruleEnd == null) return null;
-          const x1 = 40 + nx(e.ruleStart) * 9.2;
-          const x2 = 40 + nx(e.ruleEnd) * 9.2;
-          const mid = (x1 + x2) / 2;
-          const color =
-            e.name === "Pompey the Great" || e.name === "Julius Caesar"
-              ? "#9a8478"
-              : e.name === "Augustus"
-                ? "#a0a18f"
-                : "#b3957b";
-          const dim = highlight.emperor && highlight.emperor !== e.name;
-          return (
-            <g
-              key={e.name}
-              opacity={dim ? 0.3 : 1}
-              style={{ cursor: "pointer" }}
-              onClick={() => {
-                onEmperor(highlight.emperor === e.name ? null : e.name);
-                onYear(nearestYear(e.ruleStart!));
-              }}
-            >
-              <rect
-                x={x1}
-                y="128"
-                width={Math.max(8, x2 - x1)}
-                height="16"
-                fill={color}
-              />
-              <image
-                href={asset("images/bust.svg")}
-                x={mid - 16}
-                y="96"
-                width="32"
-                height="36"
-              />
-              <text x={mid} y="160" textAnchor="middle" fontSize="11" fill="#555">
-                {e.name === "Pompey the Great" ? "Pompey the Great" : e.name}
-              </text>
-            </g>
-          );
-        })}
-        <polygon
-          points={`${40 + nx(year) * 9.2 - 8},62 ${40 + nx(year) * 9.2 + 8},62 ${40 + nx(year) * 9.2},78`}
-          fill="#7c332c"
-          style={{ cursor: "pointer" }}
-        />
-        <rect
-          x="40"
-          y="50"
-          width="920"
-          height="40"
-          fill="transparent"
-          style={{ cursor: "pointer" }}
-          onClick={(ev) => {
-            const svg = ev.currentTarget.ownerSVGElement;
-            if (!svg) return;
-            const pt = svg.createSVGPoint();
-            pt.x = ev.clientX;
-            pt.y = ev.clientY;
-            const ctm = svg.getScreenCTM();
-            if (!ctm) return;
-            const loc = pt.matrixTransform(ctm.inverse());
-            const t = Math.min(1, Math.max(0, (loc.x - 40) / 920));
-            const raw = RULE_MIN + t * (RULE_MAX - RULE_MIN);
-            onYear(nearestYear(raw));
-          }}
-        />
-      </svg>
+          </div>
+
+          <div className="reign-row">
+            {emperors.map((e) => {
+              if (e.ruleStart == null || e.ruleEnd == null) return null;
+              const left = pct(e.ruleStart);
+              const width = Math.max(1.2, pct(e.ruleEnd) - pct(e.ruleStart));
+              const dim = Boolean(
+                (highlight.emperor && highlight.emperor !== e.name) ||
+                  (highlight.dynastyOrder &&
+                    highlight.dynastyOrder !== e.dynastyOrder),
+              );
+              const file = BUST_FILES[e.name];
+              return (
+                <button
+                  key={e.name}
+                  type="button"
+                  className={`reign${dim ? " dim" : ""}`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                  onClick={() => {
+                    onEmperor(highlight.emperor === e.name ? null : e.name);
+                    onYear(nearestYear(e.ruleStart!));
+                  }}
+                >
+                  {file && (
+                    <img
+                      className="reign-bust"
+                      src={asset(`images/busts/${file}.png`)}
+                      alt=""
+                    />
+                  )}
+                  <span
+                    className="reign-bar"
+                    style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
+                  />
+                  <span className="reign-name">
+                    {e.name === "Julius Caesar" ? (
+                      <>
+                        Julius
+                        <br />
+                        Caesar
+                      </>
+                    ) : e.name === "Pompey the Great" ? (
+                      "Pompey the Great"
+                    ) : (
+                      e.name
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -163,31 +224,4 @@ function nearestYear(raw: number): number {
     }
   }
   return best;
-}
-
-function uniqueDynasties(emperors: Emperor[]) {
-  const map = new Map<
-    string,
-    { order: string; start: number; end: number; label: string; roman: string }
-  >();
-  const romans: Record<string, string> = {
-    a: "Ⅰ",
-    b: "Ⅱ",
-    c: "Ⅲ",
-    d: "Ⅳ",
-    e: "Ⅴ",
-  };
-  for (const e of emperors) {
-    if (!e.dynastyOrder || e.dynastyStart == null || e.dynastyEnd == null) continue;
-    if (!map.has(e.dynastyOrder)) {
-      map.set(e.dynastyOrder, {
-        order: e.dynastyOrder,
-        start: e.dynastyStart,
-        end: e.dynastyEnd,
-        label: e.dynastyLabel ?? e.dynasty ?? "",
-        roman: romans[e.dynastyOrder] ?? e.dynastyOrder,
-      });
-    }
-  }
-  return [...map.values()].sort((a, b) => a.order.localeCompare(b.order));
 }

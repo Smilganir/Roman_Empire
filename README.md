@@ -16,6 +16,8 @@ The original workbook is `Roman Empire Establishment 79BC-117AD.twbx` (Tableau 2
 
 This repository does **not** commit the `.twbx`. The extracted tables live in `public/data/`.
 
+Timeline bust cutouts in `public/images/busts/` were taken from the published Tableau dashboard, which credits the source images to Wikimedia Commons. The dashboard footer keeps that credit: Images: Wikimedia Commons.
+
 ## Data extraction
 
 `scripts/extract_hyper.py` reads the Hyper extract with `tableauhyperapi` and writes:

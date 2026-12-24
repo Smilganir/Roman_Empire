@@ -56,7 +56,7 @@ select {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-rows: 120px 220px auto 36px;
+  grid-template-rows: 120px 270px auto 36px;
   min-height: 1300px;
 }
 
@@ -84,6 +84,8 @@ select {
 
 .timeline-wrap {
   padding: 0 28px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .map-stage {
@@ -310,14 +312,181 @@ select {
 
 .timeline {
   position: relative;
-  height: 210px;
   user-select: none;
 }
 
-.timeline svg {
-  width: 100%;
-  height: 100%;
+.timeline-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.timeline-board {
+  position: relative;
+  min-width: 1040px;
+  height: 258px;
+  padding: 26px 64px 0 32px;
+}
+
+.dynasty-mark {
+  position: absolute;
+  top: -20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transform: translateX(-12px);
+  text-align: left;
+  z-index: 2;
+}
+
+.dynasty-mark.dim,
+.reign.dim {
+  opacity: 0.32;
+}
+
+.dynasty-medal {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #b7b1a6;
+  background: #f7f7f7;
+  color: #8d8680;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.dynasty-label {
+  color: #8a847c;
+  font-size: 11px;
+  line-height: 1.15;
+  white-space: nowrap;
+  margin-bottom: 2px;
+}
+
+.axis-row {
+  position: relative;
+  height: 56px;
+  cursor: pointer;
+}
+
+.axis-line {
+  position: absolute;
+  left: 0;
+  right: 10px;
+  top: 10px;
+  height: 2px;
+  background: #cfc8bc;
+}
+
+.axis-tick {
+  position: absolute;
+  top: 6px;
+  width: 1px;
+  height: 10px;
+  background: #d3b348;
+  transform: translateX(-0.5px);
+}
+
+.axis-bronze {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-7px);
+  text-align: center;
+}
+
+.axis-bronze i {
   display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #8d8374;
+  border: 1px solid #796d55;
+}
+
+.axis-bronze em {
+  display: block;
+  margin-top: 10px;
+  margin-left: -12px;
+  font-style: normal;
+  font-size: 11px;
+  color: #666;
+  white-space: nowrap;
+}
+
+.axis-arrow {
+  position: absolute;
+  right: 0;
+  top: 4px;
+  width: 0;
+  height: 0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 12px solid #796d55;
+}
+
+.axis-pin {
+  position: absolute;
+  top: -2px;
+  width: 14px;
+  height: 14px;
+  background: #7c332c;
+  border-radius: 50% 50% 50% 0;
+  transform: translateX(-7px) rotate(-45deg);
+  box-shadow: 0 0 0 1px #796d55;
+  z-index: 3;
+}
+
+.reign-row {
+  position: relative;
+  height: 128px;
+}
+
+.reign {
+  position: absolute;
+  top: 0;
+  height: 128px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.reign-bust {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  height: 62px;
+  width: auto;
+  max-width: 72px;
+  transform: translateX(-50%);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.reign-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  height: 14px;
+}
+
+.reign-name {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #555;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .attr {
@@ -336,6 +505,12 @@ select {
 
   .dash {
     width: 100%;
+    overflow-x: hidden;
+  }
+
+  .timeline,
+  .timeline-scroll {
+    max-width: 100%;
   }
 
   .dash-inner {
@@ -353,8 +528,13 @@ select {
     padding: 0 8px;
   }
 
-  .timeline {
-    height: 168px;
+  .timeline-board {
+    min-width: 980px;
+    height: 230px;
+  }
+
+  .reign-bust {
+    height: 52px;
   }
 
   .map-stage {
