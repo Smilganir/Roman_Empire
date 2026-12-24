@@ -7,9 +7,9 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
   const hasLandmarks = scenes.some((entry) => entry.kind === "landmarks");
   const legend = <>
     {!isRome && hasRome && <p>Rome's reconstruction shows c. 117 AD.</p>}
-    {hasLandmarks && <p>Landmark outlines from OSM or approximated. Heights estimated{hasRome ? ", except the Colosseum (about 48 m)" : ""}.</p>}
+    {hasLandmarks && <p>Gold: landmarks with OSM or approximate outlines. Heights estimated{hasRome ? ", except the Colosseum (about 48 m)" : ""}.</p>}
     {scenes.some((entry) => entry.hasOsmBuildings) && <p>Light tan: mapped ancient building outlines.</p>}
-    <p>Brown: simulated buildings.{scenes.some((entry) => entry.hasLater) ? " Gray: buildings after 117 AD." : ""}</p>
+    <p>Brown: simulated building blocks.{scenes.some((entry) => entry.hasLater) ? " Gray: buildings after 117 AD." : ""}</p>
   </>;
   const credit = <p className="city3d-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors (ODbL)</a> · OpenFreeMap · OpenMapTiles</p>;
   return (

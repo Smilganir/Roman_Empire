@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
+import { buildIllustrativeBlocks, pointInRing } from "./cityBlocks";
 
 export interface CityScene {
   name: string;
@@ -7,6 +8,7 @@ export interface CityScene {
   kind: "landmarks" | "generic";
   center: [number, number];
   zoom: number;
+  areaKm2?: number;
   pitch: number;
   bearing: number;
   note: string;
@@ -50,6 +52,10 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   const res = await fetch(asset(`data/cities3d/${entry.file}`));
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
+  if (scene.kind === "generic") {
+    scene.buildings = buildIllustrativeBlocks(scene);
+    scene.note = "The modeled extent uses the dashboard's city area. A seeded street grid places about 500 illustrative blocks per km² before shoreline clipping, with a minimum target of 100 and a cap of 2,000. These are not excavated footprints or a historical building count.";
+  }
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
   return scene;
@@ -88,7 +94,7 @@ function romeDisplayData(collection: GeoJSON.FeatureCollection): GeoJSON.Feature
 
 const sceneLayerIds = [
   "city3d-boundary", "city3d-simulated", "city3d-osm-buildings", "city3d-open",
-  "city3d-landmarks", "city3d-walls", "city3d-labels",
+  "city3d-landmarks", "city3d-walls", "city3d-landmark-points", "city3d-labels",
 ];
 const sceneSourceIds = [
   "city3d-boundary", "city3d-walls", "city3d-buildings", "city3d-osm",
@@ -132,7 +138,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
     type: "fill-extrusion",
     source: id("city3d-buildings"),
     paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#d2b08a", 15, "#b98f66"],
+      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#b89776", 16, "#987353"],
       "fill-extrusion-height": ["get", "height"],
       "fill-extrusion-opacity": 0.94,
     },
@@ -145,7 +151,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       type: "fill-extrusion",
       source: id("city3d-osm"),
       paint: {
-        "fill-extrusion-color": "#dcc9a3",
+        "fill-extrusion-color": "#ddc49a",
         "fill-extrusion-height": ["get", "height"],
         "fill-extrusion-opacity": 0.97,
       },
@@ -157,7 +163,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
     type: "fill-extrusion",
     source: id("city3d-landmarks"),
     filter: ["in", ["get", "kind"], ["literal", ["open", "arena"]]],
-    paint: { "fill-extrusion-color": "#e6dcc4", "fill-extrusion-height": ["get", "height"] },
+    paint: { "fill-extrusion-color": "#d6b785", "fill-extrusion-height": ["get", "height"] },
   });
   addLayer({
     id: id("city3d-landmarks"),
@@ -165,7 +171,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
     source: id("city3d-landmarks"),
     filter: ["==", ["get", "kind"], "landmark"],
     paint: {
-      "fill-extrusion-color": ["case", ["get", "later"], "#cfcbc3", "#f1ebdd"],
+      "fill-extrusion-color": ["case", ["get", "later"], "#aeadac", "#ebbc75"],
       "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]],
       "fill-extrusion-opacity": 1,
@@ -181,7 +187,22 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4],
     },
   });
-  add("city3d-labels", isRome ? romeDisplayData(scene.labels) : scene.labels);
+  add("city3d-labels", isRome ? romeDisplayData(scene.labels) : {
+    ...scene.labels,
+    // The first named landmarks in the authored scene are its orientation anchors.
+    features: scene.labels.features.map((feature, index) => ({
+      ...feature, properties: { ...feature.properties, labelPriority: index < 3 ? 0 : 1 },
+    })),
+  });
+  addLayer({
+    id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 12.2,
+    filter: ["==", ["get", "labelPriority"], 0],
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.2, 2.1, 16, 2.8],
+      "circle-color": ["case", ["get", "later"], "#5e5a52", "#773f27"],
+      "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
+    },
+  });
   addLayer({
     id: id("city3d-labels"),
     type: "symbol",
@@ -192,9 +213,13 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
         ["case", ["==", ["get", "labelPriority"], 0], ["get", "name"], ""],
         15.1, ["case", ["<=", ["get", "labelPriority"], 1], ["get", "name"], ""],
         16.1, ["get", "name"],
-      ] : ["get", "name"],
-      "text-font": ["Noto Sans Regular"],
-      "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 12],
+      ] : [
+        "step", ["zoom"],
+        ["case", ["==", ["get", "labelPriority"], 0], ["get", "name"], ""],
+        14.6, ["get", "name"],
+      ],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 12.2, 10, 16, 12],
       "text-variable-anchor": ["top", "bottom", "left", "right"],
       "text-radial-offset": 0.6,
       "text-max-width": 7,
@@ -202,9 +227,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
-      "symbol-sort-key": isRome
-        ? ["-", ["*", ["get", "labelPriority"], 1000], ["coalesce", ["get", "h"], 0]]
-        : ["-", 0, ["coalesce", ["get", "h"], 0]],
+      "symbol-sort-key": ["-", ["*", ["get", "labelPriority"], 1000], ["coalesce", ["get", "h"], 0]],
     },
     paint: {
       "text-color": ["case", ["get", "later"], "#5e5a52", "#3b2d1c"],
@@ -212,29 +235,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       "text-halo-width": 1.6,
     },
   });
-}
-
-function pointInRing(lon: number, lat: number, ring: number[][]) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const xi = ring[i][0], yi = ring[i][1];
-    const xj = ring[j][0], yj = ring[j][1];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function nearRing(lon: number, lat: number, ring: number[][], tol: number) {
-  for (let i = 1; i < ring.length; i++) {
-    const ax = ring[i - 1][0], ay = ring[i - 1][1];
-    const bx = ring[i][0], by = ring[i][1];
-    const dx = bx - ax, dy = by - ay;
-    const len = dx * dx + dy * dy || 1;
-    const t = Math.max(0, Math.min(1, ((lon - ax) * dx + (lat - ay) * dy) / len));
-    const px = ax + t * dx, py = ay + t * dy;
-    if (Math.hypot(lon - px, lat - py) < tol) return true;
-  }
-  return false;
 }
 
 export function hideSimulatedBuildingsInWater(map: MapLibreMap, scene: CityScene): boolean {
@@ -248,20 +248,23 @@ export function hideSimulatedBuildingsInWater(map: MapLibreMap, scene: CityScene
     return false;
   }
   if (!water.length) return false;
-  const rings: number[][][] = [];
-  for (const feat of water) {
-    const geom = feat.geometry;
-    if (!geom) continue;
-    if (geom.type === "Polygon") rings.push(geom.coordinates[0] as number[][]);
-    if (geom.type === "MultiPolygon") {
-      for (const poly of geom.coordinates) rings.push(poly[0] as number[][]);
+  const polygons = water.flatMap(({ geometry }) => geometry?.type === "Polygon" ? [geometry.coordinates] :
+    geometry?.type === "MultiPolygon" ? geometry.coordinates : []);
+  const mask = polygons.flatMap(([rim, ...holes]) => {
+    if (!rim?.length) return [];
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const [x, y] of rim) {
+      minX = Math.min(minX, x); minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
     }
-  }
-  if (!rings.length) return false;
+    return [{ rim, holes, minX, minY, maxX, maxY }];
+  });
+  if (!mask.length) return false;
   const kept = scene.buildings.features.filter((feat) => {
     if (feat.geometry.type !== "Polygon") return true;
-    const ring = feat.geometry.coordinates[0];
-    return !ring.some((pt) => rings.some((waterRing) => pointInRing(pt[0], pt[1], waterRing) || nearRing(pt[0], pt[1], waterRing, 0.0012)));
+    return !feat.geometry.coordinates[0].some(([x, y]) => mask.some((water) =>
+      x >= water.minX && x <= water.maxX && y >= water.minY && y <= water.maxY &&
+      pointInRing(x, y, water.rim) && !water.holes.some((hole) => pointInRing(x, y, hole))));
   });
   const source = map.getSource(sceneId("city3d-buildings", scene.name)) as import("maplibre-gl").GeoJSONSource | undefined;
   source?.setData({ type: "FeatureCollection", features: kept });

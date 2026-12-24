@@ -13,7 +13,7 @@ import {
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 
-const CITY3D_ZOOM = 13.3;
+const CITY3D_ZOOM = 12.2;
 const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
 const NEARBY_CITY_METERS = 50_000;

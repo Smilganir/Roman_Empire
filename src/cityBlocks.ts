@@ -1,0 +1,72 @@
+import type { CityScene } from "./city3d";
+
+type Position = GeoJSON.Position;
+
+export function pointInRing(x: number, y: number, ring: Position[]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < xi + ((xj - xi) * (y - yi)) / (yj - yi)) inside = !inside;
+  }
+  return inside;
+}
+
+// This seed only keeps the illustration stable from visit to visit.
+function visualRandom(name: string) {
+  let state = 17;
+  for (const char of name) state = (Math.imul(31, state) + char.charCodeAt(0)) >>> 0;
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollection {
+  const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
+  const area = scene.areaKm2;
+  if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
+
+  const target = Math.min(2000, Math.max(100, Math.round(area * 500)));
+  const rng = visualRandom(scene.name);
+  const angle = rng() * Math.PI;
+  const sin = Math.sin(angle), cos = Math.cos(angle);
+  const [lon, lat] = scene.center;
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  const toGrid = ([lng, phi]: Position): Position => {
+    const x = (lng - lon) * kx, y = (phi - lat) * ky;
+    return [x * cos + y * sin, -x * sin + y * cos];
+  };
+  const toLngLat = (x: number, y: number): Position => [lon + (x * cos - y * sin) / kx, lat + (x * sin + y * cos) / ky];
+  const rings = outline.coordinates.map((ring) => ring.map(toGrid));
+  const [rim, ...holes] = rings;
+  if (!rim?.length) return scene.buildings;
+  const xs = rim.map(([x]) => x), ys = rim.map(([, y]) => y);
+  const spacing = Math.max(25, Math.sqrt(area * 1e6 / target) * 0.64);
+  const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
+  const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
+
+  for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
+    for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
+      if (row % 5 === 0 || column % 6 === 0) continue;
+      const x = (column + (rng() - 0.5) * 0.18) * spacing;
+      const y = (row + (rng() - 0.5) * 0.18) * spacing;
+      const halfLength = Math.min(35, spacing * (0.46 + rng() * 0.26)) / 2;
+      const halfWidth = Math.min(26, spacing * (0.39 + rng() * 0.22)) / 2;
+      const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],
+        [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
+      if (!corners.every(([px, py]) => pointInRing(px, py, rim) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
+      const footprint = corners.map(([px, py]) => toLngLat(px, py));
+      footprint.push(footprint[0]);
+      // Retain more blocks in the center, with street breaks and lower density toward the edge.
+      const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
+      const height = Math.round((6 + 10 * rng()) * 10) / 10;
+      candidates.push({ score, feature: {
+        type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] },
+        properties: { height, kind: "simulated", name: "Illustrative building block" },
+      } });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  return { type: "FeatureCollection", features: candidates.slice(0, target).map(({ feature }) => feature) };
+}
