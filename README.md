@@ -3,6 +3,8 @@
 A static React reproduction of Nir Smilga’s Tableau Public dashboard
 [Roman Empire Establishment 79BC-117AD](https://public.tableau.com/app/profile/nir.smilga/viz/RomanEmpireEstablishment79BC-117AD/RomanEmpire).
 
+Start with `HANDOFF.md` for the stack, data locations, deploy rules, and the open pull request stack.
+
 The app is published at [https://smilganir.github.io/Roman_Empire/](https://smilganir.github.io/Roman_Empire/). GitHub Pages paths are case-sensitive, and the repository name is `Roman_Empire`.
 
 ## Source
