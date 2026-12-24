@@ -681,6 +681,26 @@ select {
   height: 14px;
 }
 
+.four-emperors {
+  top: 118px;
+  font-size: 10px;
+  z-index: 2;
+}
+
+.reign-name-edge {
+  font-size: 11px;
+}
+
+.emperors-card .bar-row {
+  min-height: 28px;
+}
+
+.emperors-card .coin-img,
+.emperors-card .coin {
+  width: 24px;
+  height: 24px;
+}
+
 .reign-name {
   position: absolute;
   left: 50%;

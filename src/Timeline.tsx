@@ -14,6 +14,9 @@ const REIGN_COLORS: Record<string, string> = {
   Caligula: "#b3b7b8",
   Claudius: "#d7c1a2",
   Nero: "#d4d4d4",
+  Galba: "#c4b7a6",
+  Otho: "#b7a99a",
+  Vitellius: "#a89888",
   Vespasian: "#acb0b1",
   Titus: "#9b938f",
   Domitian: "#b7afab",
@@ -45,7 +48,7 @@ const DYNASTIES = [
   },
   {
     order: "b",
-    year: -30,
+    year: -27,
     roman: "Ⅱ",
     lines: ["Augustus and the Establishment", "of the Roman Empire"],
   },
@@ -96,6 +99,7 @@ interface Props {
   year: number;
   emperors: Emperor[];
   timeline: TimelineRow[];
+  stepperYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
   onEmperor: (name: string | null) => void;
@@ -106,6 +110,7 @@ export default function Timeline({
   year,
   emperors,
   timeline,
+  stepperYears,
   highlight,
   onYear,
   onEmperor,
@@ -176,7 +181,7 @@ export default function Timeline({
             onClick={(ev) => {
               const rect = ev.currentTarget.getBoundingClientRect();
               const t = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
-              onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN)));
+              onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN), stepperYears));
             }}
           >
             <div className="axis-line" />
@@ -237,7 +242,7 @@ export default function Timeline({
                   key={d.order}
                   type="button"
                   className={`dynasty-mark${dim ? " dim" : ""}`}
-                  style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
+                  style={{ left: `${pct(d.year) + MEDAL_OFFSET + (d.order === "b" ? 2.2 : 0)}%` }}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
@@ -286,8 +291,14 @@ export default function Timeline({
                 <TipRows
                   title={e.name}
                   rows={[
-                    { label: "Rule Start:", value: formatRule(e.ruleStart) },
-                    { label: "Rule End:", value: formatRule(e.ruleEnd) },
+                    {
+                      label: e.name === "Pompey the Great" ? "Career Start:" : "Rule Start:",
+                      value: formatRule(e.ruleStart),
+                    },
+                    {
+                      label: e.name === "Pompey the Great" ? "Career End:" : "Rule End:",
+                      value: formatRule(e.ruleEnd),
+                    },
                   ]}
                 />
               );
@@ -299,7 +310,7 @@ export default function Timeline({
                   style={{ left: `${left}%`, width: `${width}%` }}
                   onClick={() => {
                     onEmperor(highlight.emperor === e.name ? null : e.name);
-                    onYear(nearestYear(e.ruleStart!));
+                    onYear(nearestYear(e.ruleStart!, stepperYears));
                   }}
                 >
                   {file && (
@@ -315,10 +326,20 @@ export default function Timeline({
                     style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
                     {...hoverProps(reignTip)}
                   />
-                  <span className="reign-name">{e.name}</span>
+                  {e.ruleEnd! - e.ruleStart! >= 2 && e.name !== "Nero" && e.name !== "Vespasian" && (
+                    <span className="reign-name">{e.name}</span>
+                  )}
                 </button>
               );
             })}
+            <span
+              className="reign-name four-emperors"
+              style={{ left: `${(pct(68.45) + pct(69.96)) / 2}%` }}
+            >
+              Galba, Otho,
+              <br />
+              Vitellius
+            </span>
           </div>
         </div>
       </div>
@@ -332,13 +353,14 @@ export default function Timeline({
 }
 
 function formatRule(value: number): string {
-  return Math.round(value).toLocaleString("en-US");
+  const year = Math.round(value);
+  return year > 0 ? `${year} AD` : `${Math.abs(year)} BC`;
 }
 
-function nearestYear(raw: number): number {
-  let best: number = YEAR_VALUES[0];
+function nearestYear(raw: number, years: number[]): number {
+  let best = years[0] ?? YEAR_VALUES[0];
   let dist = Math.abs(raw - best);
-  for (const y of YEAR_VALUES) {
+  for (const y of years) {
     const d = Math.abs(raw - y);
     if (d < dist) {
       best = y;

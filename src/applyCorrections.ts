@@ -1,0 +1,145 @@
+import correctionsFile from "./data/corrections.json";
+import type { AppData } from "./loadData";
+import type { Emperor, TimelineRow } from "./types";
+import { YEAR_VALUES } from "./constants";
+
+export interface Correction {
+  id: string;
+  dataset: string;
+  match: Record<string, unknown>;
+  field: string;
+  oldValue: unknown;
+  newValue: unknown;
+  source: string;
+  note: string;
+}
+
+export const CORRECTIONS = (correctionsFile as { corrections: Correction[] }).corrections;
+
+function matches(record: Record<string, unknown>, match: Record<string, unknown>): boolean {
+  return Object.entries(match).every(([key, value]) => record[key] === value);
+}
+
+function setField(record: Record<string, unknown>, field: string, value: unknown) {
+  record[field] = value;
+}
+
+export function applyCorrections(data: AppData): AppData {
+  const provinces = structuredClone(data.provinces);
+  const cities = structuredClone(data.cities);
+  const emperors = structuredClone(data.emperors);
+  const events = structuredClone(data.events);
+  let timeline = structuredClone(data.timeline);
+  const stats = structuredClone(data.stats);
+
+  const removed = new Set<string>();
+
+  for (const correction of CORRECTIONS) {
+    if (correction.dataset === "provinces") {
+      for (const feature of provinces.features) {
+        const props = feature.properties as unknown as Record<string, unknown>;
+        if (props && matches(props, correction.match)) setField(props, correction.field, correction.newValue);
+      }
+    } else if (correction.dataset === "cities") {
+      if (correction.field === "remove") {
+        for (const city of cities) {
+          if (matches(city as unknown as Record<string, unknown>, correction.match)) {
+            removed.add(`${city.ancient}|${city.lon}|${city.lat}`);
+          }
+        }
+      } else {
+        for (const city of cities) {
+          if (matches(city as unknown as Record<string, unknown>, correction.match)) {
+            setField(city as unknown as Record<string, unknown>, correction.field, correction.newValue);
+          }
+        }
+      }
+    } else if (correction.dataset === "emperors") {
+      if (correction.field === "add" && correction.newValue) {
+        emperors.push(correction.newValue as Emperor);
+      } else {
+        for (const emperor of emperors) {
+          if (matches(emperor as unknown as Record<string, unknown>, correction.match)) {
+            setField(emperor as unknown as Record<string, unknown>, correction.field, correction.newValue);
+          }
+        }
+      }
+    } else if (correction.dataset === "events") {
+      for (const event of events) {
+        if (matches(event as unknown as Record<string, unknown>, correction.match)) {
+          setField(event as unknown as Record<string, unknown>, correction.field, correction.newValue);
+        }
+      }
+    } else if (correction.dataset === "stats") {
+      if (correction.field === "roadKmTotal") stats.roadKmTotal = correction.newValue as number;
+      if (correction.field === "roadKm.Major Road") stats.roadKm["Major Road"] = correction.newValue as number;
+      if (correction.field === "roadKm.Minor Road") stats.roadKm["Minor Road"] = correction.newValue as number;
+    }
+  }
+
+  const keptCities = cities.filter((city) => !removed.has(`${city.ancient}|${city.lon}|${city.lat}`));
+
+  timeline = applyCaptions(timeline);
+
+  const conquestAreasKm2: Record<string, number> = {};
+  for (const feature of provinces.features) {
+    const emperor = feature.properties.emperor;
+    if (!emperor) continue;
+    conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + (feature.properties.areaKm2 ?? 0);
+  }
+  stats.conquestAreasKm2 = conquestAreasKm2;
+
+  return {
+    provinces,
+    roads: data.roads,
+    cities: keptCities,
+    emperors,
+    events,
+    timeline,
+    stats,
+    stepperYears: stepperYears(timeline),
+  };
+}
+
+function applyCaptions(timeline: TimelineRow[]): TimelineRow[] {
+  const rows = timeline.map((row) => ({ ...row }));
+  for (const correction of CORRECTIONS) {
+    if (correction.dataset !== "captions") continue;
+    const oldValue = correction.oldValue as { year: number; title: string } | null;
+    const newValue = correction.newValue as { year: number; title: string | null };
+    if (oldValue) {
+      for (const row of rows) {
+        if (Math.trunc(row.cleanYear) === oldValue.year && row.eventTitle === oldValue.title) {
+          row.eventTitle = null;
+        }
+      }
+    }
+    if (!newValue.title) continue;
+    const existing = rows.find(
+      (row) => Math.trunc(row.cleanYear) === newValue.year && row.eventTitle === newValue.title,
+    );
+    if (existing) continue;
+    const host = rows.find((row) => Math.trunc(row.cleanYear) === newValue.year && !row.eventTitle);
+    if (host) {
+      host.eventTitle = newValue.title;
+    } else {
+      rows.push({
+        cleanYear: newValue.year,
+        established: null,
+        emperor: null,
+        eventTitle: newValue.title,
+        province: null,
+      });
+    }
+  }
+  return rows;
+}
+
+function stepperYears(timeline: TimelineRow[]): number[] {
+  const years = new Set<number>(YEAR_VALUES);
+  for (const row of timeline) {
+    if (row.eventTitle) years.add(Math.trunc(row.cleanYear));
+  }
+  years.add(68);
+  return [...years].sort((a, b) => a - b);
+}
