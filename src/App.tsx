@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
@@ -6,6 +6,8 @@ import { asset, cityStartLabel, yearDisplay } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { VizTooltip } from "./VizTooltip";
+
+const CityPanel = lazy(() => import("./CityPanel"));
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -15,6 +17,7 @@ export default function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [hoverEvent, setHoverEvent] = useState<MapEvent | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
+  const [openCity, setOpenCity] = useState<City | null>(null);
   const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -164,6 +167,10 @@ export default function App() {
                 setHoverCity(city);
                 if (pt) setTipPos(pt);
               }}
+              onSelectCity={(city) => {
+                setHoverCity(null);
+                setOpenCity(city);
+              }}
             />
 
             <EmperorsArea
@@ -281,6 +288,11 @@ export default function App() {
         )}
       </div>
       </div>
+      {openCity && (
+        <Suspense fallback={<div className="city-panel city-panel-loading">Loading city…</div>}>
+          <CityPanel city={openCity} year={year} onClose={() => setOpenCity(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

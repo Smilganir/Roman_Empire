@@ -4,3 +4,8 @@ dist
 .DS_Store
 *.local
 hyperd.log
+__pycache__/
+*.pyc
+*.osm
+prototypes/**/raw/
+prototypes/**/vendor/

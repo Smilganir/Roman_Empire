@@ -3,6 +3,8 @@
 A static React reproduction of Nir Smilga’s Tableau Public dashboard
 [Roman Empire Establishment 79BC-117AD](https://public.tableau.com/app/profile/nir.smilga/viz/RomanEmpireEstablishment79BC-117AD/RomanEmpire).
 
+Start with `HANDOFF.md` for the stack, data locations, deploy rules, and the open pull request stack.
+
 The app is published at [https://smilganir.github.io/Roman_Empire/](https://smilganir.github.io/Roman_Empire/). GitHub Pages paths are case-sensitive, and the repository name is `Roman_Empire`.
 
 ## Source
@@ -17,6 +19,8 @@ The original workbook is `Roman Empire Establishment 79BC-117AD.twbx` (Tableau 2
 This repository does **not** commit the `.twbx`. The extracted tables live in `public/data/`.
 
 Timeline busts in `public/images/busts/` are rebuilt by `scripts/unify_busts.py` from the workbook shapes (`Roman Emperors/*.png`, each 146×300). Each head is measured from the crown to the chin, then scaled so that height matches. The shared height is the shortest native head, because the median would enlarge the smaller busts. Every bust shares one 158×152 canvas, chin line, neck length, and grayscale tone. The dashboard footer keeps the source credit: Images: Wikimedia Commons.
+
+Clicking a city opens a 3D view. `scripts/city3d/fetch_osm.py` downloads OpenStreetMap extracts, and `scripts/build_city3d.py` writes one file per city under `public/data/cities3d/`. Rome, Pompeii, Ostia, Ephesus, Athens, Lepcis Magna, Jerusalem, and Carthage use mapped monument outlines. Other cities get seeded simulated buildings sized from the dashboard area.
 
 ## Data extraction
 

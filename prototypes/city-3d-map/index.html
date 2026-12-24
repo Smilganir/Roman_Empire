@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ancient Roman cities in 3D – prototype</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="topbar">
+  <div class="title">
+    <h1 id="cityTitle">Rome</h1>
+    <span id="cityEra" class="era">c. 117 AD</span>
+    <span class="proto">Prototype</span>
+  </div>
+  <nav id="switcher" aria-label="City">
+    <button data-city="rome" class="active">Rome <small>117 AD</small></button>
+    <button data-city="pompeii">Pompeii <small>79 AD</small></button>
+  </nav>
+</header>
+
+<div id="legend" class="panel">
+  <button id="legendToggle" class="panelToggle" aria-expanded="true">Legend ▾</button>
+  <div class="panelBody" id="legendBody">
+    <div class="row"><span class="sw marble"></span>Landmark (real OSM outline)</div>
+    <div class="row"><span class="sw approx"></span>Landmark (approximated outline)</div>
+    <div class="row" id="lgOsm"><span class="sw osm"></span>Excavated building outlines (OSM)</div>
+    <div class="row"><span class="sw sim"></span>Simulated buildings (illustrative)</div>
+    <div class="row"><span class="sw wall"></span><span id="lgWall">Aurelian Walls (built after 117)</span></div>
+    <div class="row" id="lgLater"><span class="sw later"></span>Landmark built after 117 AD</div>
+  </div>
+</div>
+
+<div id="info" class="panel">
+  <button id="infoToggle" class="panelToggle" aria-expanded="false">Info &amp; credits ▸</button>
+  <div class="panelBody hidden" id="infoBody">
+    <p id="infoCity"></p>
+    <p><b>Simulated buildings (illustrative):</b> the ordinary houses and apartment blocks are <i>not</i> real ancient buildings. They are generated rectangles placed by a fixed random seed, so they only suggest the density of the built-up city.</p>
+    <p><b>Heights</b> of landmarks are approximate historical estimates; heights of ordinary buildings are random within a plausible range.</p>
+    <p><b>Controls:</b> drag to pan, right-drag or Ctrl-drag to tilt and rotate, scroll or pinch to zoom.</p>
+    <hr>
+    <p class="small"><b>Data:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, licensed under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Data Commons Open Database License (ODbL)</a>. Landmark outlines, walls, the Tiber and Pompeii building outlines come from OpenStreetMap.</p>
+    <p class="small"><b>Basemap:</b> <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> (muted “Positron” style; modern buildings and street labels hidden), © OpenMapTiles, data © OpenStreetMap contributors.</p>
+    <p class="small"><b>Map library:</b> <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> (BSD-3-Clause).</p>
+    <p class="small">No 3D model files are used; every structure is an extruded outline.</p>
+  </div>
+</div>
+
+<div id="popup" class="hidden"></div>
+<div id="loading">Loading…</div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
