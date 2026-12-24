@@ -4,6 +4,9 @@ import {
   EMPEROR_COLORS,
   GROUP_COLORS,
   MAP_BOUNDS,
+  MAP_VIEW_BOUNDS,
+  asset,
+  cityLabel,
   provinceLabel,
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
@@ -41,45 +44,46 @@ export default function EmpireMap({
     const map = new maplibregl.Map({
       container: ref.current,
       style: "https://tiles.openfreemap.org/styles/positron",
-      bounds: [
-        [-10.5, 23.5],
-        [48.5, 56.2],
-      ],
-      fitBoundsOptions: { padding: 8 },
-      attributionControl: { compact: true },
+      bounds: MAP_VIEW_BOUNDS,
+      fitBoundsOptions: { padding: 0 },
+      attributionControl: false,
     });
     mapRef.current = map;
     const fit = () => {
       map.resize();
-      map.fitBounds(
-        [
-          [-10.5, 23.5],
-          [48.5, 56.2],
-        ],
-        { padding: 8, duration: 0 },
-      );
+      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
     };
     map.on("load", () => {
       for (const layer of map.getStyle().layers ?? []) {
+        const id = layer.id;
         if (
-          layer.type === "symbol" &&
-          !layer.id.startsWith("province-") &&
-          !layer.id.startsWith("city-")
+          layer.type === "symbol" ||
+          id.startsWith("boundary") ||
+          id.startsWith("highway") ||
+          id.startsWith("road") ||
+          id.startsWith("railway") ||
+          id.startsWith("tunnel") ||
+          id.startsWith("aeroway") ||
+          id === "building" ||
+          id === "park" ||
+          id.startsWith("landuse") ||
+          id.startsWith("landcover") ||
+          id === "waterway"
         ) {
-          map.setLayoutProperty(layer.id, "visibility", "none");
+          map.setLayoutProperty(id, "visibility", "none");
         }
+      }
+      if (map.getLayer("background")) {
+        map.setPaintProperty("background", "background-color", "#f4f4f4");
+      }
+      if (map.getLayer("water")) {
+        map.setPaintProperty("water", "fill-color", "#dce5e4");
       }
       fit();
     });
     const ro = new ResizeObserver(() => {
       map.resize();
-      map.fitBounds(
-        [
-          [-10.5, 23.5],
-          [48.5, 56.2],
-        ],
-        { padding: 8, duration: 0 },
-      );
+      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
     });
     ro.observe(ref.current);
     return () => {
@@ -128,8 +132,8 @@ export default function EmpireMap({
               "fill-opacity": [
               "case",
               ["get", "dim"],
-              0.22,
-              0.82,
+              0.28,
+              0.81,
             ],
           },
         });
@@ -137,7 +141,7 @@ export default function EmpireMap({
           id: "province-line",
           type: "line",
           source: "provinces",
-          paint: { "line-color": "#e8e7e0", "line-width": 0.8 },
+          paint: { "line-color": "#ffffff", "line-width": 1 },
         });
         map.addLayer({
           id: "group-fill",
@@ -156,8 +160,8 @@ export default function EmpireMap({
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
             "line-color": "#333333",
-            "line-width": 0.6,
-            "line-opacity": 0.28,
+            "line-width": 0.8,
+            "line-opacity": 0.31,
           },
         });
         map.addLayer({
@@ -167,24 +171,53 @@ export default function EmpireMap({
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
             "line-color": "#333333",
-            "line-width": 1.4,
-            "line-opacity": 0.55,
+            "line-width": 1.35,
+            "line-opacity": 0.63,
           },
         });
         map.addLayer({
           id: "province-label",
           type: "symbol",
           source: "provinces",
+          filter: [
+            "!",
+            [
+              "in",
+              ["get", "name"],
+              ["literal", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]],
+            ],
+          ],
           layout: {
             "text-field": ["get", "label"],
             "text-size": 10,
             "text-font": ["Noto Sans Bold"],
-            "text-allow-overlap": false,
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+            "text-padding": 1,
+            "text-max-width": 8,
           },
           paint: {
             "text-color": "#ffffff",
-            "text-halo-color": "rgba(0,0,0,0.25)",
-            "text-halo-width": 0.6,
+            "text-halo-color": "rgba(55,48,44,0.42)",
+            "text-halo-width": 1.05,
+          },
+        });
+        map.addLayer({
+          id: "legion-label",
+          type: "symbol",
+          source: "provinces",
+          filter: ["<=", ["length", ["get", "name"]], 4],
+          layout: {
+            "text-field": ["get", "name"],
+            "text-size": 12,
+            "text-font": ["Noto Sans Bold"],
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+          },
+          paint: {
+            "text-color": "#ffffff",
+            "text-halo-color": "rgba(40,48,52,0.35)",
+            "text-halo-width": 0.8,
           },
         });
       } else {
@@ -201,12 +234,12 @@ export default function EmpireMap({
       map.setPaintProperty(
         "major-roads",
         "line-opacity",
-        roadDim && roadDim !== "Major Road" ? 0.08 : 0.55,
+        roadDim && roadDim !== "Major Road" ? 0.08 : 0.63,
       );
       map.setPaintProperty(
         "minor-roads",
         "line-opacity",
-        roadDim && roadDim !== "Minor Road" ? 0.06 : 0.28,
+        roadDim && roadDim !== "Minor Road" ? 0.06 : 0.31,
       );
 
       const cityFc: GeoJSON.FeatureCollection = {
@@ -225,7 +258,10 @@ export default function EmpireMap({
             type: "Feature",
             properties: {
               ...c,
-              label: (c.area ?? 0) >= 140 ? c.ancient : "",
+              label:
+                c.ancient === "Roma" || c.ancient.includes("Dummy")
+                  ? ""
+                  : cityLabel(c.ancient),
               roma: c.ancient === "Roma" ? 1 : 0,
             },
             geometry: { type: "Point", coordinates: [c.lon!, c.lat!] },
@@ -249,13 +285,17 @@ export default function EmpireMap({
               ["linear"],
               ["coalesce", ["get", "area"], 20],
               0,
-              2,
+              2.6,
+              125,
+              3.5,
               500,
-              4,
-              1000,
-              6,
+              8.2,
+              972,
+              10,
+              1500,
+              14.2,
               1783,
-              9,
+              15.2,
             ],
             "circle-stroke-color": "#d4d4d4",
             "circle-stroke-width": 0.6,
@@ -268,10 +308,19 @@ export default function EmpireMap({
           layout: {
             "text-field": ["get", "label"],
             "text-size": 10,
-            "text-offset": [0, 0.9],
-            "text-font": ["Noto Sans Regular"],
+            "text-offset": [0, 0.85],
+            "text-font": ["Noto Sans Bold"],
+            "text-allow-overlap": false,
+            "text-padding": 12,
+            "text-optional": true,
+            "text-max-width": 7,
+            "symbol-sort-key": ["-", 0, ["coalesce", ["get", "area"], 0]],
           },
-          paint: { "text-color": "#222" },
+          paint: {
+            "text-color": "#333333",
+            "text-halo-color": "rgba(255,255,255,0.88)",
+            "text-halo-width": 1.15,
+          },
         });
       } else {
         (map.getSource("cities") as maplibregl.GeoJSONSource).setData(cityFc);
@@ -290,20 +339,43 @@ export default function EmpireMap({
       };
       upsertSource(map, "events", eventFc);
       if (!map.getLayer("roma-label")) {
-        map.addLayer({
-          id: "roma-label",
-          type: "symbol",
-          source: "cities",
-          filter: ["==", ["get", "ancient"], "Roma"],
-          layout: {
-            "text-field": "Roma",
-            "text-size": 16,
-            "text-offset": [0, 1.1],
-            "text-font": ["Noto Sans Bold"],
-            "text-allow-overlap": true,
-          },
-          paint: { "text-color": "#7c332c" },
-        });
+        const addRoma = () => {
+          if (map.getLayer("roma-label")) return;
+          map.addLayer({
+            id: "roma-coin",
+            type: "symbol",
+            source: "cities",
+            filter: ["==", ["get", "ancient"], "Roma"],
+            layout: {
+              "icon-image": "roma-coin",
+              "icon-size": 0.15,
+              "icon-offset": [0, 0],
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+            },
+          });
+          map.addLayer({
+            id: "roma-label",
+            type: "symbol",
+            source: "cities",
+            filter: ["==", ["get", "ancient"], "Roma"],
+            layout: {
+              "text-field": "Roma",
+              "text-size": 14,
+              "text-offset": [0, 1.35],
+              "text-font": ["Noto Sans Bold"],
+              "text-allow-overlap": true,
+            },
+            paint: { "text-color": "#7c332c" },
+          });
+        };
+        if (map.hasImage("roma-coin")) addRoma();
+        else {
+          void map.loadImage(asset("images/coins/rome.png")).then((img) => {
+            if (!map.hasImage("roma-coin")) map.addImage("roma-coin", img.data);
+            addRoma();
+          });
+        }
       }
 
       if (!map.getLayer("events")) {
@@ -338,15 +410,17 @@ export default function EmpireMap({
       const hits = map.queryRenderedFeatures(e.point, {
         layers: ["events", "cities"].filter((id) => map.getLayer(id)),
       });
+      const canvas = map.getCanvas().getBoundingClientRect();
+      const point = { x: canvas.left + e.point.x, y: canvas.top + e.point.y };
       const ev = hits.find((h) => h.layer.id === "events");
       if (ev) {
-        onHoverEvent(ev.properties as unknown as MapEvent, e.point);
+        onHoverEvent(ev.properties as unknown as MapEvent, point);
         onHoverCity(null);
         return;
       }
       const city = hits.find((h) => h.layer.id === "cities");
       if (city) {
-        onHoverCity(city.properties as unknown as City, e.point);
+        onHoverCity(city.properties as unknown as City, point);
         onHoverEvent(null);
         return;
       }

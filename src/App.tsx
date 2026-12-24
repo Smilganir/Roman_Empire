@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { YEAR_ALIASES, YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
+import { YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
+import { VizTooltip } from "./VizTooltip";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -20,6 +21,19 @@ export default function App() {
     loadData()
       .then(setData)
       .catch((e: Error) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    const apply = () => {
+      const desktop = window.innerWidth > 900;
+      const scale = desktop
+        ? Math.min(1, Math.max(0.45, (window.innerWidth - 16) / 1400))
+        : 1;
+      document.documentElement.style.setProperty("--dash-scale", String(scale));
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
   }, []);
 
   const title = useMemo(() => {
@@ -51,6 +65,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <div className="dash-fit">
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
@@ -78,6 +93,7 @@ export default function App() {
             <Timeline
               year={year}
               emperors={data.emperors}
+              timeline={data.timeline}
               highlight={highlight}
               onYear={setYear}
               onEmperor={(name) =>
@@ -93,17 +109,37 @@ export default function App() {
             <div className="year-block">
               <div className="year-row">
                 <div className="year-label">{yearDisplay(year)}</div>
-                <select
-                  className="year-select"
-                  value={year}
-                  onChange={(e) => setYear(Number(e.target.value))}
-                >
-                  {YEAR_VALUES.map((y) => (
-                    <option key={y} value={y}>
-                      {YEAR_ALIASES[y] ?? yearDisplay(y)}
-                    </option>
-                  ))}
-                </select>
+                <div className="year-stepper">
+                  <button
+                    type="button"
+                    aria-label="Previous year"
+                    disabled={year === YEAR_VALUES[0]}
+                    onClick={() => {
+                      const i = YEAR_VALUES.indexOf(
+                        year as (typeof YEAR_VALUES)[number],
+                      );
+                      if (i > 0) setYear(YEAR_VALUES[i - 1]);
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <span className="year-track" aria-hidden="true" />
+                  <button
+                    type="button"
+                    aria-label="Next year"
+                    disabled={year === YEAR_VALUES[YEAR_VALUES.length - 1]}
+                    onClick={() => {
+                      const i = YEAR_VALUES.indexOf(
+                        year as (typeof YEAR_VALUES)[number],
+                      );
+                      if (i >= 0 && i < YEAR_VALUES.length - 1) {
+                        setYear(YEAR_VALUES[i + 1]);
+                      }
+                    }}
+                  >
+                    ›
+                  </button>
+                </div>
               </div>
               <div className="event-title">{title}</div>
             </div>
@@ -158,10 +194,7 @@ export default function App() {
             <div className="attr">© OpenFreeMap © OpenStreetMap</div>
 
             {(hoverEvent || hoverCity) && (
-              <div
-                className="tooltip"
-                style={{ left: tipPos.x + 16, top: tipPos.y + 16 }}
-              >
+              <VizTooltip x={tipPos.x} y={tipPos.y}>
                 {hoverEvent && (
                   <>
                     <div>{hoverEvent.yearLabel}</div>
@@ -196,7 +229,7 @@ export default function App() {
                     </div>
                   </>
                 )}
-              </div>
+              </VizTooltip>
             )}
           </div>
 
@@ -204,9 +237,11 @@ export default function App() {
             <span>
               <b>Data:</b> Project Mercury, ArcGIS, OpenAI
             </span>
+            <span className="footer-sep">|</span>
             <span>
               <b>Images:</b> Wikimedia Commons
             </span>
+            <span className="footer-sep">|</span>
             <span>
               <b>Design:</b> Nir Smilga
             </span>
@@ -241,6 +276,7 @@ export default function App() {
             />
           </div>
         )}
+      </div>
       </div>
     </div>
   );

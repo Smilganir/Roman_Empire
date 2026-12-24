@@ -108,6 +108,12 @@ export const MAP_BOUNDS = {
   maxLat: 53,
 };
 
+/** Visible Tableau map extent, fitted to the 1330×924 map pane. */
+export const MAP_VIEW_BOUNDS: [[number, number], [number, number]] = [
+  [-12.043, 23.578],
+  [44.987, 53.729],
+];
+
 export const DYNASTY_MARKERS = [
   { year: -79, label: "79 BC" },
   { year: -30, label: "30 BC" },
@@ -140,6 +146,8 @@ export function cityLabel(name: string): string {
 
 export function provinceLabel(name: string): string {
   if (name === "Alpes Graiae et Poeninae") return "Alpes Graiae";
+  if (name === "Tarraconensis") return "Hispania\nTarraconensis";
+  if (name === "Cilicia") return "Cilicia\net Cyprus";
   const i = name.indexOf(" ");
   if (i < 0) return name;
   return `${name.slice(0, i + 1)}\n${name.slice(i + 1)}`;
