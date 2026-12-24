@@ -1,5 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent } from "maplibre-gl";
+import CityPanel from "./CityPanel";
+import type { CityScene } from "./city3d";
 import {
   EMPEROR_COLORS,
   GROUP_COLORS,
@@ -10,6 +12,8 @@ import {
   provinceLabel,
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
+
+const CITY3D_ZOOM = 13.3;
 
 interface Props {
   provinces: GeoJSON.FeatureCollection<GeoJSON.Geometry, ProvinceProps>;
@@ -22,7 +26,6 @@ interface Props {
   roadParam: string;
   onHoverEvent: (event: MapEvent | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
-  onSelectCity: (city: City) => void;
 }
 
 export default function EmpireMap({
@@ -36,12 +39,20 @@ export default function EmpireMap({
   roadParam,
   onHoverEvent,
   onHoverCity,
-  onSelectCity,
 }: Props) {
-  const selectCityRef = useRef(onSelectCity);
-  selectCityRef.current = onSelectCity;
+  const [scene, setScene] = useState<CityScene | null>(null);
+  const [sceneStatus, setSceneStatus] = useState("");
+  const hoverRefs = useRef({ onHoverCity, onHoverEvent });
+  hoverRefs.current = { onHoverCity, onHoverEvent };
+  const cityFilter = useRef({ cities, year });
+  cityFilter.current = { cities, year };
+  const refreshScene = useRef<() => void>(() => {});
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
+
+  function goToOverview() {
+    mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
+  }
 
   useEffect(() => {
     if (!ref.current || mapRef.current) return;
@@ -51,6 +62,7 @@ export default function EmpireMap({
       bounds: MAP_VIEW_BOUNDS,
       fitBoundsOptions: { padding: 0 },
       attributionControl: false,
+      maxPitch: 65,
     });
     mapRef.current = map;
     const fit = () => {
@@ -87,7 +99,7 @@ export default function EmpireMap({
     });
     const ro = new ResizeObserver(() => {
       map.resize();
-      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+      if (map.getZoom() < CITY3D_ZOOM) map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
     });
     ro.observe(ref.current);
     return () => {
@@ -96,6 +108,105 @@ export default function EmpireMap({
       mapRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    let alive = true;
+    let requestedCity: string | undefined;
+    let activeScene: CityScene | null = null;
+    let request = 0;
+    let layers: typeof import("./city3d") | undefined;
+    const originalVisibility = new globalThis.Map<string, "visible" | "none">();
+
+    function restoreOverview() {
+      if (!activeScene || !layers) return;
+      layers.removeSceneLayers(map!);
+      for (const [id, visibility] of originalVisibility) {
+        if (map!.getLayer(id)) map!.setLayoutProperty(id, "visibility", visibility);
+      }
+      originalVisibility.clear();
+      activeScene = null;
+      setScene(null);
+      if (map!.getPitch()) map!.easeTo({ pitch: 0, bearing: 0, duration: 250 });
+    }
+
+    const update = async () => {
+      if (!alive) return;
+      const center = map.getCenter();
+      const current = cityFilter.current;
+      let closest: City | undefined;
+      let distance = Infinity;
+      if (map.getZoom() >= CITY3D_ZOOM) {
+        const viewport = map.getBounds();
+        for (const city of current.cities) {
+          if (city.lon == null || city.lat == null || city.ancient.includes("Dummy") ||
+              (city.startDate != null && city.startDate > current.year)) continue;
+          const meters = center.distanceTo(new maplibregl.LngLat(city.lon, city.lat));
+          const radius = Math.min(3500, Math.max(400, Math.sqrt((city.area ?? 1) * 1e6 / Math.PI) + 450));
+          if (meters < distance && (meters <= radius || viewport.contains([city.lon, city.lat]))) {
+            closest = city;
+            distance = meters;
+          }
+        }
+      }
+      if (closest?.ancient === requestedCity) return;
+      requestedCity = closest?.ancient;
+      const next = ++request;
+      if (!closest) {
+        restoreOverview();
+        setSceneStatus("");
+        return;
+      }
+      try {
+        setSceneStatus("Loading 3D city…");
+        layers ??= await import("./city3d");
+        const data = await layers.loadCityScene(closest.ancient);
+        if (!alive || next !== request) return;
+        if (!data) {
+          restoreOverview();
+          setSceneStatus("");
+          return;
+        }
+        const wasActive = Boolean(activeScene);
+        if (wasActive) layers.removeSceneLayers(map);
+        else for (const layer of map.getStyle().layers ?? []) {
+          if ("source" in layer && (layer.source === "provinces" || layer.source === "roads" ||
+              layer.source === "cities" || layer.source === "events")) {
+            originalVisibility.set(layer.id, (map.getLayoutProperty(layer.id, "visibility") ?? "visible") as "visible" | "none");
+            map.setLayoutProperty(layer.id, "visibility", "none");
+          }
+        }
+        activeScene = data;
+        layers.addSceneLayers(map, data);
+        hoverRefs.current.onHoverCity(null);
+        hoverRefs.current.onHoverEvent(null);
+        setScene(data);
+        setSceneStatus("");
+        if (data.kind === "generic") {
+          const filterWater = () => {
+            if (alive && activeScene === data) layers?.hideSimulatedBuildingsInWater(map, data);
+          };
+          map.once("idle", filterWater);
+        }
+        if (!wasActive && map.getPitch() < 35) map.easeTo({ pitch: 52, duration: 400 });
+      } catch {
+        if (!alive || next !== request) return;
+        restoreOverview();
+        setSceneStatus("3D city unavailable");
+      }
+    };
+    const handleMove = () => { void update(); };
+    refreshScene.current = handleMove;
+    map.on("moveend", handleMove);
+    return () => {
+      alive = false;
+      map.off("moveend", handleMove);
+      refreshScene.current = () => {};
+    };
+  }, []);
+
+  useEffect(() => { refreshScene.current(); }, [cities, year]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -412,6 +523,11 @@ export default function EmpireMap({
     const map = mapRef.current;
     if (!map) return;
     const onMove = (e: MapMouseEvent) => {
+      if (map.getZoom() >= CITY3D_ZOOM) {
+        onHoverEvent(null);
+        onHoverCity(null);
+        return;
+      }
       const hits = map.queryRenderedFeatures(e.point, {
         layers: ["events", "cities"].filter((id) => map.getLayer(id)),
       });
@@ -449,24 +565,33 @@ export default function EmpireMap({
           best = hit;
         }
       }
+      const city = best.properties as unknown as City;
+      if (city.lon == null || city.lat == null || city.ancient.includes("Dummy")) return;
       onHoverCity(null);
-      selectCityRef.current(best.properties as unknown as City);
+      onHoverEvent(null);
+      map.flyTo({ center: [city.lon, city.lat], zoom: 14.5, duration: 950 });
     };
     map.on("mousemove", onMove);
     map.on("click", onClick);
-    map.on("mouseenter", "cities", () => {
-      map.getCanvas().style.cursor = "pointer";
-    });
-    map.on("mouseleave", "cities", () => {
-      map.getCanvas().style.cursor = "";
-    });
+    const onEnterCity = () => { map.getCanvas().style.cursor = "pointer"; };
+    const onLeaveCity = () => { map.getCanvas().style.cursor = ""; };
+    map.on("mouseenter", "cities", onEnterCity);
+    map.on("mouseleave", "cities", onLeaveCity);
     return () => {
       map.off("mousemove", onMove);
       map.off("click", onClick);
+      map.off("mouseenter", "cities", onEnterCity);
+      map.off("mouseleave", "cities", onLeaveCity);
     };
   }, [onHoverCity, onHoverEvent]);
 
-  return <div className="map-canvas" ref={ref} />;
+  return (
+    <div className="empire-map">
+      <div className="map-canvas" ref={ref} />
+      {scene && <CityPanel key={scene.name} scene={scene} onOverview={goToOverview} />}
+      {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
+    </div>
+  );
 }
 
 function upsertSource(map: Map, id: string, data: GeoJSON.GeoJSON) {

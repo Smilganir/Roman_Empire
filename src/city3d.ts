@@ -1,4 +1,5 @@
-import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { asset } from "./constants";
 
 export interface CityScene {
   name: string;
@@ -25,62 +26,92 @@ export interface CityIndexEntry {
   title: string;
 }
 
-const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+let cityIndex: Promise<Record<string, CityIndexEntry>> | undefined;
 
-export async function loadBasemap(): Promise<StyleSpecification> {
-  try {
-    const res = await fetch(STYLE_URL);
-    if (!res.ok) throw new Error(`style ${res.status}`);
-    const style = (await res.json()) as StyleSpecification;
-    const hide = /^(building|highway|road_|tunnel_|bridge_|railway|aeroway|boundary|label_|airport|highway-|place_)/;
-    style.layers = (style.layers ?? []).filter((layer) => !hide.test(layer.id) && layer.type !== "symbol");
-    for (const layer of style.layers) {
-      if (layer.id === "background" && layer.type === "background") {
-        layer.paint = { ...(layer.paint ?? {}), "background-color": "#ece4d2" };
-      }
-      if (layer.id === "water" && layer.type === "fill") {
-        layer.paint = { ...(layer.paint ?? {}), "fill-color": "#a9c3d1" };
-      }
-      if (
-        layer.id === "park" ||
-        layer.id.startsWith("landcover") ||
-        layer.id.startsWith("landuse")
-      ) {
-        layer.layout = { ...(layer.layout ?? {}), visibility: "none" };
-      }
-    }
-    style.layers = style.layers.filter((layer) => layer.layout?.visibility !== "none");
-    return style;
-  } catch {
-    return {
-      version: 8,
-      sources: {},
-      layers: [{ id: "background", type: "background", paint: { "background-color": "#ece4d2" } }],
-    };
-  }
+export async function loadCityScene(name: string): Promise<CityScene | null> {
+  cityIndex ??= fetch(asset("data/cities3d/index.json"))
+    .then((res) => {
+      if (!res.ok) throw new Error("City index unavailable");
+      return res.json() as Promise<Record<string, CityIndexEntry>>;
+    })
+    .catch((err) => {
+      cityIndex = undefined;
+      throw err;
+    });
+  const entry = (await cityIndex)[name];
+  if (!entry) return null;
+  const res = await fetch(asset(`data/cities3d/${entry.file}`));
+  if (!res.ok) throw new Error("City scene unavailable");
+  return res.json() as Promise<CityScene>;
+}
+
+// Use a few readable anchors at city scale. Near the Forum, reveal the
+// complexes before labels for individual buildings; never force overlaps.
+const ROME_OVERVIEW_LABELS = new Set([
+  "Colosseum", "Pantheon", "Circus Maximus", "Theatre of Marcellus",
+  "Trajan's Forum", "Mausoleum of Augustus",
+  "Hadrian's Mausoleum (Castel Sant'Angelo)",
+]);
+const ROME_DISTRICT_LABELS = new Set([
+  "Forum of Augustus", "Forum of Caesar", "Forum of Nerva", "Temple of Peace",
+  "Temple of Saturn", "Curia Julia (Senate House)", "Trajan's Markets",
+  "Domus Flavia", "Baths of Trajan", "Ara Pacis",
+]);
+
+function romeDisplayData(collection: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
+  return {
+    ...collection,
+    features: collection.features.map((feature) => {
+      const name: string = feature.properties?.name ?? "";
+      return {
+        ...feature,
+        properties: {
+          ...feature.properties,
+          // The outline used here is the standing Hadrianic rebuild, not Agrippa's temple.
+          later: name === "Pantheon" || Boolean(feature.properties?.later),
+          labelPriority: ROME_OVERVIEW_LABELS.has(name) ? 0 : ROME_DISTRICT_LABELS.has(name) ? 1 : 2,
+        },
+      };
+    }),
+  };
+}
+
+const sceneLayerIds = [
+  "city3d-boundary", "city3d-simulated", "city3d-osm-buildings", "city3d-open",
+  "city3d-landmarks", "city3d-walls", "city3d-labels",
+];
+const sceneSourceIds = [
+  "city3d-boundary", "city3d-walls", "city3d-buildings", "city3d-osm",
+  "city3d-landmarks", "city3d-labels",
+];
+
+export function removeSceneLayers(map: MapLibreMap) {
+  for (const id of sceneLayerIds) if (map.getLayer(id)) map.removeLayer(id);
+  for (const id of sceneSourceIds) if (map.getSource(id)) map.removeSource(id);
 }
 
 export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
   const add = (id: string, data: GeoJSON.FeatureCollection) => {
     if (!map.getSource(id)) map.addSource(id, { type: "geojson", data });
   };
-  add("city-boundary", scene.boundary);
-  add("city-walls", scene.walls);
-  add("city-buildings", scene.buildings);
-  add("city-osm", scene.osmBuildings);
-  add("city-landmarks", scene.landmarks);
-  add("city-labels", scene.labels);
+  add("city3d-boundary", scene.boundary);
+  add("city3d-walls", scene.walls);
+  add("city3d-buildings", scene.buildings);
+  add("city3d-osm", scene.osmBuildings);
+  const isRome = scene.name === "Roma";
+  add("city3d-landmarks", isRome ? romeDisplayData(scene.landmarks) : scene.landmarks);
+  add("city3d-labels", isRome ? romeDisplayData(scene.labels) : scene.labels);
 
   map.addLayer({
-    id: "city-boundary",
+    id: "city3d-boundary",
     type: "line",
-    source: "city-boundary",
+    source: "city3d-boundary",
     paint: { "line-color": "#8c3b2e", "line-width": 1.2, "line-dasharray": [3, 2], "line-opacity": 0.75 },
   });
   map.addLayer({
-    id: "city-simulated",
+    id: "city3d-simulated",
     type: "fill-extrusion",
-    source: "city-buildings",
+    source: "city3d-buildings",
     paint: {
       "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#d2b08a", 15, "#b98f66"],
       "fill-extrusion-height": ["get", "height"],
@@ -89,9 +120,9 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
   });
   if (scene.osmBuildings.features.length) {
     map.addLayer({
-      id: "city-osm-buildings",
+      id: "city3d-osm-buildings",
       type: "fill-extrusion",
-      source: "city-osm",
+      source: "city3d-osm",
       paint: {
         "fill-extrusion-color": "#dcc9a3",
         "fill-extrusion-height": ["get", "height"],
@@ -100,16 +131,16 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
     });
   }
   map.addLayer({
-    id: "city-open",
+    id: "city3d-open",
     type: "fill-extrusion",
-    source: "city-landmarks",
+    source: "city3d-landmarks",
     filter: ["in", ["get", "kind"], ["literal", ["open", "arena"]]],
     paint: { "fill-extrusion-color": "#e6dcc4", "fill-extrusion-height": ["get", "height"] },
   });
   map.addLayer({
-    id: "city-landmarks",
+    id: "city3d-landmarks",
     type: "fill-extrusion",
-    source: "city-landmarks",
+    source: "city3d-landmarks",
     filter: ["==", ["get", "kind"], "landmark"],
     paint: {
       "fill-extrusion-color": ["case", ["get", "later"], "#cfcbc3", "#f1ebdd"],
@@ -119,30 +150,37 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
     },
   });
   map.addLayer({
-    id: "city-walls",
+    id: "city3d-walls",
     type: "line",
-    source: "city-walls",
+    source: "city3d-walls",
     paint: {
       "line-color": "#8c3b2e",
       "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4],
     },
   });
   map.addLayer({
-    id: "city-labels",
+    id: "city3d-labels",
     type: "symbol",
-    source: "city-labels",
+    source: "city3d-labels",
     layout: {
-      "text-field": ["get", "name"],
+      "text-field": isRome ? [
+        "step", ["zoom"],
+        ["case", ["==", ["get", "labelPriority"], 0], ["get", "name"], ""],
+        15.1, ["case", ["<=", ["get", "labelPriority"], 1], ["get", "name"], ""],
+        16.1, ["get", "name"],
+      ] : ["get", "name"],
       "text-font": ["Noto Sans Regular"],
       "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 12],
       "text-variable-anchor": ["top", "bottom", "left", "right"],
       "text-radial-offset": 0.6,
       "text-max-width": 7,
-      "text-padding": 14,
+      "text-padding": isRome ? 8 : 14,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
+      "symbol-sort-key": isRome
+        ? ["-", ["*", ["get", "labelPriority"], 1000], ["coalesce", ["get", "h"], 0]]
+        : ["-", 0, ["coalesce", ["get", "h"], 0]],
     },
     paint: {
       "text-color": ["case", ["get", "later"], "#5e5a52", "#3b2d1c"],
@@ -150,4 +188,58 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
       "text-halo-width": 1.6,
     },
   });
+}
+
+function pointInRing(lon: number, lat: number, ring: number[][]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function nearRing(lon: number, lat: number, ring: number[][], tol: number) {
+  for (let i = 1; i < ring.length; i++) {
+    const ax = ring[i - 1][0], ay = ring[i - 1][1];
+    const bx = ring[i][0], by = ring[i][1];
+    const dx = bx - ax, dy = by - ay;
+    const len = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((lon - ax) * dx + (lat - ay) * dy) / len));
+    const px = ax + t * dx, py = ay + t * dy;
+    if (Math.hypot(lon - px, lat - py) < tol) return true;
+  }
+  return false;
+}
+
+export function hideSimulatedBuildingsInWater(map: MapLibreMap, scene: CityScene): boolean {
+  const style = map.getStyle();
+  const sourceId = style.sources?.openmaptiles ? "openmaptiles" : Object.keys(style.sources ?? {})[0];
+  if (!sourceId) return false;
+  let water: GeoJSON.Feature[] = [];
+  try {
+    water = map.querySourceFeatures(sourceId, { sourceLayer: "water" }) as GeoJSON.Feature[];
+  } catch {
+    return false;
+  }
+  if (!water.length) return false;
+  const rings: number[][][] = [];
+  for (const feat of water) {
+    const geom = feat.geometry;
+    if (!geom) continue;
+    if (geom.type === "Polygon") rings.push(geom.coordinates[0] as number[][]);
+    if (geom.type === "MultiPolygon") {
+      for (const poly of geom.coordinates) rings.push(poly[0] as number[][]);
+    }
+  }
+  if (!rings.length) return false;
+  const kept = scene.buildings.features.filter((feat) => {
+    if (feat.geometry.type !== "Polygon") return true;
+    const ring = feat.geometry.coordinates[0];
+    return !ring.some((pt) => rings.some((waterRing) => pointInRing(pt[0], pt[1], waterRing) || nearRing(pt[0], pt[1], waterRing, 0.0012)));
+  });
+  const source = map.getSource("city3d-buildings") as import("maplibre-gl").GeoJSONSource | undefined;
+  source?.setData({ type: "FeatureCollection", features: kept });
+  return true;
 }
