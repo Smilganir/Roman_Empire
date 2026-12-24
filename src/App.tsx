@@ -23,6 +23,19 @@ export default function App() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  useEffect(() => {
+    const apply = () => {
+      const desktop = window.innerWidth > 900;
+      const scale = desktop
+        ? Math.min(1, Math.max(0.45, (window.innerWidth - 16) / 1400))
+        : 1;
+      document.documentElement.style.setProperty("--dash-scale", String(scale));
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, []);
+
   const title = useMemo(() => {
     if (!data) return "";
     const exact = data.timeline.find((r) => r.cleanYear === year && r.eventTitle);
@@ -52,6 +65,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <div className="dash-fit">
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
@@ -262,6 +276,7 @@ export default function App() {
             />
           </div>
         )}
+      </div>
       </div>
     </div>
   );

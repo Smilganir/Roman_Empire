@@ -263,7 +263,7 @@ function Donut({
             x="78"
             y={i === 0 ? 76 : 92}
             textAnchor="middle"
-            fontSize={i === 0 ? 16 : 11}
+            fontSize={i === 0 ? 18 : 12}
             fontWeight={i === 0 ? 700 : 400}
             fill="#1b1b1b"
           >
@@ -298,7 +298,7 @@ export function SizeLegend() {
     <div className="legend-size">
       <div>Cities Area (km²)</div>
       {items.map((n) => {
-        const d = 8 + (n / 1783) * 14;
+        const d = 7 + (n / 1783) * 16;
         return (
           <div key={n}>
             <span className="dot" style={{ width: d, height: d }} />

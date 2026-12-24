@@ -43,8 +43,8 @@ export default function EmpireMap({
       container: ref.current,
       style: "https://tiles.openfreemap.org/styles/positron",
       bounds: [
-        [-10.6, 27.6],
-        [45.4, 54.4],
+        [-7.8, 29.8],
+        [42.2, 53.35],
       ],
       fitBoundsOptions: { padding: 4 },
       attributionControl: false,
@@ -54,8 +54,8 @@ export default function EmpireMap({
       map.resize();
       map.fitBounds(
         [
-          [-10.6, 27.6],
-          [45.4, 54.4],
+          [-7.8, 29.8],
+          [42.2, 53.35],
         ],
         { padding: 4, duration: 0 },
       );
@@ -92,8 +92,8 @@ export default function EmpireMap({
       map.resize();
       map.fitBounds(
         [
-          [-10.6, 27.6],
-          [45.4, 54.4],
+          [-7.8, 29.8],
+          [42.2, 53.35],
         ],
         { padding: 4, duration: 0 },
       );
@@ -145,8 +145,8 @@ export default function EmpireMap({
               "fill-opacity": [
               "case",
               ["get", "dim"],
-              0.22,
-              0.82,
+              0.28,
+              0.96,
             ],
           },
         });
@@ -172,9 +172,9 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
-            "line-color": "#333333",
-            "line-width": 0.6,
-            "line-opacity": 0.28,
+            "line-color": "#3a3a3a",
+            "line-width": 1.05,
+            "line-opacity": 0.55,
           },
         });
         map.addLayer({
@@ -183,9 +183,9 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
-            "line-color": "#333333",
-            "line-width": 1.4,
-            "line-opacity": 0.55,
+            "line-color": "#2b2b2b",
+            "line-width": 1.9,
+            "line-opacity": 0.78,
           },
         });
         map.addLayer({
@@ -195,10 +195,11 @@ export default function EmpireMap({
           filter: [">", ["length", ["get", "name"]], 4],
           layout: {
             "text-field": ["get", "label"],
-            "text-size": 11,
+            "text-size": 13,
             "text-font": ["Noto Sans Bold"],
-            "text-allow-overlap": false,
-            "text-padding": 2,
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+            "text-padding": 1,
           },
           paint: {
             "text-color": "#ffffff",
@@ -238,12 +239,12 @@ export default function EmpireMap({
       map.setPaintProperty(
         "major-roads",
         "line-opacity",
-        roadDim && roadDim !== "Major Road" ? 0.08 : 0.55,
+        roadDim && roadDim !== "Major Road" ? 0.08 : 0.78,
       );
       map.setPaintProperty(
         "minor-roads",
         "line-opacity",
-        roadDim && roadDim !== "Minor Road" ? 0.06 : 0.28,
+        roadDim && roadDim !== "Minor Road" ? 0.06 : 0.55,
       );
 
       const cityFc: GeoJSON.FeatureCollection = {
@@ -263,7 +264,7 @@ export default function EmpireMap({
             properties: {
               ...c,
               label:
-                c.ancient === "Roma" ? "" : (c.area ?? 0) >= 140 ? c.ancient : "",
+                c.ancient === "Roma" ? "" : (c.area ?? 0) >= 90 ? c.ancient : "",
               roma: c.ancient === "Roma" ? 1 : 0,
             },
             geometry: { type: "Point", coordinates: [c.lon!, c.lat!] },
@@ -280,20 +281,20 @@ export default function EmpireMap({
               "case",
               ["==", ["get", "roma"], 1],
               "rgba(0,0,0,0)",
-              "#323a48",
+              "#2a3344",
             ],
             "circle-radius": [
               "interpolate",
               ["linear"],
               ["coalesce", ["get", "area"], 20],
               0,
-              2,
+              3.8,
               500,
-              4,
+              6.6,
               1000,
-              6,
+              9.4,
               1783,
-              9,
+              13,
             ],
             "circle-stroke-color": "#d4d4d4",
             "circle-stroke-width": 0.6,
@@ -305,10 +306,11 @@ export default function EmpireMap({
           source: "cities",
           layout: {
             "text-field": ["get", "label"],
-            "text-size": 10,
-            "text-offset": [0, 0.85],
+            "text-size": 11,
+            "text-offset": [0, 0.9],
             "text-font": ["Noto Sans Regular"],
             "text-allow-overlap": false,
+            "text-padding": 1,
           },
           paint: {
             "text-color": "#3a3a3a",

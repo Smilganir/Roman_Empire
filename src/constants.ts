@@ -102,10 +102,10 @@ export const COIN_EMPERORS = [
 ] as const;
 
 export const MAP_BOUNDS = {
-  minLon: -7.9,
-  maxLon: 53,
-  minLat: 25,
-  maxLat: 53,
+  minLon: -12,
+  maxLon: 52,
+  minLat: 24,
+  maxLat: 58,
 };
 
 export const DYNASTY_MARKERS = [
@@ -140,6 +140,8 @@ export function cityLabel(name: string): string {
 
 export function provinceLabel(name: string): string {
   if (name === "Alpes Graiae et Poeninae") return "Alpes Graiae";
+  if (name === "Hispania Tarraconensis") return "Tarraconensis";
+  if (name === "Baetica") return "Baetica";
   const i = name.indexOf(" ");
   if (i < 0) return name;
   return `${name.slice(0, i + 1)}\n${name.slice(i + 1)}`;
