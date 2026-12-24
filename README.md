@@ -50,6 +50,25 @@ npm run preview
 
 ## Deploy
 
-GitHub Actions builds the Vite app with a relative base (`./`) and deploys `dist/` to GitHub Pages. Relative asset URLs keep the site working at `https://smilganir.github.io/Roman_Empire/` regardless of how the repository name is capitalized in other links.
+Production is [https://smilganir.github.io/Roman_Empire/](https://smilganir.github.io/Roman_Empire/). Each pull request is published to a preview URL before it can reach production:
 
-In the repository settings, Pages must use **Source: GitHub Actions**. After that, a push to `main` publishes the site.
+`https://smilganir.github.io/Roman_Empire/preview/<pr-number>/`
+
+GitHub Actions builds the Vite app with a relative base (`./`) and commits the result to the `gh-pages` branch:
+
+- a push to `main` replaces the site root and leaves existing `preview/` folders in place
+- a pull request build is written to `preview/<pr-number>/`
+- closing a pull request removes that preview folder
+
+Relative asset URLs keep both the root site and the nested preview paths working. GitHub Pages paths are case-sensitive, so the repository name must stay `Roman_Empire`.
+
+### One-time Pages setting
+
+GitHub Pages must serve the `gh-pages` branch, not GitHub Actions:
+
+1. Open **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Set **Branch** to `gh-pages` and the folder to `/ (root)`.
+4. Click **Save**.
+
+Until that change is saved, preview URLs will not be served. After it is saved, a push to `main` publishes production and each pull request publishes its own preview.
