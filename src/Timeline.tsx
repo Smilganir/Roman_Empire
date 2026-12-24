@@ -40,34 +40,37 @@ const DYNASTIES = [
   {
     order: "a",
     year: -79,
-    roman: "I",
+    roman: "Ⅰ",
     lines: ["Transition from", "Republic to Empire"],
   },
   {
     order: "b",
     year: -30,
-    roman: "II",
+    roman: "Ⅱ",
     lines: ["Augustus and the Establishment", "of the Roman Empire"],
   },
   {
     order: "c",
     year: 14,
-    roman: "III",
+    roman: "Ⅲ",
     lines: ["Julio-Claudian Dynasty", "and Turmoil"],
   },
   {
     order: "d",
     year: 69,
-    roman: "IV",
+    roman: "Ⅳ",
     lines: ["Flavian Dynasty", "and the Jewish War"],
   },
   {
     order: "e",
     year: 96,
-    roman: "V",
+    roman: "Ⅴ",
     lines: ['The "Five', 'Good Emperors"'],
   },
 ];
+
+/** Workbook scroll marks sit 0.025 past the dynasty start on the 0–1 axis. */
+const MEDAL_OFFSET = 2.5;
 
 const AXIS_MARKS = [
   { year: -79, label: "79 BC" },
@@ -169,7 +172,7 @@ export default function Timeline({
       <div className="timeline-scroll">
         <div className="timeline-board">
           <div
-            className="axis-row"
+            className="timeline-track"
             onClick={(ev) => {
               const rect = ev.currentTarget.getBoundingClientRect();
               const t = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
@@ -194,16 +197,26 @@ export default function Timeline({
                 />
               );
             })}
-            {AXIS_MARKS.map((m) => (
-              <span
-                key={m.year}
-                className="axis-bronze"
-                style={{ left: `${pct(m.year)}%` }}
-              >
-                <i />
-                <em>{m.label}</em>
-              </span>
-            ))}
+            {AXIS_MARKS.map((m) => {
+              const sample = emperors.find((e) => e.dynastyStart === m.year);
+              const node = sample ? (
+                <>
+                  <div className="viz-tip-title">{sample.dynasty}</div>
+                  <div className="viz-tip-period">{sample.dynastyPeriod}</div>
+                </>
+              ) : null;
+              return (
+                <span
+                  key={m.year}
+                  className="axis-bronze"
+                  style={{ left: `${pct(m.year)}%` }}
+                  {...(node ? hoverProps(node) : {})}
+                >
+                  <img src={asset("images/timeline/year-bead.png")} alt="" />
+                  <em>{m.label}</em>
+                </span>
+              );
+            })}
             {DYNASTIES.map((d) => {
               const dim =
                 highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
@@ -224,14 +237,17 @@ export default function Timeline({
                   key={d.order}
                   type="button"
                   className={`dynasty-mark${dim ? " dim" : ""}`}
-                  style={{ left: `${pct(d.year)}%` }}
+                  style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
                   }}
                   {...(node ? hoverProps(node, true) : {})}
                 >
-                  <span className="dynasty-medal">{d.roman}</span>
+                  <span className="dynasty-medal">
+                    <img src={asset("images/timeline/white-button.png")} alt="" />
+                    <b>{d.roman}</b>
+                  </span>
                   <span className="dynasty-label">
                     {d.lines[0]}
                     <br />
@@ -252,7 +268,7 @@ export default function Timeline({
             {emperors.map((e) => {
               if (e.ruleStart == null || e.ruleEnd == null) return null;
               const left = pct(e.ruleStart);
-              const width = Math.max(1.2, pct(e.ruleEnd) - pct(e.ruleStart));
+              const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
               const dim = Boolean(
                 (highlight.emperor && highlight.emperor !== e.name) ||
                   (highlight.dynastyOrder &&
