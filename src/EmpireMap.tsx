@@ -374,12 +374,14 @@ export default function EmpireMap({
         features: visible.map((f) => {
           const emperor = f.properties.emperor;
           const selected = Boolean(highlight.emperor && highlight.emperor === emperor);
+          const white = Boolean(highlight.emperor && !selected);
           return {
             ...f,
             properties: {
               ...f.properties,
               selected,
-              color: selected ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? "#cccccc",
+              white,
+              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? "#cccccc",
               groupColor: f.properties.group === "Empire" ? GROUP_COLORS.Empire : GROUP_COLORS.Republic,
               label: provinceLabel(f.properties.name),
               dim: isDimProvince(f.properties, highlight),
@@ -406,7 +408,7 @@ export default function EmpireMap({
           type: "line",
           source: "provinces",
           paint: {
-            "line-color": ["case", ["get", "selected"], "#544c44", "#ffffff"],
+            "line-color": ["case", ["get", "selected"], "#544c44", ["get", "white"], "#d9d5ce", "#ffffff"],
             "line-width": ["case", ["get", "selected"], 1.5, 1],
           },
         });
@@ -464,8 +466,9 @@ export default function EmpireMap({
             "text-max-width": 8,
           },
           paint: {
-            "text-color": ["case", ["get", "selected"], "#3d332c", "#ffffff"],
-            "text-halo-color": ["case", ["get", "selected"], "#ffffff", "rgba(55,48,44,0.42)"],
+            "text-color": ["case", ["get", "selected"], "#3d332c", ["get", "white"], "#756e64", "#ffffff"],
+            "text-opacity": ["case", ["get", "white"], 0.5, 1],
+            "text-halo-color": ["case", ["any", ["get", "selected"], ["get", "white"]], "#ffffff", "rgba(55,48,44,0.42)"],
             "text-halo-width": 1.05,
           },
         });
@@ -482,8 +485,9 @@ export default function EmpireMap({
             "text-ignore-placement": true,
           },
           paint: {
-            "text-color": ["case", ["get", "selected"], "#3d332c", "#ffffff"],
-            "text-halo-color": ["case", ["get", "selected"], "#ffffff", "rgba(40,48,52,0.35)"],
+            "text-color": ["case", ["get", "selected"], "#3d332c", ["get", "white"], "#756e64", "#ffffff"],
+            "text-opacity": ["case", ["get", "white"], 0.5, 1],
+            "text-halo-color": ["case", ["any", ["get", "selected"], ["get", "white"]], "#ffffff", "rgba(40,48,52,0.35)"],
             "text-halo-width": 0.8,
           },
         });
@@ -655,7 +659,7 @@ export default function EmpireMap({
       // Derive every opacity from the current selection. Clearing Roads must not
       // leave the base map in the reduced-opacity style from the previous click.
       map.setPaintProperty("province-fill", "fill-opacity", [
-        "case", ["get", "selected"], 1,
+        "case", ["any", ["get", "selected"], ["get", "white"]], 1,
         ["get", "dim"], roadDim ? 0.09 : 0.28,
         roadDim ? 0.15 : 0.81,
       ]);
