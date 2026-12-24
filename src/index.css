@@ -330,10 +330,10 @@ select {
 
 .dynasty-mark {
   position: absolute;
-  top: -20px;
+  top: -22px;
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
   border: 0;
   background: transparent;
   padding: 0;
@@ -349,13 +349,13 @@ select {
 }
 
 .dynasty-medal {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 1.5px solid #b7b1a6;
-  background: #f7f7f7;
-  color: #8d8680;
-  font-size: 12px;
+  border: 1.5px solid #c8c2b8;
+  background: #f4f4f4;
+  color: #9a948c;
+  font-size: 13px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -366,7 +366,7 @@ select {
   font-size: 11px;
   line-height: 1.15;
   white-space: nowrap;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .axis-row {
@@ -432,14 +432,24 @@ select {
 
 .axis-pin {
   position: absolute;
-  top: -2px;
-  width: 14px;
-  height: 14px;
-  background: #7c332c;
+  top: -8px;
+  width: 12px;
+  height: 12px;
+  background: #8d2f2a;
   border-radius: 50% 50% 50% 0;
-  transform: translateX(-7px) rotate(-45deg);
-  box-shadow: 0 0 0 1px #796d55;
+  transform: translateX(-6px) rotate(-45deg);
   z-index: 3;
+}
+
+.axis-pin::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f7f7f7;
 }
 
 .reign-row {
