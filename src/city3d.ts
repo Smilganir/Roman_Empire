@@ -237,17 +237,17 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
   });
 }
 
-export function hideSimulatedBuildingsInWater(map: MapLibreMap, scene: CityScene): boolean {
+export function simulatedBuildingsOnLand(map: MapLibreMap, scene: CityScene): GeoJSON.FeatureCollection {
   const style = map.getStyle();
   const sourceId = style.sources?.openmaptiles ? "openmaptiles" : Object.keys(style.sources ?? {})[0];
-  if (!sourceId) return false;
+  if (!sourceId) return scene.buildings;
   let water: GeoJSON.Feature[] = [];
   try {
     water = map.querySourceFeatures(sourceId, { sourceLayer: "water" }) as GeoJSON.Feature[];
   } catch {
-    return false;
+    return scene.buildings;
   }
-  if (!water.length) return false;
+  if (!water.length) return scene.buildings;
   const polygons = water.flatMap(({ geometry }) => geometry?.type === "Polygon" ? [geometry.coordinates] :
     geometry?.type === "MultiPolygon" ? geometry.coordinates : []);
   const mask = polygons.flatMap(([rim, ...holes]) => {
@@ -259,14 +259,19 @@ export function hideSimulatedBuildingsInWater(map: MapLibreMap, scene: CityScene
     }
     return [{ rim, holes, minX, minY, maxX, maxY }];
   });
-  if (!mask.length) return false;
+  if (!mask.length) return scene.buildings;
   const kept = scene.buildings.features.filter((feat) => {
     if (feat.geometry.type !== "Polygon") return true;
     return !feat.geometry.coordinates[0].some(([x, y]) => mask.some((water) =>
       x >= water.minX && x <= water.maxX && y >= water.minY && y <= water.maxY &&
       pointInRing(x, y, water.rim) && !water.holes.some((hole) => pointInRing(x, y, hole))));
   });
+  return kept.length === scene.buildings.features.length ? scene.buildings : { type: "FeatureCollection", features: kept };
+}
+
+export function refreshSimulatedBuildingsOnLand(map: MapLibreMap, scene: CityScene) {
+  const onLand = simulatedBuildingsOnLand(map, scene);
+  if (onLand === scene.buildings) return;
   const source = map.getSource(sceneId("city3d-buildings", scene.name)) as import("maplibre-gl").GeoJSONSource | undefined;
-  source?.setData({ type: "FeatureCollection", features: kept });
-  return true;
+  source?.setData(onLand);
 }

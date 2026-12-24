@@ -902,11 +902,18 @@ select {
   font-size: 16px;
 }
 
-.map-reset {
+.map-controls {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+}
+
+.map-control {
   padding: 0 12px;
   min-height: 36px;
   background: #fffdf8;
@@ -918,6 +925,17 @@ select {
   cursor: pointer;
 }
 
+.map-control[aria-pressed="true"] {
+  background: #7c332c;
+  border-color: #7c332c;
+  color: #fffdf8;
+}
+
+@media (max-width: 900px) {
+  .map-control { min-height: 44px; }
+  .city3d-status { margin-top: 8px; }
+}
+
 .city3d-key p { margin: 4px 0 0; }
 .city3d-key details { margin-top: 4px; }
 .city3d-key summary { cursor: pointer; }
@@ -926,7 +944,7 @@ select {
 .city3d-status { bottom: auto; top: 56px; }
 
 @media (min-width: 901px) {
-  .map-stage:has(.city3d-key) .emperors-card,
-  .map-stage:has(.city3d-key) .pies,
-  .map-stage:has(.city3d-key) .legend-size { visibility: hidden; }
+  .map-stage:has([data-buildings-active="true"]) .emperors-card,
+  .map-stage:has([data-buildings-active="true"]) .pies,
+  .map-stage:has([data-buildings-active="true"]) .legend-size { visibility: hidden; }
 }

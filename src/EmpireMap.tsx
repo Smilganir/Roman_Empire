@@ -15,6 +15,10 @@ import {
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 
 const CITY3D_ZOOM = 12.2;
+const PAN_SCAN_MS = 120;
+const MAX_CONCURRENT_SCENES = 4;
+const MAX_BUFFER_SCENES = 8;
+type BuildingMode = "auto" | "on" | "off";
 const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
 const NEARBY_CITY_METERS = 50_000;
@@ -61,6 +65,10 @@ export default function EmpireMap({
   const [scenes, setScenes] = useState<CityScene[]>([]);
   const [regional, setRegional] = useState(false);
   const [showReset, setShowReset] = useState(false);
+  const [buildingsEnabled, setBuildingsEnabled] = useState(false);
+  const [active3D, setActive3D] = useState(false);
+  const [zoomHint, setZoomHint] = useState(false);
+  const mode = useRef<BuildingMode>("auto");
   const [sceneStatus, setSceneStatus] = useState("");
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
@@ -76,6 +84,11 @@ export default function EmpireMap({
   const overviewZoom = useRef<number | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
+
+  function toggleBuildings() {
+    mode.current = buildingsEnabled ? "off" : "on";
+    refreshScene.current();
+  }
 
   function goToOverview() {
     focus.current = null;
@@ -156,29 +169,35 @@ export default function EmpireMap({
     if (!map) return;
     let alive = true;
     let layers: typeof import("./city3d") | undefined;
-    const active = new globalThis.Map<string, CityScene>();
+    const mounted = new globalThis.Map<string, CityScene>();
+    const prepared = new globalThis.Map<string, CityScene>();
     const pending = new Set<string>();
     const failed = new Set<string>();
-    let wanted = new Set<string>();
     const originalVisibility = new globalThis.Map<string, "visible" | "none">();
+    let visible: string[] = [];
+    let wanted: string[] = [];
+    let keep = new Set<string>();
+    let lastPublished: CityScene[] = [];
+    let lastScan = 0;
+    let mounting: number | undefined;
+    let tiltPending = false;
 
-    function setOverviewLayersHidden(hidden: boolean) {
-      if (sceneVisible.current !== hidden) {
-        sceneVisible.current = hidden;
-        styleCityLandscape(map!, hidden, roadHighlight.current);
-      }
-      if (hidden) {
+    function setLandscape(show: boolean) {
+      if (sceneVisible.current === show) return;
+      sceneVisible.current = show;
+      setActive3D(show);
+      styleCityLandscape(map!, show, roadHighlight.current);
+      if (show) {
         for (const layer of map!.getStyle().layers ?? []) {
           if ("source" in layer && ["provinces", "events"].includes(String(layer.source))) {
-            if (!originalVisibility.has(layer.id)) {
-              originalVisibility.set(layer.id, (map!.getLayoutProperty(layer.id, "visibility") ?? "visible") as "visible" | "none");
-            }
-            if (map!.getLayoutProperty(layer.id, "visibility") !== "none") {
-              map!.setLayoutProperty(layer.id, "visibility", "none");
-            }
+            const visibility = (map!.getLayoutProperty(layer.id, "visibility") ?? "visible") as "visible" | "none";
+            originalVisibility.set(layer.id, visibility);
+            if (visibility !== "none") map!.setLayoutProperty(layer.id, "visibility", "none");
           }
         }
-      } else if (originalVisibility.size) {
+        hoverRefs.current.onHoverCity(null);
+        hoverRefs.current.onHoverEvent(null);
+      } else {
         for (const [id, visibility] of originalVisibility) {
           if (map!.getLayer(id)) {
             const restored = id === "group-fill" ? (groupMode.current === "None" ? "none" : "visible") : visibility;
@@ -190,106 +209,163 @@ export default function EmpireMap({
     }
 
     function publishScenes() {
-      const scenesInView = Array.from(wanted, (name) => active.get(name)).filter((scene): scene is CityScene => Boolean(scene));
-      setScenes(scenesInView);
-      setRegional(map!.getZoom() < CITY3D_ZOOM);
-      setSceneStatus(Array.from(wanted).some((name) => pending.has(name)) ? "Loading 3D buildings…" :
-        failed.size ? "Some 3D buildings could not load" : "");
-      setOverviewLayersHidden(scenesInView.length > 0);
-    }
-
-    function settleCityPitch() {
-      if (active.size && !focus.current && map!.getZoom() >= CITY3D_ZOOM && !map!.isMoving() && map!.getPitch() < 35) {
-        map!.easeTo({ pitch: 52, duration: 400 });
+      const onScreen = visible.flatMap((name) => {
+        const scene = mounted.get(name);
+        return scene ? [scene] : [];
+      });
+      if (onScreen.length !== lastPublished.length || onScreen.some((scene, i) => scene !== lastPublished[i])) {
+        lastPublished = onScreen;
+        setScenes(onScreen);
       }
+      setSceneStatus(visible.some((name) => failed.has(name)) ? "Some 3D buildings could not load" : "");
     }
 
-    async function load(name: string) {
+    function scheduleMount() {
+      if (mounting != null || !wanted.some((name) => prepared.has(name))) return;
+      const mount = () => {
+        mounting = undefined;
+        if (!alive || !sceneVisible.current || !layers) return;
+        const name = wanted.find((candidate) => prepared.has(candidate));
+        if (!name) return;
+        const scene = prepared.get(name)!;
+        prepared.delete(name);
+        try {
+          const buildings = scene.kind === "generic" ? layers.simulatedBuildingsOnLand(map!, scene) : scene.buildings;
+          const rendered = buildings === scene.buildings ? scene : { ...scene, buildings };
+          layers.addSceneLayers(map!, rendered);
+          mounted.set(name, scene);
+          // If tiles were still coming in, refine once without putting removed blocks back.
+          if (scene.kind === "generic" && !map!.isSourceLoaded("openmaptiles")) map!.once("idle", () => {
+            if (alive && mounted.get(name) === scene) layers?.refreshSimulatedBuildingsOnLand(map!, rendered);
+          });
+        } catch {
+          layers.removeSceneLayers(map!, name);
+          failed.add(name);
+        }
+        publishScenes();
+        scheduleMount();
+      };
+      // One feature set per idle slice rather than rebuilding all scenes at the end of a drag.
+      mounting = typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(mount, { timeout: 220 }) : window.setTimeout(mount, 38);
+    }
+
+    async function preload(name: string) {
       pending.add(name);
       try {
         layers ??= await import("./city3d");
         const data = await layers.loadCityScene(name);
-        if (!alive || !wanted.has(name)) return;
+        if (!alive || !keep.has(name)) return;
         if (!data) throw new Error("City scene unavailable");
-        const first = !active.size;
-        layers.addSceneLayers(map!, data);
-        active.set(name, data);
-        if (data.kind === "generic") map!.once("idle", () => {
-          if (alive && active.get(name) === data) layers?.hideSimulatedBuildingsInWater(map!, data);
-        });
-        if (first) {
-          hoverRefs.current.onHoverCity(null);
-          hoverRefs.current.onHoverEvent(null);
-        }
+        prepared.set(name, data);
       } catch {
-        if (alive && wanted.has(name)) {
-          layers?.removeSceneLayers(map!, name);
-          active.delete(name);
-          failed.add(name);
-        }
+        if (alive && keep.has(name)) failed.add(name);
       } finally {
         pending.delete(name);
         if (alive) {
           publishScenes();
-          settleCityPitch();
+          scheduleMount();
+          fillQueue();
         }
       }
     }
 
-    const update = () => {
+    function fillQueue() {
+      for (const name of wanted) {
+        if (pending.size >= MAX_CONCURRENT_SCENES) break;
+        if (!mounted.has(name) && !prepared.has(name) && !pending.has(name) && !failed.has(name)) void preload(name);
+      }
+    }
+
+    const update = (finished = true) => {
       if (!alive || !map.getLayer("cities")) return;
       const zoom = map.getZoom();
-      const viewport = map.getBounds();
-      const center = map.getCenter();
-      const selected = plottedCities.current.find((city) => city.ancient === focus.current?.name);
-      if (focus.current && (!selected || !viewport.contains(cityPoint(selected)) ||
-          (focus.current.landingZoom != null && zoom < Math.min(focus.current.landingZoom - 0.06, CITY3D_ZOOM)))) {
-        focus.current = null;
+      const clickZoom = focus.current?.landingZoom;
+      if (clickZoom != null && zoom < Math.min(clickZoom - 0.07, CITY3D_ZOOM - 0.07)) focus.current = null;
+      // At close zoom, panning across open country or water must not exit 3D.
+      const close = zoom >= CITY3D_ZOOM || (sceneVisible.current && zoom >= CITY3D_ZOOM - 0.07);
+      const use3D = mode.current !== "off" && (close || focus.current?.landingZoom != null);
+      setBuildingsEnabled(use3D || mode.current === "on");
+      setZoomHint(mode.current === "on" && !use3D);
+      setRegional(zoom < CITY3D_ZOOM);
+      if (sceneVisible.current !== use3D) {
+        tiltPending = use3D && focus.current?.landingZoom == null && map.getPitch() < 35;
+        setLandscape(use3D);
       }
-      const deep = zoom >= CITY3D_ZOOM;
-      const next = deep || focus.current ? plottedCities.current
-        .filter((city) => {
-          const point = cityPoint(city);
-          if (viewport.contains(point)) return true;
-          if (!deep) return false;
-          // A city's modeled extent can intersect the viewport even if its marker is offscreen.
-          const edge = new maplibregl.LngLat(
-            Math.max(viewport.getWest(), Math.min(viewport.getEast(), city.lon)),
-            Math.max(viewport.getSouth(), Math.min(viewport.getNorth(), city.lat)),
-          );
-          const radius = Math.max(700, Math.sqrt((city.area ?? 1) * 1e6 / Math.PI) * 1.25 + 450);
-          return point.distanceTo(edge) <= radius;
-        })
-        .sort((a, b) => a.ancient === focus.current?.name ? -1 : b.ancient === focus.current?.name ? 1 :
-          center.distanceTo(cityPoint(a)) - center.distanceTo(cityPoint(b))) : [];
-      wanted = new Set(next.map((city) => city.ancient));
-      for (const name of failed) if (!wanted.has(name)) failed.delete(name);
-      const was3D = active.size > 0;
-      for (const name of active.keys()) {
-        if (!wanted.has(name)) {
-          layers?.removeSceneLayers(map, name);
-          active.delete(name);
+      if (finished && !map.isMoving()) {
+        if (!use3D && (map.getPitch() || map.getBearing())) {
+          map.jumpTo({ pitch: 0, bearing: 0 });
+          return;
+        }
+        if (use3D && tiltPending) {
+          if (map.getPitch() >= 35) tiltPending = false;
+          else map.easeTo({ pitch: 52, duration: 350 });
         }
       }
-      for (const name of wanted) if (!active.has(name) && !pending.has(name) && !failed.has(name)) void load(name);
-      publishScenes();
-      // A wheel gesture can interrupt a camera animation. End at flat north-up on exit.
-      if (!wanted.size && (was3D || (!deep && !focus.current)) && !map.isMoving() && (map.getPitch() || map.getBearing())) {
-        map.jumpTo({ pitch: 0, bearing: 0 });
+
+      if (use3D) {
+        const bounds = map.getBounds();
+        const west = bounds.getWest(), east = bounds.getEast(), south = bounds.getSouth(), north = bounds.getNorth();
+        const lonSpan = east - west, latSpan = north - south;
+        const center = map.getCenter();
+        const primary = focus.current?.name ?? lastPublished[0]?.name;
+        const nearest = plottedCities.current.flatMap((city) => {
+          // Keep a larger rectangle of existing scenes than the rectangle used for new loads.
+          const x = Math.max(west - city.lon, 0, city.lon - east);
+          const y = Math.max(south - city.lat, 0, city.lat - north);
+          if (x > lonSpan * 0.9 + 0.05 || y > latSpan * 0.9 + 0.05) return [];
+          const point = cityPoint(city);
+          const edge = new maplibregl.LngLat(Math.max(west, Math.min(east, city.lon)), Math.max(south, Math.min(north, city.lat)));
+          const radius = Math.max(700, Math.sqrt((city.area ?? 1) * 1e6 / Math.PI) * 1.25 + 450);
+          return [{ name: city.ancient, distance: center.distanceTo(point), inView: point.distanceTo(edge) <= radius,
+            warm: x <= lonSpan * 0.55 + 0.012 && y <= latSpan * 0.55 + 0.012 }];
+        }).sort((a, b) => a.name === primary ? -1 : b.name === primary ? 1 : a.distance - b.distance);
+        visible = nearest.filter((city) => city.inView).map((city) => city.name);
+        const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
+        wanted = [...visible, ...warm];
+        const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
+        keep = new Set([...wanted, ...retained]);
       } else {
-        // Another wheel event can interrupt the initial tilt. Settle it after the zoom ends.
-        settleCityPitch();
+        visible = [];
+        wanted = [];
+        keep = new Set();
       }
+
+      if (finished || !use3D) {
+        for (const name of mounted.keys()) {
+          if (keep.has(name)) continue;
+          layers?.removeSceneLayers(map, name);
+          mounted.delete(name);
+        }
+      }
+      for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
+      for (const name of failed) if (!keep.has(name)) failed.delete(name);
+      publishScenes();
+      scheduleMount();
+      fillQueue();
     };
-    const handleMove = (event: { cityFocus?: string }) => {
+    const handleMove = () => {
+      const now = performance.now();
+      if (now - lastScan < PAN_SCAN_MS) return;
+      lastScan = now;
+      // Only warm the next viewport while moving. Camera transitions run after input stops.
+      update(false);
+    };
+    const handleMoveEnd = (event: { cityFocus?: string }) => {
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
     refreshScene.current = update;
-    map.on("moveend", handleMove);
+    map.on("move", handleMove);
+    map.on("moveend", handleMoveEnd);
     return () => {
       alive = false;
-      map.off("moveend", handleMove);
+      map.off("move", handleMove);
+      map.off("moveend", handleMoveEnd);
+      if (mounting != null) {
+        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(mounting);
+        else window.clearTimeout(mounting);
+      }
       refreshScene.current = () => {};
     };
   }, []);
@@ -601,7 +677,7 @@ export default function EmpireMap({
     const map = mapRef.current;
     if (!map) return;
     const onMove = (e: MapMouseEvent) => {
-      if (map.getZoom() >= CITY3D_ZOOM) {
+      if (sceneVisible.current) {
         onHoverEvent(null);
         onHoverCity(null);
         return;
@@ -655,8 +731,8 @@ export default function EmpireMap({
       // A much farther second city should not pull the camera away from the clicked city.
       const neighbors = closest.filter(({ distance }) => distance <= Math.max(8_000, (closest[0]?.distance ?? 0) * 1.65)).slice(0, 2);
       map.stop();
-      focus.current = { name: city.ancient };
-      const options = { duration: 850, pitch: CITY_FOCUS_PITCH, bearing: 0 };
+      focus.current = mode.current === "off" ? null : { name: city.ancient };
+      const options = { duration: 850, pitch: focus.current ? CITY_FOCUS_PITCH : 0, bearing: 0 };
       const event = { cityFocus: city.ancient };
       if (!neighbors.length) {
         map.flyTo({ ...options, center: target, zoom: CITY_CLICK_ZOOM }, event);
@@ -686,11 +762,14 @@ export default function EmpireMap({
   }, [onHoverCity, onHoverEvent]);
 
   return (
-    <div className="empire-map">
+    <div className="empire-map" data-buildings-active={active3D}>
       <div className="map-canvas" ref={ref} />
-      {showReset && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
+      <div className="map-controls">
+        <button type="button" className="map-control" aria-pressed={buildingsEnabled} onClick={toggleBuildings}>3D buildings</button>
+        {showReset && <button type="button" className="map-control" onClick={goToOverview}>Reset map</button>}
+      </div>
       {scenes.length > 0 && <CityPanel key={scenes[0].name} scenes={scenes} compact={regional} />}
-      {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
+      {(sceneStatus || zoomHint) && <div className="city3d-status" role="status">{sceneStatus || "Zoom in or select a city to see buildings."}</div>}
     </div>
   );
 }
