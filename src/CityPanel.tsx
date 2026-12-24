@@ -121,13 +121,15 @@ export default function CityPanel({ city, year, onClose }: Props) {
         if (!map || cancelled) return;
         addSceneLayers(map, scene);
         setStatus("");
-        let waterDone = false;
-        const tryWater = () => {
-          if (!map || cancelled || waterDone) return;
-          waterDone = hideSimulatedBuildingsInWater(map, scene);
-        };
-        map.on("idle", tryWater);
-        window.setTimeout(tryWater, 1200);
+        if (scene.kind === "generic") {
+          let waterDone = false;
+          const tryWater = () => {
+            if (!map || cancelled || waterDone) return;
+            waterDone = hideSimulatedBuildingsInWater(map, scene);
+          };
+          map.on("idle", tryWater);
+          window.setTimeout(tryWater, 1200);
+        }
       });
     })().catch((err: Error) => {
       if (!cancelled) setError(err.message);
