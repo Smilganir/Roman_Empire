@@ -54,7 +54,8 @@ jobs:
           git worktree add /tmp/main-site origin/main
           cd /tmp/main-site
           npm ci
-          npm run build
+          # main still defaults Vite base to "/", which breaks a project Pages site.
+          VITE_BASE=./ npm run build
           bash "$GITHUB_WORKSPACE/scripts/publish-gh-pages.sh" production dist
       - run: bash scripts/publish-gh-pages.sh preview dist "${{ github.event.pull_request.number }}"
 
