@@ -80,6 +80,9 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Nero: "#d7b5a6",
   Claudius: "#d7c1a2",
   Tiberius: "#e9b87f",
+  Galba: "#c4b7a6",
+  Otho: "#b7a99a",
+  Vitellius: "#a89888",
 };
 
 export const GROUP_COLORS = {

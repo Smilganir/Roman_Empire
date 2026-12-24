@@ -30,7 +30,10 @@ export function EmperorsArea({
   highlight: Highlight;
   onEmperor: (name: string | null) => void;
 }) {
-  const rows = COIN_EMPERORS.map((name) => ({
+  const extra = Object.keys(stats.conquestAreasKm2).filter(
+    (name) => !(COIN_EMPERORS as readonly string[]).includes(name),
+  );
+  const rows = [...COIN_EMPERORS, ...extra].map((name) => ({
     name,
     label: name === "Rome" ? "Rome Republic" : name,
     value: stats.conquestAreasKm2[name] ?? 0,
@@ -305,11 +308,11 @@ function Donut({
 
 export function SizeLegend() {
   const items = [
-    { n: 0, d: 4 },
-    { n: 500, d: 11 },
-    { n: 1000, d: 14 },
-    { n: 1500, d: 17 },
-    { n: 1783, d: 18 },
+    { n: "0", d: 4 },
+    { n: "5", d: 11 },
+    { n: "10", d: 14 },
+    { n: "15", d: 17 },
+    { n: "17.83", d: 18 },
   ];
   return (
     <div className="legend-size">
@@ -317,7 +320,7 @@ export function SizeLegend() {
       {items.map(({ n, d }) => (
         <div key={n}>
           <span className="dot" style={{ width: d, height: d }} />
-          {n.toLocaleString()}
+          {n}
         </div>
       ))}
     </div>

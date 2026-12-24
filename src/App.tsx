@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
+import { asset, cityStartLabel, yearDisplay } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { VizTooltip } from "./VizTooltip";
@@ -38,8 +38,14 @@ export default function App() {
 
   const title = useMemo(() => {
     if (!data) return "";
-    const exact = data.timeline.find((r) => r.cleanYear === year && r.eventTitle);
-    if (exact?.eventTitle) return exact.eventTitle;
+    const titles = [
+      ...new Set(
+        data.timeline
+          .filter((r) => Math.trunc(r.cleanYear) === year && r.eventTitle)
+          .map((r) => r.eventTitle as string),
+      ),
+    ];
+    if (titles.length) return titles.join("\n");
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
@@ -94,6 +100,7 @@ export default function App() {
               year={year}
               emperors={data.emperors}
               timeline={data.timeline}
+              stepperYears={data.stepperYears}
               highlight={highlight}
               onYear={setYear}
               onEmperor={(name) =>
@@ -113,12 +120,10 @@ export default function App() {
                   <button
                     type="button"
                     aria-label="Previous year"
-                    disabled={year === YEAR_VALUES[0]}
+                    disabled={year === data.stepperYears[0]}
                     onClick={() => {
-                      const i = YEAR_VALUES.indexOf(
-                        year as (typeof YEAR_VALUES)[number],
-                      );
-                      if (i > 0) setYear(YEAR_VALUES[i - 1]);
+                      const i = data.stepperYears.indexOf(year);
+                      if (i > 0) setYear(data.stepperYears[i - 1]);
                     }}
                   >
                     ‹
@@ -127,13 +132,11 @@ export default function App() {
                   <button
                     type="button"
                     aria-label="Next year"
-                    disabled={year === YEAR_VALUES[YEAR_VALUES.length - 1]}
+                    disabled={year === data.stepperYears[data.stepperYears.length - 1]}
                     onClick={() => {
-                      const i = YEAR_VALUES.indexOf(
-                        year as (typeof YEAR_VALUES)[number],
-                      );
-                      if (i >= 0 && i < YEAR_VALUES.length - 1) {
-                        setYear(YEAR_VALUES[i + 1]);
+                      const i = data.stepperYears.indexOf(year);
+                      if (i >= 0 && i < data.stepperYears.length - 1) {
+                        setYear(data.stepperYears[i + 1]);
                       }
                     }}
                   >
@@ -213,7 +216,7 @@ export default function App() {
                     </div>
                     <div>
                       <span className="muted">Area: </span>
-                      <b>{hoverCity.area}</b>km²
+                      <b>{hoverCity.area?.toFixed(2)}</b> km²
                     </div>
                     <div>
                       <span className="muted">Established at: </span>
@@ -235,7 +238,7 @@ export default function App() {
 
           <div className="footer">
             <span>
-              <b>Data:</b> Project Mercury, ArcGIS, OpenAI
+              <b>Data:</b> Project Mercury, ArcGIS, OpenAI, Itiner-e
             </span>
             <span className="footer-sep">|</span>
             <span>

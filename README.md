@@ -16,7 +16,7 @@ The original workbook is `Roman Empire Establishment 79BC-117AD.twbx` (Tableau 2
 
 This repository does **not** commit the `.twbx`. The extracted tables live in `public/data/`.
 
-Timeline bust cutouts in `public/images/busts/` were taken from the published Tableau dashboard, which credits the source images to Wikimedia Commons. The dashboard footer keeps that credit: Images: Wikimedia Commons.
+Timeline busts in `public/images/busts/` are rebuilt by `scripts/unify_busts.py` from the workbook shapes (`Roman Emperors/*.png`, each 146×300). Each head is measured from the crown to the chin, then scaled so that height matches. The shared height is the shortest native head, because the median would enlarge the smaller busts. Every bust shares one 158×152 canvas, chin line, neck length, and grayscale tone. The dashboard footer keeps the source credit: Images: Wikimedia Commons.
 
 ## Data extraction
 

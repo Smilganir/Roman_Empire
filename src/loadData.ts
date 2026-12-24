@@ -1,3 +1,4 @@
+import { applyCorrections } from "./applyCorrections";
 import { asset } from "./constants";
 import type {
   City,
@@ -16,6 +17,7 @@ export interface AppData {
   events: MapEvent[];
   timeline: TimelineRow[];
   stats: Stats;
+  stepperYears: number[];
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -35,5 +37,14 @@ export async function loadData(): Promise<AppData> {
       getJson<TimelineRow[]>("data/timeline.json"),
       getJson<Stats>("data/stats.json"),
     ]);
-  return { provinces, roads, cities, emperors, events, timeline, stats };
+  return applyCorrections({
+    provinces,
+    roads,
+    cities,
+    emperors,
+    events,
+    timeline,
+    stats,
+    stepperYears: [],
+  });
 }

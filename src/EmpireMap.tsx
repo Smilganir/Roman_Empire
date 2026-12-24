@@ -252,7 +252,8 @@ export default function EmpireMap({
               c.lon > MAP_BOUNDS.minLon &&
               c.lon < MAP_BOUNDS.maxLon &&
               c.lat > MAP_BOUNDS.minLat &&
-              c.lat < MAP_BOUNDS.maxLat,
+              c.lat < MAP_BOUNDS.maxLat &&
+              (c.startDate == null || c.startDate <= year),
           )
           .map((c) => ({
             type: "Feature",
@@ -286,15 +287,15 @@ export default function EmpireMap({
               ["coalesce", ["get", "area"], 20],
               0,
               2.6,
-              125,
+              1.25,
               3.5,
-              500,
+              5,
               8.2,
-              972,
+              9.72,
               10,
-              1500,
+              15,
               14.2,
-              1783,
+              17.83,
               15.2,
             ],
             "circle-stroke-color": "#d4d4d4",
