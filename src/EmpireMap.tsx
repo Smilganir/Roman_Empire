@@ -14,14 +14,13 @@ import {
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 
-const CITY3D_ZOOM = 12.2;
+const CITY3D_ZOOM = 10.4;
+const CITY_DETAIL_ZOOM = 12.2;
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
-type BuildingMode = "auto" | "on" | "off";
 const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
-const OVERVIEW_3D_PITCH = 32;
 const NEARBY_CITY_METERS = 50_000;
 
 type MappedCity = City & { lon: number; lat: number };
@@ -67,13 +66,10 @@ export default function EmpireMap({
   const [regional, setRegional] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [active3D, setActive3D] = useState(false);
-  const [wide3D, setWide3D] = useState(false);
-  const mode = useRef<BuildingMode>("auto");
   const [sceneStatus, setSceneStatus] = useState("");
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
-  const detailVisible = useRef(false);
   const roadHighlight = useRef(highlight.roadClass);
   roadHighlight.current = highlight.roadClass;
   const hoverRefs = useRef({ onHoverCity, onHoverEvent });
@@ -86,14 +82,7 @@ export default function EmpireMap({
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
 
-  function toggleBuildings() {
-    mode.current = sceneVisible.current ? "off" : "on";
-    refreshScene.current();
-  }
-
   function goToOverview() {
-    // Reset returns to the flat overview. Keep an explicit 2D choice through Reset.
-    if (mode.current === "on") mode.current = "auto";
     focus.current = null;
     mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
   }
@@ -285,17 +274,14 @@ export default function EmpireMap({
       const zoom = map.getZoom();
       const clickZoom = focus.current?.landingZoom;
       if (clickZoom != null && zoom < Math.min(clickZoom - 0.07, CITY3D_ZOOM - 0.07)) focus.current = null;
-      // A manual switch controls the map at every zoom. Detail is still scale-dependent:
-      // at empire scale, full-size buildings are smaller than a pixel and cities use markers.
-      const close = zoom >= CITY3D_ZOOM || (detailVisible.current && zoom >= CITY3D_ZOOM - 0.07);
-      const showDetail = mode.current !== "off" && (close || focus.current?.landingZoom != null);
-      const use3D = mode.current === "on" || showDetail;
-      detailVisible.current = showDetail;
-      setWide3D(use3D && !showDetail);
-      setRegional(zoom < CITY3D_ZOOM);
+      // A small zoom guard band prevents flicker near the entry point. City visibility
+      // does not control the mode, so panning into empty space leaves the camera alone.
+      const close = zoom >= CITY3D_ZOOM || (sceneVisible.current && zoom >= CITY3D_ZOOM - 0.07);
+      const use3D = close || focus.current?.landingZoom != null;
+      setRegional(zoom < CITY_DETAIL_ZOOM);
       if (sceneVisible.current !== use3D) {
-        const target = showDetail ? 52 : OVERVIEW_3D_PITCH;
-        tiltPending = use3D && focus.current?.landingZoom == null && map.getPitch() < Math.min(target, 35) ? target : 0;
+        const target = zoom < CITY_DETAIL_ZOOM ? CITY_FOCUS_PITCH : 52;
+        tiltPending = use3D && focus.current?.landingZoom == null && map.getPitch() < 35 ? target : 0;
         setLandscape(use3D);
       }
       if (finished && !map.isMoving()) {
@@ -309,7 +295,7 @@ export default function EmpireMap({
         }
       }
 
-      if (showDetail) {
+      if (use3D) {
         const bounds = map.getBounds();
         const west = bounds.getWest(), east = bounds.getEast(), south = bounds.getSouth(), north = bounds.getNorth();
         const lonSpan = east - west, latSpan = north - south;
@@ -682,13 +668,13 @@ export default function EmpireMap({
     const map = mapRef.current;
     if (!map) return;
     const onMove = (e: MapMouseEvent) => {
-      if (detailVisible.current) {
+      if (sceneVisible.current) {
         onHoverEvent(null);
         onHoverCity(null);
         return;
       }
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: (sceneVisible.current ? ["cities"] : ["events", "cities"]).filter((id) => map.getLayer(id)),
+        layers: ["events", "cities"].filter((id) => map.getLayer(id)),
       });
       const canvas = map.getCanvas().getBoundingClientRect();
       const point = { x: canvas.left + e.point.x, y: canvas.top + e.point.y };
@@ -736,8 +722,8 @@ export default function EmpireMap({
       // A much farther second city should not pull the camera away from the clicked city.
       const neighbors = closest.filter(({ distance }) => distance <= Math.max(8_000, (closest[0]?.distance ?? 0) * 1.65)).slice(0, 2);
       map.stop();
-      focus.current = mode.current === "off" ? null : { name: city.ancient };
-      const options = { duration: 850, pitch: focus.current ? CITY_FOCUS_PITCH : 0, bearing: 0 };
+      focus.current = { name: city.ancient };
+      const options = { duration: 850, pitch: CITY_FOCUS_PITCH, bearing: 0 };
       const event = { cityFocus: city.ancient };
       if (!neighbors.length) {
         map.flyTo({ ...options, center: target, zoom: CITY_CLICK_ZOOM }, event);
@@ -769,12 +755,9 @@ export default function EmpireMap({
   return (
     <div className="empire-map" data-buildings-active={active3D}>
       <div className="map-canvas" ref={ref} />
-      <div className="map-controls">
-        <button type="button" className="map-control" aria-pressed={active3D} onClick={toggleBuildings}>3D buildings</button>
-        {showReset && <button type="button" className="map-control" onClick={goToOverview}>Reset map</button>}
-      </div>
+      {showReset && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       {scenes.length > 0 && <CityPanel key={scenes[0].name} scenes={scenes} compact={regional} />}
-      {(sceneStatus || wide3D) && <div className="city3d-status" role="status">{sceneStatus || "City markers at this scale. Zoom in or select a city for buildings."}</div>}
+      {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {active3D && !scenes.length && <a className="map-relief-credit" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a>}
     </div>
   );

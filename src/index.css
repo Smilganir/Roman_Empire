@@ -902,18 +902,11 @@ select {
   font-size: 16px;
 }
 
-.map-controls {
+.map-reset {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: calc(100% - 24px);
-}
-
-.map-control {
   padding: 0 12px;
   min-height: 36px;
   background: #fffdf8;
@@ -925,14 +918,8 @@ select {
   cursor: pointer;
 }
 
-.map-control[aria-pressed="true"] {
-  background: #7c332c;
-  border-color: #7c332c;
-  color: #fffdf8;
-}
-
 @media (max-width: 900px) {
-  .map-control { min-height: 44px; }
+  .map-reset { min-height: 44px; }
   .city3d-status { margin-top: 8px; }
 }
 
