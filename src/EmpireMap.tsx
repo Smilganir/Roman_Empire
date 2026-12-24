@@ -128,7 +128,8 @@ export default function EmpireMap({
       originalVisibility.clear();
       activeScene = null;
       setScene(null);
-      if (map!.getPitch()) map!.easeTo({ pitch: 0, bearing: 0, duration: 250 });
+      // Wheel gestures can interrupt a camera animation and leave the flat map pitched.
+      if (map!.getPitch() || map!.getBearing()) map!.jumpTo({ pitch: 0, bearing: 0 });
     }
 
     const update = async () => {
