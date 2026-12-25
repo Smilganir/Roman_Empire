@@ -191,21 +191,28 @@ export default function EmpireMap({
     territoryPopup.current?.remove();
     hoverRefs.current.onHoverCity(null);
     hoverRefs.current.onHoverEvent(null);
-    const camera = obliqueView.current ? savedCamera.current : lastFlat.current;
+    const fromGlobe = obliqueView.current;
+    const camera = fromGlobe ? savedCamera.current : lastFlat.current;
+    const request = cityRequest.current;
+    const restore = () => {
+      if (mapRef.current !== map || cityRequest.current !== request) return;
+      if (!camera) return goToOverview();
+      map.setMinZoom(camera.minZoom);
+      map.easeTo({ ...camera, pitch: 0, bearing: 0, duration: 500 });
+    };
     focus.current = null;
     map.stop();
-    if (obliqueView.current) {
-      obliqueView.current = false;
-      setOblique(false);
-      showObliqueRelief(map, false);
-      styleObliqueMapDetails(map, false);
-      styleOverviewRoads(map, false, roadHighlight.current);
-      map.setProjection({ type: "mercator" });
-      savedCamera.current = null;
-    }
-    if (!camera) return goToOverview();
-    map.setMinZoom(camera.minZoom);
-    map.easeTo({ ...camera, pitch: 0, bearing: 0, duration: 500 });
+    if (!fromGlobe) return restore();
+    obliqueView.current = false;
+    setOblique(false);
+    showObliqueRelief(map, false);
+    styleObliqueMapDetails(map, false);
+    styleOverviewRoads(map, false, roadHighlight.current);
+    map.setProjection({ type: "mercator" });
+    savedCamera.current = null;
+    // Mobile gives the globe a shorter map pane. Let its ResizeObserver settle
+    // after leaving the globe, or MapLibre can interrupt the restoring ease.
+    requestAnimationFrame(() => requestAnimationFrame(restore));
   }
 
   function goToOverview() {
