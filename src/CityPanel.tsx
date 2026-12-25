@@ -23,6 +23,7 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
         <summary>{compact ? "Map key and sources" : "Sources and scene notes"}</summary>
         {compact && legend}
         {scene.note && <p>{scene.note}</p>}
+        <p>Simulated blocks avoid water on the modern basemap. This does not reconstruct ancient waterways.</p>
         <p>The shaded relief uses modern elevation (Copernicus EU-DEM, USGS SRTM and other Mapzen sources). The hill shading does not raise the ground or buildings. Greens show modern parks and woodland. The trees and stone pattern are decorative, not mapped ancient trees or road surfaces.</p>
         {scenes.length > 1 && <p>Neighboring scenes are also illustrative and do not change with the timeline.</p>}
       </details>

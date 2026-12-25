@@ -1130,3 +1130,27 @@ select {
 @media (max-width: 900px) {
   .empire-map[data-oblique="true"] { height: 52vh; }
 }
+
+.oblique-city-key {
+  position: absolute;
+  top: 84px;
+  left: 9px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: #fffdf8;
+  color: #17333d;
+  pointer-events: none;
+  font: 600 11px/1.25 system-ui, sans-serif;
+}
+.oblique-city-key i { width: 10px; height: 10px; border-radius: 50%; background: #244c58; }
+
+@media (max-width: 900px) {
+  .oblique-city-key { top: auto; bottom: 12px; left: 12px; }
+}
+@media (max-width: 900px) {
+  [data-oblique="true"][data-buildings-active="false"] .blue-territory-key { top: auto; bottom: 35px; left: 12px; }
+}

@@ -1,0 +1,68 @@
+import { LngLat, Point, type Map } from "maplibre-gl";
+import type { CityScene } from "./city3d";
+
+const PITCH = 38;
+const POINT_ZOOM = 16.1;
+const EMPTY_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null) {
+  const points: LngLat[] = [];
+  const collect = (positions: unknown) => {
+    if (!Array.isArray(positions)) return;
+    if (typeof positions[0] === "number" && typeof positions[1] === "number") {
+      if (Number.isFinite(positions[0]) && Number.isFinite(positions[1])) points.push(new LngLat(positions[0], positions[1]));
+    } else positions.forEach(collect);
+  };
+  for (const { geometry } of scene?.boundary.features ?? []) {
+    if (geometry && "coordinates" in geometry) collect(geometry.coordinates);
+  }
+  const t = map.transform.clone();
+  // MapLibre's globe switches to Mercator at city-scale zoom. Measure the
+  // end of the flight, not the curved overview it starts from.
+  t.setTransitionState(0, 0);
+  t.setPadding(EMPTY_PADDING);
+  t.setBearing(0);
+  t.setPitch(PITCH);
+  const w = t.width, h = t.height;
+  const left = 20, right = w - 20, top = w < 550 ? 62 : 108, bottom = h - (w < 550 ? 148 : 140);
+  const screenCenter = new Point(w / 2, (top + bottom) / 2);
+  const limits = (get: (p: LngLat) => { x: number; y: number }) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of points) {
+      const { x, y } = get(p);
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    return { x0, y0, x1, y1 };
+  };
+  const options = { padding: EMPTY_PADDING, bearing: 0, pitch: PITCH, duration: 850 };
+  if (points.length < 3 || bottom <= top || right <= left) {
+    t.setZoom(Math.min(map.getMaxZoom(), POINT_ZOOM));
+    t.setCenter(point);
+    if (bottom > top) t.setLocationAtPoint(point, screenCenter);
+    return { ...options, zoom: t.zoom, center: t.center };
+  }
+  const origin = new LngLat(
+    (Math.min(...points.map(p => p.lng)) + Math.max(...points.map(p => p.lng))) / 2,
+    (Math.min(...points.map(p => p.lat)) + Math.max(...points.map(p => p.lat))) / 2,
+  );
+  const frame = (zoom: number) => {
+    t.setZoom(zoom);
+    t.setCenter(origin);
+    t.setLocationAtPoint(origin, screenCenter);
+    for (let i = 0; i < 4; i++) {
+      const { x0, y0, x1, y1 } = limits(p => t.locationToScreenPoint(p));
+      const outlineCenter = new Point((x0 + x1) / 2, (y0 + y1) / 2);
+      t.setLocationAtPoint(t.screenPointToLocation(outlineCenter), screenCenter);
+    }
+    const { x0, y0, x1, y1 } = limits(p => t.locationToScreenPoint(p));
+    return { fits: x0 >= left && x1 <= right && y0 >= top && y1 <= bottom, center: t.center, zoom: t.zoom };
+  };
+  let lo = Math.max(map.getMinZoom(), 6), hi = Math.min(map.getMaxZoom(), 18);
+  let best = frame(lo);
+  for (let i = 0; i < 15; i++) {
+    const test = (lo + hi) / 2;
+    const candidate = frame(test);
+    if (candidate.fits) { lo = test; best = candidate; } else hi = test;
+  }
+  return { ...options, center: best.center, zoom: best.zoom };
+}

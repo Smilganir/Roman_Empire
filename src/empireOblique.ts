@@ -74,23 +74,27 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
   if (!map.getSource("cities")) return;
   const modernNames = map.getCanvas().clientWidth < 550 ? MAJOR_CITIES : [...MAJOR_CITIES, ...EXTRA_CITIES];
   const filter = ["in", ["get", "modern"], ["literal", modernNames]] as const;
+  const narrow = map.getCanvas().clientWidth < 550;
   if (!map.getLayer("oblique-city-points")) {
     map.addLayer({ id: "oblique-city-points", source: "cities", type: "circle",
       paint: {
-        "circle-color": "#323a48",
-        "circle-radius": ["case", ["get", "obliqueLandmark"], 2.8, map.getCanvas().clientWidth < 550 ? 1.25 : 1.65],
-        "circle-opacity": ["case", ["get", "obliqueLandmark"], 1, 0.73],
-        "circle-stroke-color": "#f4f4f4",
-        "circle-stroke-width": ["case", ["get", "obliqueLandmark"], 0.8, 0.3],
+        "circle-color": ["case", ["get", "obliqueLandmark"], "#244c58", "#323a48"],
+        "circle-radius": ["case", ["get", "obliqueLandmark"], 5.6, narrow ? 1.6 : 2.25],
+        "circle-opacity": ["case", ["get", "obliqueLandmark"], 1, 0.84],
+        "circle-stroke-color": "#fffdf8",
+        "circle-stroke-width": ["case", ["get", "obliqueLandmark"], 1.8, 0.7],
       },
-    }, map.getLayer("events") ? "events" : undefined);
+      layout: { "circle-sort-key": ["case", ["get", "obliqueLandmark"], 1, 0] },
+    });
     map.addLayer({ id: "oblique-city-labels", source: "cities", type: "symbol",
       layout: {
         "text-field": ["format", ["get", "obliqueName"], {}, "\n", {}, ["get", "modern"], { "font-scale": 0.83 }],
-        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-anchor": "top", "text-offset": [0, 0.45],
+        "text-font": ["Noto Sans Bold"], "text-size": narrow ? 13 : 14,
+        "text-variable-anchor": ["bottom", "top", "right", "left"], "text-radial-offset": 0.62,
         "text-allow-overlap": false, "text-padding": 2, "text-max-width": 8,
+        "symbol-sort-key": ["match", ["get", "obliqueName"], "Roma", 0, ["Londinium", "Carthago", "Alexandria", "Byzantium"], 1, 2],
       },
-      paint: { "text-color": "#333333", "text-halo-color": "rgba(255,255,255,0.88)", "text-halo-width": 1.2 },
+      paint: { "text-color": "#17333d", "text-halo-color": "#fffdf8", "text-halo-width": 2 },
     });
   }
   // Exclude modern names that coincide with other ancient sites in the dataset.
