@@ -1,5 +1,6 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import {
+  BLUE_TERRITORY_LABEL,
   COIN_EMPERORS,
   EMPEROR_COLORS,
   GROUP_COLORS,
@@ -190,30 +191,27 @@ export function AreaPie({
   highlight,
   onGroup,
 }: {
-  area: Record<"Empire" | "Republic" | "Unclassified", number>;
+  area: Record<"Empire" | "Republic", number>;
   finalTotal: number;
   highlight: Highlight;
   onGroup: (g: "Empire" | "Republic") => void;
 }) {
-  const total = area.Empire + area.Republic + area.Unclassified;
+  const total = area.Empire + area.Republic;
   const slices = [
     { key: "Empire", label: "Empire", value: area.Empire, color: GROUP_COLORS.Empire },
-    { key: "Republic", label: "Republic", value: area.Republic, color: GROUP_COLORS.Republic },
+    { key: "Republic", label: BLUE_TERRITORY_LABEL, value: area.Republic, color: GROUP_COLORS.Republic },
   ] as const;
   return (
     <div className="donut-card">
       <h2>Territory area</h2>
-      <div className="donut-note" title="The sum of polygon areas displayed for the selected year, using the map’s existing Republic and Empire groups.">Sum of shown polygons</div>
+      <div className="donut-note" title="The sum of polygon areas displayed for the selected year, Blue includes Republican territory and later land with no conquest attributed to a specific ruler.">Sum of shown polygons</div>
       <Donut
         finalTotal={finalTotal}
         summary={`${formatAreaPie(total)} square km of polygons shown of ${formatAreaPie(finalTotal)} square km in 117 AD`}
-        slices={[
-          ...slices,
-          ...(area.Unclassified > 0 ? [{ key: "Unclassified" as const, label: "Unassigned", value: area.Unclassified, color: "#756e65", inert: true }] : []),
-        ]}
+        slices={[...slices]}
         center={`${formatAreaPie(total)}\nsq km`}
         highlightKey={highlight.group}
-        onSlice={(key) => { if (key !== "Unclassified") onGroup(key); }}
+        onSlice={onGroup}
         format={formatAreaPie}
       />
     </div>

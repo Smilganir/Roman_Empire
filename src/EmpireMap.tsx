@@ -5,6 +5,7 @@ import CityPanel from "./CityPanel";
 import { styleCityLandscape, styleCityRoadHighlight } from "./cityMapStyle";
 import type { CityScene } from "./city3d";
 import {
+  BLUE_TERRITORY_KEY,
   EMPEROR_COLORS,
   GROUP_COLORS,
   MAP_BOUNDS,
@@ -12,6 +13,7 @@ import {
   asset,
   cityLabel,
   provinceLabel,
+  territoryDisplayGroup,
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 
@@ -24,6 +26,9 @@ const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
 const NEARBY_CITY_METERS = 50_000;
 const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
+
+const NO_CONQUEROR_NOTE = "Roman territory. The annexation date or who took control is uncertain.";
+const PITYUSES_NOTE = "Ibiza had a treaty of alliance with Rome. Blue here does not indicate direct Roman rule.";
 
 function isMainlandIberia(name: unknown): boolean {
   return typeof name === "string" && name.startsWith("Hispania · ");
@@ -87,9 +92,9 @@ export default function EmpireMap({
   const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
-  const iberiaPopup = useRef<maplibregl.Popup | null>(null);
+  const territoryPopup = useRef<maplibregl.Popup | null>(null);
 
-  useEffect(() => { iberiaPopup.current?.remove(); }, [year, active3D]);
+  useEffect(() => { territoryPopup.current?.remove(); }, [year, active3D]);
 
   function goToOverview() {
     focus.current = null;
@@ -166,7 +171,7 @@ export default function EmpireMap({
     ro.observe(ref.current);
     return () => {
       ro.disconnect();
-      iberiaPopup.current?.remove();
+      territoryPopup.current?.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -391,15 +396,17 @@ export default function EmpireMap({
         features: visible.map((f) => {
           const emperor = f.properties.emperor;
           const selected = Boolean(highlight.emperor && highlight.emperor === emperor);
+          const displayGroup = territoryDisplayGroup(f.properties.group);
           const white = Boolean(highlight.emperor && !selected);
           return {
             ...f,
             properties: {
               ...f.properties,
+              displayGroup,
               selected,
               white,
-              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? (f.properties.sourceScope ? "#756e65" : "#cccccc"),
-              groupColor: f.properties.group ? GROUP_COLORS[f.properties.group] : "#756e65",
+              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
+              groupColor: GROUP_COLORS[displayGroup],
               label: f.properties.sourceScope && !emperor ? "" : f.properties.displayLabel ?? provinceLabel(f.properties.name),
               dim: isDimProvince(f.properties, highlight),
             },
@@ -525,7 +532,7 @@ export default function EmpireMap({
       const showGroup = empGroup !== "None";
       map.setLayoutProperty("group-fill", "visibility", showGroup && !sceneVisible.current ? "visible" : "none");
       if (showGroup) {
-        map.setFilter("group-fill", ["==", ["get", "group"], empGroup]);
+        map.setFilter("group-fill", ["==", ["get", "displayGroup"], empGroup]);
       }
 
       const roadDim = highlight.roadClass;
@@ -764,22 +771,27 @@ export default function EmpireMap({
       const hits = map.queryRenderedFeatures(e.point, {
         layers: ["cities", "events", "province-fill"].filter((id) => map.getLayer(id)),
       });
-      iberiaPopup.current?.remove();
+      territoryPopup.current?.remove();
       const cityHits = hits.filter((hit) => hit.layer.id === "cities");
       if (!cityHits.length) {
-        if (!sceneVisible.current && !hits.some((hit) => hit.layer.id === "events") &&
-            hits.some((hit) => hit.layer.id === "province-fill" && isMainlandIberia(hit.properties?.name))) {
+        const province = !sceneVisible.current && !hits.some((hit) => hit.layer.id === "events")
+          ? hits.find((hit) => hit.layer.id === "province-fill")?.properties as ProvinceProps | undefined
+          : undefined;
+        const missingAttribution = province?.group == null && !!province?.sourceScope;
+        if (province && (missingAttribution || isMainlandIberia(province.name))) {
+          const pityuses = province.name.startsWith("Pityuses · ");
           onHoverEvent(null);
           onHoverCity(null);
           const card = document.createElement("div");
           const heading = document.createElement("strong");
-          heading.textContent = "Hispania";
+          heading.textContent = pityuses ? "Ibiza and Formentera" : missingAttribution
+            ? province.displayLabel ?? province.name : "Hispania";
           const text = document.createElement("p");
-          text.textContent = IBERIA_NOTE;
+          text.textContent = pityuses ? PITYUSES_NOTE : missingAttribution ? NO_CONQUEROR_NOTE : IBERIA_NOTE;
           card.append(heading, text);
-          iberiaPopup.current = new maplibregl.Popup({
+          territoryPopup.current = new maplibregl.Popup({
             className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true,
-            maxWidth: "224px", offset: 8,
+            maxWidth: "200px", offset: 8,
           }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
         } else {
           onMove(e, true);
@@ -848,6 +860,7 @@ export default function EmpireMap({
   return (
     <div className="empire-map" data-buildings-active={active3D}>
       <div className="map-canvas" ref={ref} />
+      {!active3D && !highlight.emperor && <div className="blue-territory-key"><i aria-hidden="true" style={{ background: EMPEROR_COLORS.Rome }} />{BLUE_TERRITORY_KEY}</div>}
       {showReset && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       {scenes.length > 0 && <CityPanel key={scenes[0].name} scenes={scenes} compact={regional} />}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
@@ -864,6 +877,6 @@ function upsertSource(map: Map, id: string, data: GeoJSON.GeoJSON) {
 
 function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
   if (h.emperor && p.emperor !== h.emperor) return true;
-  if (h.group && p.group !== h.group) return true;
+  if (h.group && territoryDisplayGroup(p.group) !== h.group) return true;
   return false;
 }
