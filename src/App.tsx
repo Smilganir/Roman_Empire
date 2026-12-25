@@ -52,7 +52,9 @@ export default function App() {
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
-    return prev?.eventTitle ?? "";
+    return prev?.eventTitle
+      ? `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`
+      : "";
   }, [data, year]);
 
   const roadClass = highlight.roadClass;
