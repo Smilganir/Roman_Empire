@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, cityStartLabel, yearDisplay } from "./constants";
+import { asset, cityStartLabel, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { VizTooltip } from "./VizTooltip";
 
+const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
+
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [year, setYear] = useState(117);
+  const [year, setYear] = useState<number>(LAST_YEAR);
   const [highlight, setHighlight] = useState<Highlight>({});
   const [infoOpen, setInfoOpen] = useState(false);
   const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
@@ -64,17 +66,32 @@ export default function App() {
   }, [roadClass]);
 
   const empGroup = highlight.group ?? "None";
-  const yearStats = useMemo(() => {
+  const visibleRoads = useMemo(() => data ? {
+    ...data.roads,
+    features: data.roads.features.filter(({ properties }) => properties.territoryVisibleFrom <= year),
+  } : null, [data, year]);
+  const finalTotals = useMemo(() => {
     if (!data) return null;
+    const roadKm = data.roads.features.reduce((sum, { properties }) =>
+      sum + (properties.territoryVisibleFrom <= LAST_YEAR ? properties.lengthKm : 0), 0);
+    const areaKm2 = data.provinces.features.reduce((sum, { properties }) =>
+      sum + (properties.cleanYear != null && properties.cleanYear <= LAST_YEAR ? properties.areaKm2 : 0), 0);
+    return { roadKm, areaKm2 };
+  }, [data]);
+  const yearStats = useMemo(() => {
+    if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
-    for (const f of data.provinces.features) {
-      const emp = f.properties.emperor;
-      const cy = f.properties.cleanYear;
-      if (!emp || cy == null || cy > year) continue;
-      conquestAreasKm2[emp] = (conquestAreasKm2[emp] ?? 0) + (f.properties.areaKm2 ?? 0);
+    const territoryKm2 = { Empire: 0, Republic: 0, Unclassified: 0 };
+    for (const { properties } of data.provinces.features) {
+      const { cleanYear, areaKm2, emperor, group } = properties;
+      if (cleanYear == null || cleanYear > year) continue;
+      territoryKm2[group ?? "Unclassified"] += areaKm2;
+      if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
-    return { ...data.stats, conquestAreasKm2 };
-  }, [data, year]);
+    const roadKm = { "Major Road": 0, "Minor Road": 0 };
+    for (const { properties } of visibleRoads.features) roadKm[properties.class] += properties.lengthKm;
+    return { ...data.stats, conquestAreasKm2, territoryKm2, roadKm, roadKmTotal: roadKm["Major Road"] + roadKm["Minor Road"] };
+  }, [data, year, visibleRoads]);
 
   const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
 
@@ -88,7 +105,7 @@ export default function App() {
   }
 
   if (error) return <div className="app-shell">{error}</div>;
-  if (!data || !yearStats) return <div className="app-shell">Loading…</div>;
+  if (!data || !yearStats || !visibleRoads || !finalTotals) return <div className="app-shell">Loading…</div>;
 
   return (
     <div className="app-shell">
@@ -173,7 +190,7 @@ export default function App() {
 
             <EmpireMap
               provinces={data.provinces}
-              roads={data.roads}
+              roads={visibleRoads}
               cities={data.cities}
               events={data.events}
               year={year}
@@ -197,16 +214,16 @@ export default function App() {
 
             <div className="pies">
               <RoadsPie
-                stats={data.stats}
-                visible={year === 117}
+                stats={yearStats}
+                finalTotal={finalTotals.roadKm}
                 highlight={highlight}
                 onClass={(cls) => {
                   setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
                 }}
               />
               <AreaPie
-                stats={data.stats}
-                visible={year === 117}
+                area={yearStats.territoryKm2}
+                finalTotal={finalTotals.areaKm2}
                 highlight={highlight}
                 onGroup={(g) => {
                   setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
@@ -215,7 +232,7 @@ export default function App() {
             </div>
 
             <SizeLegend />
-            <div className="attr">Roads: undated composite · © OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
 
             {(hoverEvents || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>

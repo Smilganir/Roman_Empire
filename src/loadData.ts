@@ -9,9 +9,17 @@ import type {
   TimelineRow,
 } from "./types";
 
+export interface TerritoryRoadProps {
+  objectId: number;
+  class: "Major Road" | "Minor Road";
+  lengthKm: number;
+  /** First dashboard year covering this span, not the age of the road. */
+  territoryVisibleFrom: number;
+}
+
 export interface AppData {
   provinces: GeoJSON.FeatureCollection<GeoJSON.Geometry, ProvinceProps>;
-  roads: GeoJSON.FeatureCollection;
+  roads: GeoJSON.FeatureCollection<GeoJSON.LineString, TerritoryRoadProps>;
   cities: City[];
   emperors: Emperor[];
   events: MapEvent[];
@@ -30,7 +38,7 @@ export async function loadData(): Promise<AppData> {
   const [provinces, roads, cities, emperors, events, timeline, stats] =
     await Promise.all([
       getJson<AppData["provinces"]>("data/provinces.geojson"),
-      getJson<AppData["roads"]>("data/roads.geojson"),
+      getJson<AppData["roads"]>("data/roads-by-territory.geojson"),
       getJson<City[]>("data/cities.json"),
       getJson<Emperor[]>("data/emperors.json"),
       getJson<MapEvent[]>("data/events.json"),

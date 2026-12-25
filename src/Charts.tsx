@@ -152,23 +152,25 @@ export function EmperorsArea({
 
 export function RoadsPie({
   stats,
-  visible,
+  finalTotal,
   highlight,
   onClass,
 }: {
   stats: Stats;
-  visible: boolean;
+  finalTotal: number;
   highlight: Highlight;
   onClass: (cls: string) => void;
 }) {
-  if (!visible) return null;
   const major = stats.roadKm["Major Road"] ?? 0;
   const minor = stats.roadKm["Minor Road"] ?? 0;
   const total = stats.roadKmTotal;
   return (
     <div className="donut-card" data-road-filter>
-      <h2>Roads (undated composite)</h2>
+      <h2>Roads within borders</h2>
+      <div className="donut-note" title="The undated composite clipped to the selected borders. These are not historical road totals.">Undated composite</div>
       <Donut
+        finalTotal={finalTotal}
+        summary={`${formatRoadK(total)} km shown of ${formatRoadK(finalTotal)} km within the 117 AD map borders`}
         slices={[
           { key: "Minor Road", label: "Minor", value: minor, color: ROAD_COLORS["Minor Road"] },
           { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
@@ -183,35 +185,35 @@ export function RoadsPie({
 }
 
 export function AreaPie({
-  stats,
-  visible,
+  area,
+  finalTotal,
   highlight,
   onGroup,
 }: {
-  stats: Stats;
-  visible: boolean;
+  area: Record<"Empire" | "Republic" | "Unclassified", number>;
+  finalTotal: number;
   highlight: Highlight;
   onGroup: (g: "Empire" | "Republic") => void;
 }) {
-  if (!visible) return null;
-  let republic = 0;
-  let empire = 0;
-  for (const [emp, area] of Object.entries(stats.conquestAreasKm2)) {
-    if (emp === "Rome" || emp === "Pompey the Great") republic += area;
-    else empire += area;
-  }
-  const total = republic + empire;
+  const total = area.Empire + area.Republic + area.Unclassified;
+  const slices = [
+    { key: "Empire", label: "Empire", value: area.Empire, color: GROUP_COLORS.Empire },
+    { key: "Republic", label: "Republic", value: area.Republic, color: GROUP_COLORS.Republic },
+  ] as const;
   return (
     <div className="donut-card">
-      <h2>Area</h2>
+      <h2>Territory area</h2>
+      <div className="donut-note" title="The sum of polygon areas displayed for the selected year, using the map’s existing Republic and Empire groups.">Sum of shown polygons</div>
       <Donut
+        finalTotal={finalTotal}
+        summary={`${formatAreaPie(total)} square km of polygons shown of ${formatAreaPie(finalTotal)} square km in 117 AD`}
         slices={[
-          { key: "Empire", label: "Empire", value: empire, color: GROUP_COLORS.Empire },
-          { key: "Republic", label: "Republic", value: republic, color: GROUP_COLORS.Republic },
+          ...slices,
+          ...(area.Unclassified > 0 ? [{ key: "Unclassified" as const, label: "Unclassified", value: area.Unclassified, color: "#756e65", inert: true }] : []),
         ]}
-        center={`${formatAreaPie(total)}\nsqr km`}
+        center={`${formatAreaPie(total)}\nsq km`}
         highlightKey={highlight.group}
-        onSlice={onGroup}
+        onSlice={(key) => { if (key !== "Unclassified") onGroup(key); }}
         format={formatAreaPie}
       />
     </div>
@@ -221,42 +223,42 @@ export function AreaPie({
 function Donut<Key extends string>({
   slices,
   center,
+  finalTotal,
+  summary,
   highlightKey,
   onSlice,
   format,
 }: {
-  slices: { key: Key; label: string; value: number; color: string }[];
+  slices: { key: Key; label: string; value: number; color: string; inert?: boolean }[];
   center: string;
+  finalTotal: number;
+  summary: string;
   highlightKey?: string | null;
   onSlice: (key: Key) => void;
   format: (n: number) => string;
 }) {
-  const total = slices.reduce((s, x) => s + x.value, 0) || 1;
+  const scale = finalTotal || 1;
+  const current = slices.reduce((sum, slice) => sum + slice.value, 0);
   const r = 52;
   let offset = 0;
-  const labels = slices.map((s) => {
-    const frac = s.value / total;
-    const mid = offset + frac / 2;
-    offset += frac;
-    const angle = -Math.PI / 2 + mid * Math.PI * 2;
-    return {
-      ...s,
-      left: 104 + Math.cos(angle) * 86,
-      top: 86 + Math.sin(angle) * 70,
-    };
-  });
-  offset = 0;
+  // Fixed-side labels stay clear of the white remainder and don't jump when the year changes.
+  const labels = slices.map((s, index) => ({ ...s,
+    left: index === 0 ? 192 : index === 1 ? 24 : 108,
+    top: index < 2 ? 79 : 153,
+  }));
   const point = (fraction: number) => {
     const angle = (fraction - 0.25) * 2 * Math.PI;
     return `${84 + r * Math.cos(angle)} ${84 + r * Math.sin(angle)}`;
   };
   return (
-    <div className="donut-plot">
+    <div className="donut-plot" role="group" aria-label={summary} data-current={current} data-final={finalTotal}>
       <svg viewBox="0 0 168 168" width="148" height="148" aria-hidden="true">
+        <circle cx="84" cy="84" r={r} fill="none" stroke="#dedbd7" strokeWidth="24" pointerEvents="none" />
+        <circle cx="84" cy="84" r={r} fill="none" stroke="#fff" strokeWidth="22" pointerEvents="none" />
         {slices.map((s) => {
-          const frac = s.value / total;
           const start = offset;
-          offset += frac;
+          offset = Math.min(1, offset + s.value / scale);
+          const frac = offset - start;
           if (frac <= 0) return null;
           // Use actual arcs so each pointer hit belongs to the painted slice,
           // rather than overlapping full-circle elements with dashed strokes.
@@ -267,12 +269,14 @@ function Donut<Key extends string>({
             <path
               key={s.key}
               d={d}
+              data-slice={s.key}
+              data-fraction={frac}
               fill="none"
               stroke={s.color}
               strokeWidth="22"
               opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
-              style={{ cursor: "pointer" }}
-              onClick={() => onSlice(s.key)}
+              style={{ cursor: s.inert ? "default" : "pointer" }}
+              onClick={s.inert ? undefined : () => onSlice(s.key)}
             />
           );
         })}
@@ -297,6 +301,7 @@ function Donut<Key extends string>({
           type="button"
           className="donut-label"
           aria-pressed={highlightKey === s.key}
+          disabled={s.inert || (s.value <= 0 && highlightKey !== s.key)}
           style={{
             left: s.left,
             top: s.top,

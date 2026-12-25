@@ -280,10 +280,21 @@ select {
   overflow: hidden;
 }
 
+.donut-card h2 { margin-bottom: 0; }
+
+.donut-note {
+  color: #615e59;
+  font-size: 10px;
+  line-height: 13px;
+  text-align: center;
+}
+
+.donut-label:disabled { cursor: default; }
+
 .donut-plot {
   position: relative;
   width: 216px;
-  height: 164px;
+  height: 153px;
   margin: 0 auto;
 }
 

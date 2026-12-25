@@ -96,7 +96,7 @@ export function applyCorrections(data: AppData): AppData {
   }
   stats.conquestAreasKm2 = conquestAreasKm2;
 
-  // Use the same classified lines the map draws, not a total from a different network.
+  // Base totals cover the full clipped dataset. The UI recomputes from visible spans each year.
   stats.roadKm = { "Major Road": 0, "Minor Road": 0 };
   for (const { properties } of data.roads.features) {
     const category = properties?.class;
