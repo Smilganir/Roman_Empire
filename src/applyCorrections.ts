@@ -117,6 +117,7 @@ export function applyCorrections(data: AppData): AppData {
     timeline,
     stats,
     stepperYears: stepperYears(timeline),
+    storyCheckpoints: data.storyCheckpoints,
   };
 }
 

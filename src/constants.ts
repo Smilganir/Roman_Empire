@@ -135,6 +135,8 @@ export function formatMillions(km2: number, digits = 2): string {
 }
 
 export function formatAreaPie(km2: number): string {
+  if (km2 > 0 && km2 < 1_000) return Math.round(km2).toLocaleString("en-US");
+  if (km2 >= 1_000 && km2 < 50_000) return `${(km2 / 1_000).toFixed(1)}K`;
   return `${(km2 / 1_000_000).toFixed(1)}M`;
 }
 

@@ -22,6 +22,7 @@ interface StoryBorderPatch {
   region: string;
   replace: string[];
   selectableYears: number[];
+  checkpoints?: Record<string, string>;
   features: AppData["provinces"]["features"];
 }
 
@@ -34,6 +35,7 @@ export interface AppData {
   timeline: TimelineRow[];
   stats: Stats;
   stepperYears: number[];
+  storyCheckpoints: Record<string, string>;
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -68,6 +70,7 @@ export async function loadData(): Promise<AppData> {
     timeline,
     stats,
     stepperYears: [],
+    storyCheckpoints: patch.checkpoints ?? {},
   });
   app.stepperYears = [...new Set([...app.stepperYears, ...patch.selectableYears])].sort((a, b) => a - b);
   return app;
