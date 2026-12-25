@@ -26,11 +26,11 @@ const NEARBY_CITY_METERS = 50_000;
 type MappedCity = City & { lon: number; lat: number };
 
 function isMappedCity(city: City, year: number): city is MappedCity {
-  const { lon, lat, startDate } = city;
+  const { lon, lat, startDate, endDate } = city;
   return lon != null && lat != null &&
     lon > MAP_BOUNDS.minLon && lon < MAP_BOUNDS.maxLon &&
     lat > MAP_BOUNDS.minLat && lat < MAP_BOUNDS.maxLat &&
-    (startDate == null || startDate <= year);
+    (startDate == null || startDate <= year) && (endDate == null || year < endDate);
 }
 
 function cityPoint(city: MappedCity) {
@@ -674,6 +674,7 @@ export default function EmpireMap({
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
+    return () => { map.off("load", apply); };
   }, [provinces, roads, cities, events, year, highlight, empGroup]);
 
   useEffect(() => {

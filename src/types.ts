@@ -29,6 +29,7 @@ export interface City {
   province: string | null;
   country: string | null;
   startDate: number | null;
+  endDate?: number | null;
   lon: number | null;
   lat: number | null;
   area: number | null;

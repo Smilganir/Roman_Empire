@@ -52,6 +52,17 @@ export default function App() {
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
+  const roadClass = highlight.roadClass;
+  useEffect(() => {
+    if (!roadClass) return;
+    const clearRoadOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-road-filter]")) return;
+      setHighlight((current) => ({ ...current, roadClass: null }));
+    };
+    document.addEventListener("click", clearRoadOnOutsideClick, true);
+    return () => document.removeEventListener("click", clearRoadOnOutsideClick, true);
+  }, [roadClass]);
+
   const empGroup = highlight.group ?? "None";
   const yearStats = useMemo(() => {
     if (!data) return null;
@@ -204,7 +215,7 @@ export default function App() {
             </div>
 
             <SizeLegend />
-            <div className="attr">© OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">Roads: undated composite · © OpenFreeMap © OpenStreetMap</div>
 
             {(hoverEvent || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>
@@ -248,7 +259,7 @@ export default function App() {
 
           <div className="footer">
             <span>
-              <b>Data:</b> Project Mercury, ArcGIS, OpenAI, Itiner-e
+              <b>Data:</b> Project Mercury, ArcGIS, OpenAI, Oxford Roman Economy Project, Getty TGN
             </span>
             <span className="footer-sep">|</span>
             <span>
