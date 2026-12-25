@@ -62,6 +62,9 @@ export default function App() {
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
+    if (prev?.eventTitle && data.storyStatusNotes.some((note) => isTerritoryVisible(note.from, note.until, year))) {
+      return `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`;
+    }
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
