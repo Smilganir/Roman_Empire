@@ -137,6 +137,7 @@ interface Props {
   emperors: Emperor[];
   timeline: TimelineRow[];
   stepperYears: number[];
+  snapshotYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
   onEmperor: (name: string) => void;
@@ -148,6 +149,7 @@ export default function Timeline({
   emperors,
   timeline,
   stepperYears,
+  snapshotYears,
   highlight,
   onYear,
   onEmperor,
@@ -224,7 +226,7 @@ export default function Timeline({
             }}
           >
             <div className="axis-line" />
-            {YEAR_VALUES.map((y) => {
+            {[...new Set<number>([...YEAR_VALUES, ...snapshotYears])].sort((a, b) => a - b).map((y) => {
               const info = tickInfo.get(y);
               const node = info ? (
                 <>
