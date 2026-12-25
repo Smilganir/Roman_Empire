@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
-import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
+import { RoadsPie, SizeLegend, SnapshotAreaPie } from "./Charts";
 import { asset, cityStartLabel, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { VizTooltip } from "./VizTooltip";
 
 const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
+const EMPTY_MAP_DATA: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -51,7 +52,9 @@ export default function App() {
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
-    return prev?.eventTitle ?? "";
+    return prev?.eventTitle
+      ? `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`
+      : "";
   }, [data, year]);
 
   const roadClass = highlight.roadClass;
@@ -65,35 +68,13 @@ export default function App() {
     return () => document.removeEventListener("click", clearRoadOnOutsideClick, true);
   }, [roadClass]);
 
-  const empGroup = highlight.group ?? "None";
-  const visibleRoads = useMemo(() => data ? {
-    ...data.roads,
-    features: data.roads.features.filter(({ properties }) => properties.territoryVisibleFrom <= year),
-  } : null, [data, year]);
-  const finalTotals = useMemo(() => {
-    if (!data) return null;
-    const roadKm = data.roads.features.reduce((sum, { properties }) =>
-      sum + (properties.territoryVisibleFrom <= LAST_YEAR ? properties.lengthKm : 0), 0);
-    const areaKm2 = data.provinces.features.reduce((sum, { properties }) =>
-      sum + (properties.cleanYear != null && properties.cleanYear <= LAST_YEAR ? properties.areaKm2 : 0), 0);
-    return { roadKm, areaKm2 };
-  }, [data]);
-  const yearStats = useMemo(() => {
-    if (!data || !visibleRoads) return null;
-    const conquestAreasKm2: Record<string, number> = {};
-    const territoryKm2 = { Empire: 0, Republic: 0, Unclassified: 0 };
-    for (const { properties } of data.provinces.features) {
-      const { cleanYear, areaKm2, emperor, group } = properties;
-      if (cleanYear == null || cleanYear > year) continue;
-      territoryKm2[group ?? "Unclassified"] += areaKm2;
-      if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
+  const snapshot = useMemo(() => {
+    const anchors = data?.snapshots ?? [];
+    for (let i = anchors.length - 1; i >= 0; i--) {
+      if (anchors[i].entry.year <= year) return anchors[i];
     }
-    const roadKm = { "Major Road": 0, "Minor Road": 0 };
-    for (const { properties } of visibleRoads.features) roadKm[properties.class] += properties.lengthKm;
-    return { ...data.stats, conquestAreasKm2, territoryKm2, roadKm, roadKmTotal: roadKm["Major Road"] + roadKm["Minor Road"] };
-  }, [data, year, visibleRoads]);
-
-  const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
+    return null;
+  }, [data, year]);
 
   function toggleEmperor(name: string) {
     setHighlight((h) => ({
@@ -105,7 +86,8 @@ export default function App() {
   }
 
   if (error) return <div className="app-shell">{error}</div>;
-  if (!data || !yearStats || !visibleRoads || !finalTotals) return <div className="app-shell">Loading…</div>;
+  if (!data) return <div className="app-shell">Loading…</div>;
+  const lastSnapshot = data.snapshots[data.snapshots.length - 1];
 
   return (
     <div className="app-shell">
@@ -139,6 +121,7 @@ export default function App() {
               emperors={data.emperors}
               timeline={data.timeline}
               stepperYears={data.stepperYears}
+              snapshotYears={data.snapshots.map(s => s.entry.year)}
               highlight={highlight}
               onYear={setYear}
               onEmperor={toggleEmperor}
@@ -148,7 +131,7 @@ export default function App() {
             />
           </div>
 
-          <div className="map-stage">
+          <div className="map-stage" data-snapshot-id={snapshot?.entry.id ?? "none"}>
             <div className="year-block">
               <div className="year-row">
                 <div className="year-label">{yearDisplay(year)}</div>
@@ -181,21 +164,30 @@ export default function App() {
                 </div>
               </div>
               <div className="event-title">{title}</div>
-              {missingConquests && (
-                <div className="event-title" role="status">
-                  {highlight.emperor}: no recorded conquests by this year.
-                </div>
-              )}
+              <div className="snapshot-status" role="status" aria-label="Territory source date">
+                {snapshot ? (
+                  <>
+                    <strong>Territory snapshot: {snapshot.entry.label} · {snapshot.entry.name}</strong>
+                    <span>{snapshot.entry.year === year
+                      ? "AWMC reconstruction · approximate borders"
+                      : "Earlier AWMC outline · no snapshot for the selected year"}</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>No sourced territory snapshot</strong>
+                    <span>Earliest outline: {data.snapshots[0].entry.label}. Territory and clipped roads are not shown.</span>
+                  </>
+                )}
+              </div>
             </div>
 
             <EmpireMap
-              provinces={data.provinces}
-              roads={visibleRoads}
+              territory={snapshot?.outline ?? EMPTY_MAP_DATA}
+              roads={snapshot?.roads ?? EMPTY_MAP_DATA}
               cities={data.cities}
               events={data.events}
               year={year}
-              highlight={highlight}
-              empGroup={empGroup}
+              roadClass={highlight.roadClass}
               onHoverEvent={(ev, pt) => {
                 setHoverEvents(ev);
                 if (pt) setTipPos(pt);
@@ -206,33 +198,25 @@ export default function App() {
               }}
             />
 
-            <EmperorsArea
-              stats={yearStats}
-              highlight={highlight}
-              onEmperor={toggleEmperor}
-            />
-
-            <div className="pies">
-              <RoadsPie
-                stats={yearStats}
-                finalTotal={finalTotals.roadKm}
-                highlight={highlight}
-                onClass={(cls) => {
-                  setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
-                }}
-              />
-              <AreaPie
-                area={yearStats.territoryKm2}
-                finalTotal={finalTotals.areaKm2}
-                highlight={highlight}
-                onGroup={(g) => {
-                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
-                }}
-              />
-            </div>
+            {snapshot && (
+              <div className="pies">
+                <RoadsPie
+                  stats={snapshot}
+                  finalTotal={lastSnapshot.roadKmTotal}
+                  highlight={highlight}
+                  onClass={(cls) => {
+                    setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
+                  }}
+                />
+                <SnapshotAreaPie areaKm2={snapshot.areaKm2} finalTotal={lastSnapshot.areaKm2} />
+              </div>
+            )}
 
             <SizeLegend />
-            <div className="attr">Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
+            <div className="attr snapshot-attribution">
+              {snapshot ? <>Territory: <a href={snapshot.entry.sourceUrl}>Ancient World Mapping Center (UNC)</a> · <a href={data.manifest.licenseUrl}>ODbL 1.0</a> · <a href={asset("data/territory-snapshots.v1.json")}>Data and method</a>. Roads are undated and clipped to the shown outline. White: remainder to AD 117.</> : <>No source outline, road length or territory area is shown for this year. Cities and events follow their own dates.</>}
+              {" · © OpenFreeMap © OpenStreetMap"}
+            </div>
 
             {(hoverEvents || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>

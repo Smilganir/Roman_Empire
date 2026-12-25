@@ -1,5 +1,5 @@
 import correctionsFile from "./data/corrections.json";
-import type { AppData } from "./loadData";
+import type { TimelineData } from "./loadData";
 import type { Emperor, TimelineRow } from "./types";
 import { YEAR_VALUES } from "./constants";
 
@@ -24,24 +24,17 @@ function setField(record: Record<string, unknown>, field: string, value: unknown
   record[field] = value;
 }
 
-export function applyCorrections(data: AppData): AppData {
-  const provinces = structuredClone(data.provinces);
+export function applyCorrections(data: TimelineData): TimelineData {
   const cities = structuredClone(data.cities);
   const emperors = structuredClone(data.emperors);
   const events = structuredClone(data.events);
   const removedEvents = new Set<number>();
   let timeline = structuredClone(data.timeline);
-  const stats = structuredClone(data.stats);
 
   const removed = new Set<string>();
 
   for (const correction of CORRECTIONS) {
-    if (correction.dataset === "provinces") {
-      for (const feature of provinces.features) {
-        const props = feature.properties as unknown as Record<string, unknown>;
-        if (props && matches(props, correction.match)) setField(props, correction.field, correction.newValue);
-      }
-    } else if (correction.dataset === "cities") {
+    if (correction.dataset === "cities") {
       if (correction.field === "remove") {
         for (const city of cities) {
           if (matches(city as unknown as Record<string, unknown>, correction.match)) {
@@ -67,7 +60,7 @@ export function applyCorrections(data: AppData): AppData {
       }
     } else if (correction.dataset === "events") {
       if (correction.field === "add") {
-        events.push(correction.newValue as AppData["events"][number]);
+        events.push(correction.newValue as TimelineData["events"][number]);
         continue;
       }
       // Match original source rows so editing a label cannot invalidate sibling patches.
@@ -88,34 +81,11 @@ export function applyCorrections(data: AppData): AppData {
 
   timeline = applyCaptions(timeline);
 
-  const conquestAreasKm2: Record<string, number> = {};
-  for (const feature of provinces.features) {
-    const emperor = feature.properties.emperor;
-    if (!emperor) continue;
-    conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + (feature.properties.areaKm2 ?? 0);
-  }
-  stats.conquestAreasKm2 = conquestAreasKm2;
-
-  // Base totals cover the full clipped dataset. The UI recomputes from visible spans each year.
-  stats.roadKm = { "Major Road": 0, "Minor Road": 0 };
-  for (const { properties } of data.roads.features) {
-    const category = properties?.class;
-    const km = properties?.lengthKm;
-    if ((category === "Major Road" || category === "Minor Road") &&
-        typeof km === "number" && Number.isFinite(km) && km >= 0) {
-      stats.roadKm[category] += km;
-    }
-  }
-  stats.roadKmTotal = stats.roadKm["Major Road"] + stats.roadKm["Minor Road"];
-
   return {
-    provinces,
-    roads: data.roads,
     cities: keptCities,
     emperors,
     events: events.filter((_, index) => !removedEvents.has(index)),
     timeline,
-    stats,
     stepperYears: stepperYears(timeline),
   };
 }

@@ -156,7 +156,7 @@ export function RoadsPie({
   highlight,
   onClass,
 }: {
-  stats: Stats;
+  stats: Pick<Stats, "roadKm" | "roadKmTotal">;
   finalTotal: number;
   highlight: Highlight;
   onClass: (cls: string) => void;
@@ -167,10 +167,10 @@ export function RoadsPie({
   return (
     <div className="donut-card" data-road-filter>
       <h2>Roads within borders</h2>
-      <div className="donut-note" title="The undated composite clipped to the selected borders. These are not historical road totals.">Undated composite</div>
+      <div className="donut-note" title="The undated composite clipped to the displayed source outline. These are not historical road totals.">Undated composite</div>
       <Donut
         finalTotal={finalTotal}
-        summary={`${formatRoadK(total)} km shown of ${formatRoadK(finalTotal)} km within the 117 AD map borders`}
+        summary={`${formatRoadK(total)} km shown of ${formatRoadK(finalTotal)} km within the AD 117 source outline`}
         slices={[
           { key: "Minor Road", label: "Minor", value: minor, color: ROAD_COLORS["Minor Road"] },
           { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
@@ -179,6 +179,23 @@ export function RoadsPie({
         highlightKey={highlight.roadClass}
         onSlice={onClass}
         format={formatRoadK}
+      />
+    </div>
+  );
+}
+
+export function SnapshotAreaPie({ areaKm2, finalTotal }: { areaKm2: number; finalTotal: number }) {
+  return (
+    <div className="donut-card">
+      <h2>Territory area</h2>
+      <div className="donut-note">Area of the shown outline</div>
+      <Donut
+        finalTotal={finalTotal}
+        summary={`${formatAreaPie(areaKm2)} square km within the displayed outline, of ${formatAreaPie(finalTotal)} square km at AD 117`}
+        slices={[{ key: "Snapshot", label: "Shown", value: areaKm2, color: GROUP_COLORS.Republic, inert: true, hideLabel: true }]}
+        center={`${formatAreaPie(areaKm2)}\nsq km`}
+        onSlice={() => {}}
+        format={formatAreaPie}
       />
     </div>
   );
@@ -229,7 +246,7 @@ function Donut<Key extends string>({
   onSlice,
   format,
 }: {
-  slices: { key: Key; label: string; value: number; color: string; inert?: boolean }[];
+  slices: { key: Key; label: string; value: number; color: string; inert?: boolean; hideLabel?: boolean }[];
   center: string;
   finalTotal: number;
   summary: string;
@@ -295,7 +312,7 @@ function Donut<Key extends string>({
           </text>
         ))}
       </svg>
-      {labels.map((s) => (
+      {labels.filter((s) => !s.hideLabel).map((s) => (
         <button
           key={s.key}
           type="button"
