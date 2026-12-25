@@ -23,6 +23,11 @@ const MAX_BUFFER_SCENES = 8;
 const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
 const NEARBY_CITY_METERS = 50_000;
+const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
+
+function isMainlandIberia(name: unknown): boolean {
+  return typeof name === "string" && name.startsWith("Hispania · ");
+}
 
 type MappedCity = City & { lon: number; lat: number };
 
@@ -82,6 +87,9 @@ export default function EmpireMap({
   const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
+  const iberiaPopup = useRef<maplibregl.Popup | null>(null);
+
+  useEffect(() => { iberiaPopup.current?.remove(); }, [year, active3D]);
 
   function goToOverview() {
     focus.current = null;
@@ -158,6 +166,7 @@ export default function EmpireMap({
     ro.observe(ref.current);
     return () => {
       ro.disconnect();
+      iberiaPopup.current?.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -753,15 +762,33 @@ export default function EmpireMap({
     };
     const onClick = (e: MapMouseEvent) => {
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: ["cities"].filter((id) => map.getLayer(id)),
+        layers: ["cities", "events", "province-fill"].filter((id) => map.getLayer(id)),
       });
-      if (!hits.length) {
-        onMove(e, true);
+      iberiaPopup.current?.remove();
+      const cityHits = hits.filter((hit) => hit.layer.id === "cities");
+      if (!cityHits.length) {
+        if (!sceneVisible.current && !hits.some((hit) => hit.layer.id === "events") &&
+            hits.some((hit) => hit.layer.id === "province-fill" && isMainlandIberia(hit.properties?.name))) {
+          onHoverEvent(null);
+          onHoverCity(null);
+          const card = document.createElement("div");
+          const heading = document.createElement("strong");
+          heading.textContent = "Hispania";
+          const text = document.createElement("p");
+          text.textContent = IBERIA_NOTE;
+          card.append(heading, text);
+          iberiaPopup.current = new maplibregl.Popup({
+            className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true,
+            maxWidth: "224px", offset: 8,
+          }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+        } else {
+          onMove(e, true);
+        }
         return;
       }
-      let best = hits[0];
+      let best = cityHits[0];
       let bestDist = Infinity;
-      for (const hit of hits) {
+      for (const hit of cityHits) {
         const geom = hit.geometry;
         if (geom.type !== "Point") continue;
         const projected = map.project(geom.coordinates as [number, number]);

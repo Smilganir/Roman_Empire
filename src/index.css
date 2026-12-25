@@ -1068,3 +1068,15 @@ select {
   max-width: 33ch;
   padding: 5px 8px;
 }
+
+.iberia-conquest-note .maplibregl-popup-content {
+  padding: 10px 28px 10px 12px;
+  color: #342c25;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.iberia-conquest-note p { margin: 3px 0 0; }
+.iberia-conquest-note .maplibregl-popup-close-button {
+  font-size: 19px;
+  width: 26px;
+  height: 26px;
+}
