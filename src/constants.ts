@@ -104,17 +104,18 @@ export const COIN_EMPERORS = [
   "Pompey the Great",
 ] as const;
 
+// Safety bounds for city coordinates, separate from the overview camera.
 export const MAP_BOUNDS = {
-  minLon: -7.9,
+  minLon: -10,
   maxLon: 53,
-  minLat: 25,
-  maxLat: 53,
+  minLat: 23.5,
+  maxLat: 55.5,
 };
 
-/** Visible Tableau map extent, fitted to the 1330×924 map pane. */
+/** Tableau overview extent, expanded north to include the sourced British cities. */
 export const MAP_VIEW_BOUNDS: [[number, number], [number, number]] = [
   [-12.043, 23.578],
-  [44.987, 53.729],
+  [44.987, 55.5],
 ];
 
 export const DYNASTY_MARKERS = [

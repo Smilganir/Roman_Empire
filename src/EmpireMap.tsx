@@ -19,7 +19,6 @@ interface Props {
   year: number;
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
-  roadParam: string;
   onHoverEvent: (event: MapEvent | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
   onSelectCity: (city: City) => void;
@@ -33,7 +32,6 @@ export default function EmpireMap({
   year,
   highlight,
   empGroup,
-  roadParam,
   onHoverEvent,
   onHoverCity,
   onSelectCity,
@@ -126,6 +124,10 @@ export default function EmpireMap({
       upsertSource(map, "provinces", provinceFc);
       upsertSource(map, "roads", roads);
 
+      const roadDim = highlight.roadClass;
+      const provinceOpacity: maplibregl.ExpressionSpecification = [
+        "case", ["get", "dim"], roadDim ? 0.09 : 0.28, roadDim ? 0.15 : 0.81,
+      ];
       if (!map.getLayer("province-fill")) {
         map.addLayer({
           id: "province-fill",
@@ -133,12 +135,7 @@ export default function EmpireMap({
           source: "provinces",
           paint: {
             "fill-color": ["get", "color"],
-              "fill-opacity": [
-              "case",
-              ["get", "dim"],
-              0.28,
-              0.81,
-            ],
+            "fill-opacity": provinceOpacity,
           },
         });
         map.addLayer({
@@ -234,7 +231,7 @@ export default function EmpireMap({
         map.setFilter("group-fill", ["==", ["get", "group"], empGroup]);
       }
 
-      const roadDim = highlight.roadClass;
+      map.setPaintProperty("province-fill", "fill-opacity", provinceOpacity);
       map.setPaintProperty(
         "major-roads",
         "line-opacity",
@@ -257,7 +254,8 @@ export default function EmpireMap({
               c.lon < MAP_BOUNDS.maxLon &&
               c.lat > MAP_BOUNDS.minLat &&
               c.lat < MAP_BOUNDS.maxLat &&
-              (c.startDate == null || c.startDate <= year),
+              (c.startDate == null || c.startDate <= year) &&
+              (c.endDate == null || year < c.endDate),
           )
           .map((c) => ({
             type: "Feature",
@@ -399,14 +397,13 @@ export default function EmpireMap({
         (map.getSource("events") as maplibregl.GeoJSONSource).setData(eventFc);
       }
 
-      if (roadParam === "Road") {
-        map.setPaintProperty("province-fill", "fill-opacity", 0.15);
-      }
     };
 
-    if (map.isStyleLoaded()) apply();
+    // GeoJSON can be loading even when its existing style layers can be updated.
+    if (map.getLayer("province-fill") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
-  }, [provinces, roads, cities, events, year, highlight, empGroup, roadParam]);
+    return () => { map.off("load", apply); };
+  }, [provinces, roads, cities, events, year, highlight, empGroup]);
 
   useEffect(() => {
     const map = mapRef.current;
