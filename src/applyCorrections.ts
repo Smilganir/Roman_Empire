@@ -65,15 +65,15 @@ export function applyCorrections(data: AppData): AppData {
         }
       }
     } else if (correction.dataset === "events") {
-      for (const event of events) {
-        if (matches(event as unknown as Record<string, unknown>, correction.match)) {
-          setField(event as unknown as Record<string, unknown>, correction.field, correction.newValue);
-        }
+      // Match original source rows so editing a label cannot invalidate sibling patches.
+      const targets = data.events.flatMap((event, index) =>
+        matches(event as unknown as Record<string, unknown>, correction.match) ? [index] : [],
+      );
+      if (targets.length === 1) {
+        setField(events[targets[0]] as unknown as Record<string, unknown>, correction.field, correction.newValue);
+      } else {
+        console.warn(`Event correction ${correction.id} matched ${targets.length} source rows`);
       }
-    } else if (correction.dataset === "stats") {
-      if (correction.field === "roadKmTotal") stats.roadKmTotal = correction.newValue as number;
-      if (correction.field === "roadKm.Major Road") stats.roadKm["Major Road"] = correction.newValue as number;
-      if (correction.field === "roadKm.Minor Road") stats.roadKm["Minor Road"] = correction.newValue as number;
     }
   }
 
@@ -88,6 +88,18 @@ export function applyCorrections(data: AppData): AppData {
     conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + (feature.properties.areaKm2 ?? 0);
   }
   stats.conquestAreasKm2 = conquestAreasKm2;
+
+  // Use the same classified lines the map draws, not a total from a different network.
+  stats.roadKm = { "Major Road": 0, "Minor Road": 0 };
+  for (const { properties } of data.roads.features) {
+    const category = properties?.class;
+    const km = properties?.lengthKm;
+    if ((category === "Major Road" || category === "Minor Road") &&
+        typeof km === "number" && Number.isFinite(km) && km >= 0) {
+      stats.roadKm[category] += km;
+    }
+  }
+  stats.roadKmTotal = stats.roadKm["Major Road"] + stats.roadKm["Minor Road"];
 
   return {
     provinces,

@@ -257,7 +257,8 @@ export default function EmpireMap({
               c.lon < MAP_BOUNDS.maxLon &&
               c.lat > MAP_BOUNDS.minLat &&
               c.lat < MAP_BOUNDS.maxLat &&
-              (c.startDate == null || c.startDate <= year),
+              (c.startDate == null || c.startDate <= year) &&
+              (c.endDate == null || year < c.endDate),
           )
           .map((c) => ({
             type: "Feature",

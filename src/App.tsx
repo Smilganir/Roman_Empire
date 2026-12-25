@@ -201,7 +201,7 @@ export default function App() {
             </div>
 
             <SizeLegend />
-            <div className="attr">© OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">Roads: undated composite · © OpenFreeMap © OpenStreetMap</div>
 
             {(hoverEvent || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>
@@ -245,7 +245,7 @@ export default function App() {
 
           <div className="footer">
             <span>
-              <b>Data:</b> Project Mercury, ArcGIS, OpenAI, Itiner-e
+              <b>Data:</b> Project Mercury, ArcGIS, OpenAI, Oxford Roman Economy Project, Getty TGN
             </span>
             <span className="footer-sep">|</span>
             <span>
@@ -288,7 +288,7 @@ export default function App() {
         )}
       </div>
       </div>
-      {openCity && (
+      {openCity && (openCity.endDate == null || year < openCity.endDate) && (
         <Suspense fallback={<div className="city-panel city-panel-loading">Loading city…</div>}>
           <CityPanel city={openCity} year={year} onClose={() => setOpenCity(null)} />
         </Suspense>
