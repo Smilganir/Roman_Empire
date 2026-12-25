@@ -1,7 +1,9 @@
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
 import { cityWaterMask } from "./cityWater";
+import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
+import { monumentGeometry } from "./cityMassing";
 
 export interface CityScene {
   name: string;
@@ -53,60 +55,94 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   const res = await fetch(asset(`data/cities3d/${entry.file}`));
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
-  if (scene.kind === "generic") {
-    scene.buildings = buildIllustrativeBlocks(scene);
-    scene.note = "The modeled extent uses the dashboard's city area. A seeded street grid places about 500 illustrative blocks per km² before shoreline clipping, with a minimum target of 100 and a cap of 2,000. These are not excavated footprints or a historical building count.";
-  }
+  scene.buildings = buildIllustrativeBlocks(scene);
+  if (CITY_MONUMENTS[name]) addTimelineData(scene);
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
   return scene;
 }
 
-// Use a few readable anchors at city scale. Near the Forum, reveal the
-// complexes before labels for individual buildings; never force overlaps.
-const ROME_OVERVIEW_LABELS = new Set([
-  "Colosseum", "Pantheon", "Circus Maximus", "Theatre of Marcellus",
-  "Trajan's Forum", "Mausoleum of Augustus",
-  "Hadrian's Mausoleum (Castel Sant'Angelo)",
-]);
-const ROME_DISTRICT_LABELS = new Set([
-  "Forum of Augustus", "Forum of Caesar", "Forum of Nerva", "Temple of Peace",
-  "Temple of Saturn", "Curia Julia (Senate House)", "Trajan's Markets",
-  "Domus Flavia", "Baths of Trajan", "Ara Pacis",
-]);
+const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
 
-function romeDisplayData(collection: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
+function addTimelineData(scene: CityScene) {
+  const entries = CITY_MONUMENTS[scene.name];
+  const byName = new Map(entries.flatMap(entry => (entry.names ?? []).map(name => [name, entry] as const)));
+  const contextReserves = scene.landmarks.features.filter(feature => feature.properties?.name === "Temple Mount platform");
+  const annotate = (feature: GeoJSON.Feature): GeoJSON.Feature[] => {
+    const entry = byName.get(feature.properties?.name);
+    if (!entry) return []; // Undated landmarks are not added as if present in every era.
+    return [{ ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false } }];
+  };
+  scene.landmarks.features = scene.landmarks.features.flatMap(annotate);
+  scene.labels.features = scene.labels.features.flatMap(annotate);
+  for (const entry of entries) {
+    if (!entry.mass) continue;
+    const features = monumentGeometry({ ...entry, mass: entry.mass });
+    const [x,y] = entry.mass.center;
+    scene.landmarks.features.push(...features);
+    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
+  }
+  // Leave space around the sources' footprints even before the monuments'
+  // timeline dates, so simulated structures cannot stand in for future sites.
+  const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
+    const geometry = feature.geometry;
+    if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") return [Infinity, Infinity, -Infinity, -Infinity];
+    const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+    for (const ring of rings) for (const [x, y] of ring) {
+      w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y);
+    }
+    return [w,s,e,n];
+  };
+  const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
+  const reserves = [...scene.landmarks.features, ...contextReserves].map(bounds);
+  scene.buildings.features = scene.buildings.features.filter(feature => {
+    const [w,s,e,n] = bounds(feature);
+    return !reserves.some(([x0,y0,x1,y1]) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+  });
+}
+
+function filtersForYear(name: string, year: number) {
+  const entries = CITY_MONUMENTS[name];
+  if (!entries) return null;
+  const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year)).map(entry => entry.id);
+  const allowed: FilterSpecification = ["in", ["get", "monumentId"], ["literal", active]];
   return {
-    ...collection,
-    features: collection.features.map((feature) => {
-      const name: string = feature.properties?.name ?? "";
-      return {
-        ...feature,
-        properties: {
-          ...feature.properties,
-          // The outline used here is the standing Hadrianic rebuild, not Agrippa's temple.
-          later: name === "Pantheon" || Boolean(feature.properties?.later),
-          labelPriority: ROME_OVERVIEW_LABELS.has(name) ? 0 : ROME_DISTRICT_LABELS.has(name) ? 1 : 2,
-        },
-      };
-    }),
+    landmarks: ["all", ["==", ["get", "kind"], "landmark"], allowed] as FilterSpecification,
+    track: ["all", ["==", ["get", "kind"], "track"], allowed] as FilterSpecification,
+    open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], allowed] as FilterSpecification,
+    labels: allowed,
+    activeKey: active.join("|"),
   };
 }
 
-const sceneLayerIds = [
-  "city3d-boundary", "city3d-simulated", "city3d-osm-buildings", "city3d-open",
-  "city3d-landmarks", "city3d-walls", "city3d-landmark-points", "city3d-labels",
-];
-const sceneSourceIds = [
-  "city3d-boundary", "city3d-walls", "city3d-buildings", "city3d-osm",
-  "city3d-landmarks", "city3d-labels",
-];
+const chronologicalFilterVersions = new WeakMap<MapLibreMap, Map<string, string>>();
+export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
+  const filters = filtersForYear(name, year);
+  if (!filters) return;
+  let versions = chronologicalFilterVersions.get(map);
+  if (!versions) chronologicalFilterVersions.set(map, versions = new Map());
+  const standing = showMonumentAtYear(name, -Infinity, year);
+  const version = `${standing}:${filters.activeKey}`;
+  if (versions.get(name) === version) return;
+  versions.set(name, version);
+  for (const [layer, filter] of Object.entries({
+    "city3d-track": filters.track, "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
+    "city3d-labels": filters.labels, "city3d-landmark-points": filters.labels,
+  })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
+  const blocks = sceneId("city3d-simulated", name);
+  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
+}
+
+const sceneLayerIds = ["city3d-track", "city3d-simulated", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels"];
+const sceneSourceIds = ["city3d-buildings", "city3d-landmarks", "city3d-labels"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
 }
 
 export function removeSceneLayers(map: MapLibreMap, name: string) {
+  chronologicalFilterVersions.get(map)?.delete(name);
   for (const base of sceneLayerIds) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.removeLayer(id);
@@ -117,90 +153,55 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
   }
 }
 
-export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
+export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number) {
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
   };
-  // Keep every city marker above the buildings so it remains visible and clickable.
+  // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
-  add("city3d-boundary", scene.boundary);
   add("city3d-buildings", scene.buildings);
-  const isRome = scene.name === "Roma";
-
   addLayer({
-    id: id("city3d-boundary"),
-    type: "line",
-    source: id("city3d-boundary"),
-    paint: { "line-color": "#8c3b2e", "line-width": 1.2, "line-dasharray": [3, 2], "line-opacity": 0.75 },
-  });
-  addLayer({
-    id: id("city3d-simulated"),
-    type: "fill-extrusion",
-    source: id("city3d-buildings"),
+    id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 11.7,
     paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#b89776", 16, "#987353"],
+      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"],
       "fill-extrusion-height": ["get", "height"],
-      "fill-extrusion-opacity": 0.94,
+      "fill-extrusion-opacity": 0.88,
     },
   });
-  if (scene.kind === "generic") return;
-  if (scene.osmBuildings.features.length) {
-    add("city3d-osm", scene.osmBuildings);
-    addLayer({
-      id: id("city3d-osm-buildings"),
-      type: "fill-extrusion",
-      source: id("city3d-osm"),
-      paint: {
-        "fill-extrusion-color": "#ddc49a",
-        "fill-extrusion-height": ["get", "height"],
-        "fill-extrusion-opacity": 0.97,
-      },
-    });
-  }
-  add("city3d-landmarks", isRome ? romeDisplayData(scene.landmarks) : scene.landmarks);
+  const byYear = filtersForYear(scene.name, year);
+  if (!byYear) return;
+  add("city3d-landmarks", scene.landmarks);
+  if (scene.landmarks.features.some(feature => feature.properties?.kind === "track")) addLayer({
+    id: id("city3d-track"), type: "fill", source: id("city3d-landmarks"), filter: byYear.track,
+    paint: { "fill-color": "#c69359", "fill-outline-color": "#986e44", "fill-opacity": 0.83 },
+  });
   addLayer({
     id: id("city3d-open"),
     type: "fill-extrusion",
     source: id("city3d-landmarks"),
-    filter: ["in", ["get", "kind"], ["literal", ["open", "arena"]]],
-    paint: { "fill-extrusion-color": "#d6b785", "fill-extrusion-height": ["get", "height"] },
+    filter: byYear.open,
+    paint: { "fill-extrusion-color": monumentColors.open, "fill-extrusion-height": ["get", "height"] },
   });
   addLayer({
     id: id("city3d-landmarks"),
     type: "fill-extrusion",
     source: id("city3d-landmarks"),
-    filter: ["==", ["get", "kind"], "landmark"],
+    filter: byYear.landmarks,
     paint: {
-      "fill-extrusion-color": ["case", ["get", "later"], "#aeadac", "#ebbc75"],
+      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", monumentColors.landmark],
       "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]],
       "fill-extrusion-opacity": 1,
     },
   });
-  add("city3d-walls", scene.walls);
+  add("city3d-labels", scene.labels);
   addLayer({
-    id: id("city3d-walls"),
-    type: "line",
-    source: id("city3d-walls"),
+    id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 11.5,
+    filter: byYear.labels,
     paint: {
-      "line-color": "#8c3b2e",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4],
-    },
-  });
-  add("city3d-labels", isRome ? romeDisplayData(scene.labels) : {
-    ...scene.labels,
-    // The first named landmarks in the authored scene are its orientation anchors.
-    features: scene.labels.features.map((feature, index) => ({
-      ...feature, properties: { ...feature.properties, labelPriority: index < 3 ? 0 : 1 },
-    })),
-  });
-  addLayer({
-    id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 12.2,
-    filter: ["==", ["get", "labelPriority"], 0],
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.2, 2.1, 16, 2.8],
-      "circle-color": ["case", ["get", "later"], "#5e5a52", "#773f27"],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 2.3, 16, 2.8],
+      "circle-color": ["case", ["boolean", ["get", "later"], false], "#5e5a52", "#773f27"],
       "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
     },
   });
@@ -208,36 +209,28 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
     id: id("city3d-labels"),
     type: "symbol",
     source: id("city3d-labels"),
+    filter: byYear.labels,
     layout: {
-      "text-field": isRome ? [
-        "step", ["zoom"],
-        ["case", ["==", ["get", "labelPriority"], 0], ["get", "name"], ""],
-        15.1, ["case", ["<=", ["get", "labelPriority"], 1], ["get", "name"], ""],
-        16.1, ["get", "name"],
-      ] : [
-        "step", ["zoom"],
-        ["case", ["==", ["get", "labelPriority"], 0], ["get", "name"], ""],
-        14.6, ["get", "name"],
-      ],
+      "text-field": ["get", "name"],
       "text-font": ["Noto Sans Bold"],
       "text-size": ["interpolate", ["linear"], ["zoom"], 12.2, 10, 16, 12],
       "text-variable-anchor": ["top", "bottom", "left", "right"],
       "text-radial-offset": 0.6,
       "text-max-width": 7,
-      "text-padding": isRome ? 8 : 14,
+      "text-padding": 10,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
-      "symbol-sort-key": ["-", ["*", ["get", "labelPriority"], 1000], ["coalesce", ["get", "h"], 0]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
     },
     paint: {
-      "text-color": ["case", ["get", "later"], "#5e5a52", "#3b2d1c"],
+      "text-color": ["case", ["boolean", ["get", "later"], false], "#5e5a52", "#3b2d1c"],
       "text-halo-color": "#fffaf0",
       "text-halo-width": 1.6,
     },
   });
+  setMonumentYear(map, scene.name, year);
 }
-
 // Reuse the basemap's mapped modern water for every reconstruction. This is an
 // illustration mask, not a claim about ancient shorelines or river courses.
 export function visibleCityWaterMask(map: MapLibreMap) {

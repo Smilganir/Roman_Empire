@@ -1,11 +1,12 @@
 import { LngLat, Point, type Map } from "maplibre-gl";
 import type { CityScene } from "./city3d";
+import { CITY_MONUMENTS } from "./cityMonuments";
 
-const PITCH = 38;
-const POINT_ZOOM = 16.1;
+const PITCH = 52;
+const POINT_ZOOM = 13.8;
 const EMPTY_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
 
-export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null) {
+export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null, name: string) {
   const points: LngLat[] = [];
   const collect = (positions: unknown) => {
     if (!Array.isArray(positions)) return;
@@ -13,8 +14,21 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
       if (Number.isFinite(positions[0]) && Number.isFinite(positions[1])) points.push(new LngLat(positions[0], positions[1]));
     } else positions.forEach(collect);
   };
-  for (const { geometry } of scene?.boundary.features ?? []) {
+  const focusFeatures = name === "Caesarea Maritima" ? scene?.landmarks.features : scene?.boundary.features;
+  for (const { geometry } of focusFeatures ?? []) {
     if (geometry && "coordinates" in geometry) collect(geometry.coordinates);
+  }
+  // Frame the actual monuments in the foreground and look along the rising ground.
+  // Padding reserves the upper part of the map for the ridge without offsetting
+  // the camera's elevation anchor away from the site.
+  const hillside = name === "Heliopolis (Syria)" ? { bearing: 105, zoom: 15.05, pitch: 71 }
+    : name === "Gerasa" ? { bearing: -65, zoom: 14.8, pitch: 70 } : null;
+  if (hillside) {
+    const sites = (CITY_MONUMENTS[name] ?? []).flatMap(entry => entry.mass ? [entry.mass.center] : []);
+    if (sites.length) {
+      const center = new LngLat(sites.reduce((sum, p) => sum + p[0], 0) / sites.length, sites.reduce((sum, p) => sum + p[1], 0) / sites.length);
+      return { ...hillside, center, padding: { ...EMPTY_PADDING, top: Math.round(map.getCanvas().clientHeight * 0.28) }, duration: 850 };
+    }
   }
   const t = map.transform.clone();
   // MapLibre's globe switches to Mercator at city-scale zoom. Measure the
@@ -24,7 +38,7 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   t.setBearing(0);
   t.setPitch(PITCH);
   const w = t.width, h = t.height;
-  const left = 20, right = w - 20, top = w < 550 ? 62 : 108, bottom = h - (w < 550 ? 148 : 140);
+  const left = 20, right = w - 20, top = w < 550 ? 70 : 90, bottom = h - 48;
   const screenCenter = new Point(w / 2, (top + bottom) / 2);
   const limits = (get: (p: LngLat) => { x: number; y: number }) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

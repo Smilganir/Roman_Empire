@@ -51,7 +51,7 @@ export function showObliqueRelief(map: Map, show: boolean) {
     paint: {
       "hillshade-illumination-anchor": "map",
       "hillshade-illumination-direction": 315,
-      "hillshade-exaggeration": 0.29,
+      "hillshade-exaggeration": 0.53,
       "hillshade-shadow-color": "rgba(79,74,63,0.66)",
       "hillshade-highlight-color": "rgba(255,249,230,0.58)",
       "hillshade-accent-color": "rgba(100,91,70,0.18)",

@@ -1,4 +1,5 @@
 import type { CityScene } from "./city3d";
+import { CITY_MONUMENTS } from "./cityMonuments";
 
 export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; compact: boolean }) {
   const scene = scenes[0];
@@ -6,7 +7,7 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
   const hasRome = scenes.some((entry) => entry.name === "Roma");
   const hasLandmarks = scenes.some((entry) => entry.kind === "landmarks");
   const legend = <>
-    {!isRome && hasRome && <p>Rome's reconstruction shows c. 117 AD.</p>}
+    {!isRome && hasRome && <p>Rome's monuments follow the selected timeline year. Its city outline is a later illustrative boundary.</p>}
     {hasLandmarks && <p>Gold: landmarks with OSM or approximate outlines. Heights estimated{hasRome ? ", except the Colosseum (about 48 m)" : ""}.</p>}
     {scenes.some((entry) => entry.hasOsmBuildings) && <p>Light tan: mapped ancient building outlines.</p>}
     <p>Brown: simulated building blocks.{scenes.some((entry) => entry.hasLater) ? " Gray: buildings after 117 AD." : ""}</p>
@@ -25,7 +26,7 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
         {scene.note && <p>{scene.note}</p>}
         <p>Simulated blocks avoid water on the modern basemap. This does not reconstruct ancient waterways.</p>
         <p>The shaded relief uses modern elevation (Copernicus EU-DEM, USGS SRTM and other Mapzen sources). The hill shading does not raise the ground or buildings. Greens show modern parks and woodland. The trees and stone pattern are decorative, not mapped ancient trees or road surfaces.</p>
-        {scenes.length > 1 && <p>Neighboring scenes are also illustrative and do not change with the timeline.</p>}
+        {scenes.length > 1 && <p>{scenes.some(({ name }) => CITY_MONUMENTS[name]) ? "Neighboring dated monuments follow the selected year. The rest is fixed context." : "Neighboring scenes are also illustrative and do not change with the timeline."}</p>}
       </details>
       {credit}
     </aside>

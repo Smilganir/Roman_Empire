@@ -1001,6 +1001,7 @@ select {
 
 .map-relief-credit {
   position: absolute;
+  max-width: calc(100% - 24px);
   right: 12px;
   bottom: 12px;
   z-index: 3;
@@ -1127,30 +1128,48 @@ select {
 }
 
 .map-stage:has([data-oblique="true"]) .legend-size { display: none; }
-@media (max-width: 900px) {
-  .empire-map[data-oblique="true"] { height: 52vh; }
+.map-exit-city {
+  min-height: 36px;
+  padding: 0 10px;
+  background: #fffaf1;
+  color: #633e28;
+  font: 600 13px/1 system-ui, sans-serif;
+  border: 1px solid #cab6a0;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
+  cursor: pointer;
 }
-
-.oblique-city-key {
+@media (max-width: 900px) {
+  .map-exit-city { min-height: 44px; }
+}
+.map-exit-city:focus-visible { outline: 2px solid #8e582d; outline-offset: 1px; }
+.map-stage:has([data-buildings-active="true"]) :is(.legend-size, .territory-comparison, .event-title, .story-status-note) { display: none; }
+.city-identity {
   position: absolute;
-  top: 84px;
-  left: 9px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  border-radius: 2px;
-  background: #fffdf8;
-  color: #17333d;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  max-width: calc(100% - 150px);
+  padding: 6px 9px;
+  border-radius: 4px;
+  color: #442f23;
+  background: #fffcf0e8;
+  text-align: right;
+  font: 700 13px/1.25 Cinzel, Georgia, serif;
   pointer-events: none;
-  font: 600 11px/1.25 system-ui, sans-serif;
 }
-.oblique-city-key i { width: 10px; height: 10px; border-radius: 50%; background: #244c58; }
-
-@media (max-width: 900px) {
-  .oblique-city-key { top: auto; bottom: 12px; left: 12px; }
+.city3d-status { top: 56px; }
+.map-relief-credit a { color: inherit; }
+.monument-inspect {
+  display: block;
+  margin-top: 6px;
+  padding: 0 8px;
+  min-height: 32px;
+  color: #633e28;
+  background: #fffaf1;
+  border: 1px solid #cab6a0;
+  border-radius: 4px;
+  font: 600 12px/1.25 system-ui, sans-serif;
+  cursor: pointer;
 }
-@media (max-width: 900px) {
-  [data-oblique="true"][data-buildings-active="false"] .blue-territory-key { top: auto; bottom: 35px; left: 12px; }
-}
+@media (max-width: 900px) { .monument-inspect { min-height: 44px; } }
