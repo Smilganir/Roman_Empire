@@ -1,7 +1,7 @@
 import correctionsFile from "./data/corrections.json";
 import type { AppData } from "./loadData";
 import type { Emperor, TimelineRow } from "./types";
-import { YEAR_VALUES } from "./constants";
+import { isTerritoryVisible, YEAR_VALUES } from "./constants";
 
 export interface Correction {
   id: string;
@@ -88,10 +88,11 @@ export function applyCorrections(data: AppData): AppData {
 
   timeline = applyCaptions(timeline);
 
+  const finalYear = YEAR_VALUES[YEAR_VALUES.length - 1];
   const conquestAreasKm2: Record<string, number> = {};
   for (const feature of provinces.features) {
     const emperor = feature.properties.emperor;
-    if (!emperor) continue;
+    if (!emperor || !isTerritoryVisible(feature.properties.cleanYear, feature.properties.territoryVisibleUntil, finalYear)) continue;
     conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + (feature.properties.areaKm2 ?? 0);
   }
   stats.conquestAreasKm2 = conquestAreasKm2;
@@ -102,7 +103,8 @@ export function applyCorrections(data: AppData): AppData {
     const category = properties?.class;
     const km = properties?.lengthKm;
     if ((category === "Major Road" || category === "Minor Road") &&
-        typeof km === "number" && Number.isFinite(km) && km >= 0) {
+        typeof km === "number" && Number.isFinite(km) && km >= 0 &&
+        isTerritoryVisible(properties.territoryVisibleFrom, properties.territoryVisibleUntil, finalYear)) {
       stats.roadKm[category] += km;
     }
   }
@@ -118,6 +120,7 @@ export function applyCorrections(data: AppData): AppData {
     stats,
     stepperYears: stepperYears(timeline),
     storyCheckpoints: data.storyCheckpoints,
+    storyStatusNotes: data.storyStatusNotes,
   };
 }
 

@@ -1055,3 +1055,16 @@ select {
 @media (min-width: 901px) { .map-stage:has(.story-method-link) .pies { bottom: 32px; } }
 
 .donut-card:has([data-slice="Unclassified"]) { height: 207px; }
+
+.story-status-note {
+  background: #fffcf3;
+  border: 1px solid #d6c8ae;
+  border-radius: 4px;
+  color: #473a29;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 5px auto 6px;
+  max-width: 33ch;
+  padding: 5px 8px;
+}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, cityStartLabel, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
@@ -57,7 +57,7 @@ export default function App() {
       ),
     ];
     const checkpoint = data.storyCheckpoints[year];
-    if (checkpoint) titles.push(checkpoint);
+    if (checkpoint && !titles.includes(checkpoint)) titles.push(checkpoint);
     if (titles.length) return titles.join("\n");
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
@@ -79,14 +79,14 @@ export default function App() {
   const empGroup = highlight.group ?? "None";
   const visibleRoads = useMemo(() => data ? {
     ...data.roads,
-    features: data.roads.features.filter(({ properties }) => properties.territoryVisibleFrom <= year),
+    features: data.roads.features.filter(({ properties }) => isTerritoryVisible(properties.territoryVisibleFrom, properties.territoryVisibleUntil, year)),
   } : null, [data, year]);
   const finalTotals = useMemo(() => {
     if (!data) return null;
     const roadKm = data.roads.features.reduce((sum, { properties }) =>
-      sum + (properties.territoryVisibleFrom <= LAST_YEAR ? properties.lengthKm : 0), 0);
+      sum + (isTerritoryVisible(properties.territoryVisibleFrom, properties.territoryVisibleUntil, LAST_YEAR) ? properties.lengthKm : 0), 0);
     const areaKm2 = data.provinces.features.reduce((sum, { properties }) =>
-      sum + (properties.cleanYear != null && properties.cleanYear <= LAST_YEAR ? properties.areaKm2 : 0), 0);
+      sum + (isTerritoryVisible(properties.cleanYear, properties.territoryVisibleUntil, LAST_YEAR) ? properties.areaKm2 : 0), 0);
     return { roadKm, areaKm2 };
   }, [data]);
   const yearStats = useMemo(() => {
@@ -94,8 +94,8 @@ export default function App() {
     const conquestAreasKm2: Record<string, number> = {};
     const territoryKm2 = { Empire: 0, Republic: 0, Unclassified: 0 };
     for (const { properties } of data.provinces.features) {
-      const { cleanYear, areaKm2, emperor, group } = properties;
-      if (cleanYear == null || cleanYear > year) continue;
+      const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
+      if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
       territoryKm2[group ?? "Unclassified"] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
@@ -192,9 +192,12 @@ export default function App() {
                 </div>
               </div>
               <div className="event-title">{title}</div>
+              {data.storyStatusNotes.filter((note) => isTerritoryVisible(note.from, note.until, year)).map((note) => (
+                <div className="story-status-note" role="status" key={note.text}>{note.text}</div>
+              ))}
               {missingConquests && (
                 <div className="event-title" role="status">
-                  {highlight.emperor}: no recorded conquests by this year.
+                  {highlight.emperor}: no attributed area shown in this year.
                 </div>
               )}
               <TerritoryComparison
@@ -254,7 +257,7 @@ export default function App() {
             <SizeLegend />
             <div className="attr">
               <div>Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
-              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Border notes: Iberia and Tunisia</a></div>
+              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Border notes: Iberia and North Africa</a></div>
             </div>
 
             {(hoverEvents || hoverCity) && (

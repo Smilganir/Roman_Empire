@@ -167,3 +167,8 @@ export function cityStartLabel(start: number | null): string {
 export function asset(path: string): string {
   return `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
 }
+
+/** Start is inclusive and end is exclusive. These are story display dates. */
+export function isTerritoryVisible(from: number | null, until: number | undefined, year: number): boolean {
+  return from != null && from <= year && (until === undefined || year < until);
+}

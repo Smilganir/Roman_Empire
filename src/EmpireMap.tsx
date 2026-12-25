@@ -1,3 +1,4 @@
+import { isTerritoryVisible } from "./constants";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import CityPanel from "./CityPanel";
@@ -374,8 +375,7 @@ export default function EmpireMap({
 
     const apply = () => {
       const visible = provinces.features.filter((f) => {
-        const cy = f.properties.cleanYear;
-        return cy != null && cy <= year;
+        return isTerritoryVisible(f.properties.cleanYear, f.properties.territoryVisibleUntil, year);
       });
       const provinceFc: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",

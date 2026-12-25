@@ -15,6 +15,13 @@ export interface TerritoryRoadProps {
   lengthKm: number;
   /** First dashboard year covering this span, not the age of the road. */
   territoryVisibleFrom: number;
+  territoryVisibleUntil?: number;
+}
+
+interface StoryStatusNote {
+  from: number;
+  until: number;
+  text: string;
 }
 
 interface StoryBorderPatch {
@@ -23,6 +30,8 @@ interface StoryBorderPatch {
   replace: string[];
   selectableYears: number[];
   checkpoints?: Record<string, string>;
+  captionOverrides?: Record<string, string>;
+  statusNotes?: StoryStatusNote[];
   features: AppData["provinces"]["features"];
 }
 
@@ -36,6 +45,7 @@ export interface AppData {
   stats: Stats;
   stepperYears: number[];
   storyCheckpoints: Record<string, string>;
+  storyStatusNotes: StoryStatusNote[];
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -71,6 +81,12 @@ export async function loadData(): Promise<AppData> {
     stats,
     stepperYears: [],
     storyCheckpoints: patch.checkpoints ?? {},
+    storyStatusNotes: patch.statusNotes ?? [],
+  });
+  app.timeline = app.timeline.map((row) => {
+    const y = Math.trunc(row.cleanYear);
+    if (!row.eventTitle || row.eventTitle !== patch.captionOverrides?.[y]) return row;
+    return { ...row, established: null, eventTitle: app.storyCheckpoints[y] ?? null };
   });
   app.stepperYears = [...new Set([...app.stepperYears, ...patch.selectableYears])].sort((a, b) => a - b);
   return app;

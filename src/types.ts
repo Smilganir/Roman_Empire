@@ -17,6 +17,7 @@ export interface ProvinceProps {
   name: string;
   established: string | null;
   cleanYear: number | null;
+  territoryVisibleUntil?: number;
   emperor: string | null;
   eventTitle: string | null;
   group: "Empire" | "Republic" | null;
