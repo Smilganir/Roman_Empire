@@ -1442,7 +1442,7 @@
       },
       "newValue": {
         "year": -27,
-        "title": "Octavian is given the title of Augustus, marking the beginning of the Roman Empire"
+        "title": "Octavian receives the title Augustus, the conventional start of the Principate"
       },
       "source": "https://en.wikipedia.org/wiki/Augustus",
       "note": "Title granted on 16 January 27 BC."
@@ -10469,6 +10469,1108 @@
       "newValue": 20.7667,
       "source": "https://www.getty.edu/vow/TGNFullDisplay?english=Y&find=&nation=&place=&subjectid=7010713",
       "note": "Getty TGN 7010713: Actium on the mouth of the Ambracian Gulf. Gazetteer point, not an exact position of the fleets."
+    },
+    {
+      "id": "event.audit.rubicon.event",
+      "dataset": "events",
+      "match": {
+        "event": "Julius Caesar crosses the Rubicon River \nand begins a civil war against Pompey the Great"
+      },
+      "field": "event",
+      "oldValue": "Julius Caesar crosses the Rubicon River \nand begins a civil war against Pompey the Great",
+      "newValue": "Caesar crosses the Rubicon and begins the civil war against Pompey. Approximate river vicinity; the exact crossing is unknown.",
+      "source": "https://www.livius.org/articles/person/caesar/caesar-06",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.pharsalus.event",
+      "dataset": "events",
+      "match": {
+        "event": "Julius Caesar defeats Pompey \nin the Great at the Battle of Pharsalus"
+      },
+      "field": "event",
+      "oldValue": "Julius Caesar defeats Pompey \nin the Great at the Battle of Pharsalus",
+      "newValue": "Caesar defeats Pompey at Pharsalus. Approximate battlefield area; the exact site is debated.",
+      "source": "https://www.cambridge.org/core/journals/annual-of-the-british-school-at-athens/article/abs/battlefield-of-pharsalos/E4F92265B54DDA5C63229DBB09B627BE",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.britain.event",
+      "dataset": "events",
+      "match": {
+        "event": "Claudius conquers Britain"
+      },
+      "field": "event",
+      "oldValue": "Claudius conquers Britain",
+      "newValue": "Roman forces invade Britain under Claudius. Control expands over decades. Approximate south-east landing area; the landing site is debated.",
+      "source": "https://www.english-heritage.org.uk/learn/story-of-england/romans/invasion/",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.gallic.event",
+      "dataset": "events",
+      "match": {
+        "event": "Julius Caesar begins \nhis conquest of Gaul"
+      },
+      "field": "event",
+      "oldValue": "Julius Caesar begins \nhis conquest of Gaul",
+      "newValue": "Caesar begins the Gallic War. Geneva marks the Rhône and Helvetian migration context, not an exact battle site.",
+      "source": "https://dcc.dickinson.edu/caesar/book-1/chapter-1-6",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.masada.event",
+      "dataset": "events",
+      "match": {
+        "event": "Masada, the last stronghold of the\n Jewish Revolt, falls to the Romans"
+      },
+      "field": "event",
+      "oldValue": "Masada, the last stronghold of the\n Jewish Revolt, falls to the Romans",
+      "newValue": "Roman forces capture Masada, a last stronghold of the Jewish Revolt. The date is disputed.",
+      "source": "https://assets.press.princeton.edu/chapters/s13482.pdf",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.masada.yearLabel",
+      "dataset": "events",
+      "match": {
+        "event": "Masada, the last stronghold of the\n Jewish Revolt, falls to the Romans"
+      },
+      "field": "yearLabel",
+      "oldValue": "73 AD",
+      "newValue": "c. 73–74 AD",
+      "source": "https://assets.press.princeton.edu/chapters/s13482.pdf",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.vesuvius.event",
+      "dataset": "events",
+      "match": {
+        "event": "Vesuvius erupts and destroys \nthe cities of Pompeii and Herculaneum"
+      },
+      "field": "event",
+      "oldValue": "Vesuvius erupts and destroys \nthe cities of Pompeii and Herculaneum",
+      "newValue": "Mount Vesuvius erupts, burying Pompeii and Herculaneum. This marker shows the summit area. The date within AD 79 is disputed.",
+      "source": "https://volcano.si.edu/volcano.cfm?vn=211020",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.vesuvius.lon",
+      "dataset": "events",
+      "match": {
+        "event": "Vesuvius erupts and destroys \nthe cities of Pompeii and Herculaneum"
+      },
+      "field": "lon",
+      "oldValue": 14.4058,
+      "newValue": 14.426,
+      "source": "https://volcano.si.edu/volcano.cfm?vn=211020",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.vesuvius.lat",
+      "dataset": "events",
+      "match": {
+        "event": "Vesuvius erupts and destroys \nthe cities of Pompeii and Herculaneum"
+      },
+      "field": "lat",
+      "oldValue": 40.7594,
+      "newValue": 40.821,
+      "source": "https://volcano.si.edu/volcano.cfm?vn=211020",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.actium.event",
+      "dataset": "events",
+      "match": {
+        "event": "Octavian defeats Mark Antony \nat the Battle of Actium"
+      },
+      "field": "event",
+      "oldValue": "Octavian defeats Mark Antony \nat the Battle of Actium",
+      "newValue": "At the Battle of Actium, Octavian defeats the forces of Mark Antony and Cleopatra. This marker shows the Ambracian Gulf site, not the position of the fleets.",
+      "source": "https://kids.britannica.com/scholars/article/Battle-of-Actium/3612",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.philippi.event",
+      "dataset": "events",
+      "match": {
+        "event": "Mark Antony and Octavian defeat the assassins\n of Julius Caesar at the Battle of Philippi"
+      },
+      "field": "event",
+      "oldValue": "Mark Antony and Octavian defeat the assassins\n of Julius Caesar at the Battle of Philippi",
+      "newValue": "Mark Antony and Octavian defeat Caesar's assassins in two battles near Philippi. The battlefield locations are debated.",
+      "source": "https://classicalstudies.org/site-battle-philippi-42-bce",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.dacia.event",
+      "dataset": "events",
+      "match": {
+        "event": "Trajan begins his conquest of Dacia"
+      },
+      "field": "event",
+      "oldValue": "Trajan begins his conquest of Dacia",
+      "newValue": "Trajan campaigns in Dacia in AD 101–102 and 105–106. Regional campaign marker, not a precise starting point.",
+      "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
+      "note": "Regional campaign marker. This is neither Ulpia Traiana Sarmizegetusa nor a label for a confirmed battle site."
+    },
+    {
+      "id": "event.audit.rome.remove",
+      "dataset": "events",
+      "match": {
+        "event": "73 BC : Spartacus leads a slave revolt against Rome and fails after 2 years\n44 BC: Julius Caesar is assassinated\n27 BC:  Octavian is given the title of Augustus, marking the beginning of the Roman Empire\n64 AD: The Great Fire of Rome destroys much of the city\n70 AD:  Vespasian begins construction on the Colosseum"
+      },
+      "field": "remove",
+      "oldValue": null,
+      "newValue": true,
+      "source": "https://kids.britannica.com/scholars/article/Third-Servile-War/630349",
+      "note": "Chronology or map-site context; site markers are not exact battlefield positions."
+    },
+    {
+      "id": "event.audit.add.capua-revolt",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "capua-revolt",
+        "event": "Spartacus and other gladiators escape from a school in Capua, beginning the Third Servile War.",
+        "eventYear": -73,
+        "yearLabel": "73 BC",
+        "lon": 14.256289,
+        "lat": 41.081428,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://kids.britannica.com/scholars/article/Third-Servile-War/630349",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.rome-assassination",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "rome-assassination",
+        "event": "Caesar is assassinated at a Senate meeting at the Theatre of Pompey complex. Rome city marker.",
+        "eventYear": -44,
+        "yearLabel": "44 BC",
+        "lon": 12.485098,
+        "lat": 41.892777,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/porticopompey.html",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.rome-augustus",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "rome-augustus",
+        "event": "Octavian receives the title Augustus, the conventional start of the Principate.",
+        "eventYear": -27,
+        "yearLabel": "27 BC",
+        "lon": 12.485098,
+        "lat": 41.892777,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.metmuseum.org/toah/hd/roru/hd%5Froru.htm",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.rome-fire",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "rome-fire",
+        "event": "The Great Fire destroys much of Rome. Ancient accounts of responsibility are disputed.",
+        "eventYear": 64,
+        "yearLabel": "64 AD",
+        "lon": 12.485098,
+        "lat": 41.892777,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.pbs.org/wnet/secrets/great-fire-rome-background/1446/",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.colosseum-building",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "colosseum-building",
+        "event": "Vespasian begins building the Flavian Amphitheatre.",
+        "eventYear": 70,
+        "yearLabel": "Early 70s AD",
+        "lon": 12.4922,
+        "lat": 41.8902,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.colosseum-opens",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "colosseum-opens",
+        "event": "Titus opens the Flavian Amphitheatre, now called the Colosseum.",
+        "eventYear": 80,
+        "yearLabel": "80 AD",
+        "lon": 12.4922,
+        "lat": 41.8902,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.jerusalem-siege",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "jerusalem-siege",
+        "event": "Titus commands the Roman siege of Jerusalem under Emperor Vespasian. Roman forces take the city.",
+        "eventYear": 70,
+        "yearLabel": "70 AD",
+        "lon": 35.235357,
+        "lat": 31.777766,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.brepolsonline.net/content/journals/10.1484/J.LA.5.150541",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.pompeii-buried",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "pompeii-buried",
+        "event": "Vesuvius buries Pompeii. This is the settlement site, not the volcano summit.",
+        "eventYear": 79,
+        "yearLabel": "79 AD",
+        "lon": 14.484821,
+        "lat": 40.749283,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://whc.unesco.org/en/list/829/",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "event.audit.add.herculaneum-buried",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "herculaneum-buried",
+        "event": "Vesuvius buries Herculaneum. This is the settlement site, not the volcano summit.",
+        "eventYear": 79,
+        "yearLabel": "79 AD",
+        "lon": 14.3473,
+        "lat": 40.806,
+        "imageUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://topostext.org/place/408143UHer",
+      "note": "Only appears from the named year. An approximate period may use its earliest supported year as the slider anchor."
+    },
+    {
+      "id": "city.audit.Londinium.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Londinium",
+        "modern": "London"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "London Museum dates the founding of Roman Londinium to about 47–50 AD, earlier than the Oxford catalogue start.",
+      "source": "https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Lepcis Magna.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lepcis Magna",
+        "modern": "Lebda"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "A Phoenician trading port existed here in the 7th century BC, long before the Oxford catalogue start.",
+      "source": "https://whc.unesco.org/en/list/183/",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Memphis.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Memphis",
+        "modern": "Kom Rabia"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "Memphis was the first capital of ancient Egypt, long before the Oxford catalogue start.",
+      "source": "https://whc.unesco.org/en/list/86/",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Hierosolyma.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "Jerusalem predates this catalogue date. Aelia Capitolina was a later Roman name.",
+      "source": "https://archaeology.huji.ac.il/city-david",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Petra.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Petra",
+        "modern": "Petra"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "Petra was a Nabataean centre. The Oxford catalogue start is not a foundation date.",
+      "source": "https://whc.unesco.org/en/list/326/",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Carthago.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Carthago",
+        "modern": "Tunis"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "The Phoenician and Punic city preceded Rome’s destruction of Carthage in 146 BC. The later Roman colony is a separate phase.",
+      "source": "https://www.doaks.org/resources/north-africa/urbanism/carthage",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Sarmizegetusa.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Sarmizegetusa",
+        "modern": "Hunedoara"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "This colony, founded under Trajan, is Ulpia Traiana Sarmizegetusa, not the Dacian capital Sarmizegetusa Regia.",
+      "source": "https://ran.cimec.ro/sel.asp?Lang=EN&descript=sarmizegetusa-sarmizegetusa-hunedoara-colonia-ulpia-traiana-augusta-dacica-sarmizegetusa-cod-sit-ran-91063.01",
+      "note": "Separate settlement history from the catalogue date."
+    },
+    {
+      "id": "city.audit.Sarmizegetusa.displayName",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Sarmizegetusa",
+        "modern": "Hunedoara"
+      },
+      "field": "displayName",
+      "oldValue": null,
+      "newValue": "Ulpia Traiana Sarmizegetusa",
+      "source": "https://ran.cimec.ro/sel.asp?Lang=EN&descript=sarmizegetusa-sarmizegetusa-hunedoara-colonia-ulpia-traiana-augusta-dacica-sarmizegetusa-cod-sit-ran-91063.01",
+      "note": "Identifies the Roman colony without changing its 3D scene key or location."
+    },
+    {
+      "id": "emperor.audit.Pompey the Great.rulingYearsLabel",
+      "dataset": "emperors",
+      "match": {
+        "name": "Pompey the Great"
+      },
+      "field": "rulingYearsLabel",
+      "oldValue": "79–48 BC",
+      "newValue": "79–48 BC shown · Republican career, not a reign",
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Julius Caesar.rulingYearsLabel",
+      "dataset": "emperors",
+      "match": {
+        "name": "Julius Caesar"
+      },
+      "field": "rulingYearsLabel",
+      "oldValue": "49–44 BC",
+      "newValue": "49–44 BC shown · civil war and dictatorship",
+      "source": "https://www.livius.org/articles/person/caesar/caesar-06",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Vespasian.rulingYearsLabel",
+      "dataset": "emperors",
+      "match": {
+        "name": "Vespasian"
+      },
+      "field": "rulingYearsLabel",
+      "oldValue": "69 AD - 79 AD",
+      "newValue": "December 69–79 AD · acclaimed in July 69",
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Vespasian.ruleStart",
+      "dataset": "emperors",
+      "match": {
+        "name": "Vespasian"
+      },
+      "field": "ruleStart",
+      "oldValue": 69,
+      "newValue": 69.97,
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Pompey the Great.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Pompey the Great"
+      },
+      "field": "shortSummary",
+      "oldValue": "One of the most successful Roman generals of all time. He conquered the Mediterranean Sea, making it a Roman lake, and expanded the Roman Empire into Asia and Africa.",
+      "newValue": "Roman Republican general. He led a command against piracy in 67 BC and reorganised Rome’s eastern territories. Caesar defeated him at Pharsalus in 48 BC; Pompey was killed in Egypt.",
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Pompey the Great.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Pompey the Great"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Pompey the Great, a prominent Roman general and statesman, rose to power through military victories and political alliances. He formed a triumvirate with Caesar and Crassus, but tensions led to a civil war. Pompey was defeated by Caesar at the Battle of Pharsalus and assassinated in Egypt. His legacy is complex, with both admiration for his abilities and criticism for his role in the downfall of the Roman Republic.",
+      "newValue": "Roman Republican general. He led a command against piracy in 67 BC and reorganised Rome’s eastern territories. Caesar defeated him at Pharsalus in 48 BC; Pompey was killed in Egypt.",
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Julius Caesar.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Julius Caesar"
+      },
+      "field": "shortSummary",
+      "oldValue": "A brilliant general and politician who transformed the Roman Republic into the Roman Empire. He conquered Gaul, Britain, and parts of Germany.",
+      "newValue": "Roman Republican general and dictator, not an emperor. His Gallic command preceded the civil war that began in 49 BC. He was assassinated in 44 BC.",
+      "source": "https://www.livius.org/articles/person/caesar/caesar-06",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Julius Caesar.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Julius Caesar"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Julius Caesar was a Roman general, statesman, and dictator who transformed the Roman Republic into the Roman Empire. Born in 100 BC, he gained prominence through military victories and political maneuvering. Caesar expanded the empire through conquests, including Gaul, and won a famous victory in the Roman Civil War. He implemented reforms, like the Julian calendar, and granted citizenship to non-Roman inhabitants. However, his growing influence led to resentment, and he was assassinated in 44 BC. Despite his death, his legacy lived on through his adopted heir, Octavian, who became the first Roman Emperor. Caesar's achievements and leadership are still admired today.",
+      "newValue": "Roman Republican general and dictator, not an emperor. His Gallic command preceded the civil war that began in 49 BC. He was assassinated in 44 BC.",
+      "source": "https://www.livius.org/articles/person/caesar/caesar-06",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Vespasian.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Vespasian"
+      },
+      "field": "shortSummary",
+      "oldValue": "Flavian dynasty, construction of the Colosseum, conquest of Judea.",
+      "newValue": "Troops acclaimed Vespasian in July 69 while Vitellius still held Rome. The Senate recognised him in December. He founded the Flavian dynasty.",
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Vespasian.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Vespasian"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Vespasian, a Roman emperor from 69 to 79 AD, was born in 9 AD in Italy. He rose to power during a period of civil war and successfully defeated his rivals to establish the Flavian dynasty. As emperor, Vespasian focused on restoring stability and rebuilding Rome. He implemented economic reforms, built infrastructure, and initiated the construction of the Colosseum. Despite criticism for his strict financial policies, Vespasian's efforts to restore Rome's finances were largely successful. He also prioritized military campaigns, expanding the Roman Empire's territories. Vespasian was respected for his straightforward approach to governance and his reign is seen as a period of stability and prosperity.",
+      "newValue": "Troops acclaimed Vespasian in July 69 while Vitellius still held Rome. The Senate recognised him in December. He founded the Flavian dynasty.",
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Titus.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Titus"
+      },
+      "field": "shortSummary",
+      "oldValue": "Siege of Jerusalem, eruption of Mount Vesuvius.",
+      "newValue": "Titus commanded at the siege of Jerusalem in 70 AD under Vespasian. His own reign began in 79, the year Vesuvius erupted in Campania. He opened the Colosseum in 80.",
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Titus.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Titus"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Titus, a Roman emperor from 79 to 81 AD, is remembered for his successful reign focused on rebuilding Rome after the eruption of Mount Vesuvius. He was known for his generosity and popularity, organizing extravagant games and spectacles for the people. Despite his short time in power, Titus established a positive reputation as a capable and benevolent ruler.",
+      "newValue": "Titus commanded at the siege of Jerusalem in 70 AD under Vespasian. His own reign began in 79, the year Vesuvius erupted in Campania. He opened the Colosseum in 80.",
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Caligula.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Caligula"
+      },
+      "field": "shortSummary",
+      "oldValue": "The third Roman emperor. He was known for his eccentricity and brutality. He was assassinated by the Praetorian Guard after only four years in power.",
+      "newValue": "Emperor from 37 to 41 AD. Members of the Praetorian Guard assassinated him. Hostile ancient accounts do not establish a medical diagnosis.",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Caligula.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Caligula"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Caligula, the third Roman emperor from 37 AD to 41 AD, gained popularity initially for his beneficial policies. However, his erratic behavior and mental instability soon became evident. He indulged in extravagant spending, declared himself a god, and engaged in acts of cruelty and debauchery. Caligula's reign was marked by political assassinations, persecution of senators, and a disregard for traditional Roman values. He was eventually assassinated by the Praetorian Guard, ending his tumultuous rule.",
+      "newValue": "Emperor from 37 to 41 AD. Members of the Praetorian Guard assassinated him. Hostile ancient accounts do not establish a medical diagnosis.",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Nero.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Nero"
+      },
+      "field": "shortSummary",
+      "oldValue": "The fifth and last Roman emperor of the Julio-Claudian dynasty. He was a talented artist and musician, but he was also a cruel and vindictive ruler. He persecuted Christians and Jews, and he ordered the execution of his own mother and wife. He committed suicide after being overthrown by the Praetorian Guard.",
+      "newValue": "Emperor from 54 to 68 AD. The Great Fire struck Rome in 64; ancient accounts do not establish that Nero started it. His death ended Julio-Claudian rule.",
+      "source": "https://www.pbs.org/wnet/secrets/great-fire-rome-background/1446/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Nero.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Nero"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Nero, a Roman emperor from 54 to 68 AD, is remembered as a cruel and extravagant ruler. He persecuted Christians, blamed them for the Great Fire of Rome in 64 AD, and lived a lavish lifestyle. Despite this, he implemented some positive reforms, like reducing taxes and improving slave rights. However, his reign ended in rebellion and his suicide, marking the end of the Julio-Claudian dynasty.",
+      "newValue": "Emperor from 54 to 68 AD. The Great Fire struck Rome in 64; ancient accounts do not establish that Nero started it. His death ended Julio-Claudian rule.",
+      "source": "https://www.pbs.org/wnet/secrets/great-fire-rome-background/1446/",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Domitian.shortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Domitian"
+      },
+      "field": "shortSummary",
+      "oldValue": "The second Roman emperor of the Flavian dynasty. He was a paranoid and suspicious ruler who persecuted his enemies. He was assassinated by a group of conspirators, including his own wife.",
+      "newValue": "Emperor from 81 to 96 AD, after Titus. Later Roman writers portrayed him as a tyrant; their accounts do not establish his personal motives. He was assassinated in 96.",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "emperor.audit.Domitian.emperorShortSummary",
+      "dataset": "emperors",
+      "match": {
+        "name": "Domitian"
+      },
+      "field": "emperorShortSummary",
+      "oldValue": "Domitian, a Roman emperor from 81 AD to 96 AD, was the son of Vespasian and succeeded his brother Titus. He is remembered as a tyrant for his autocratic rule and harsh policies, including the persecution of senators and intellectuals. Domitian expanded the Roman Empire through military campaigns in Britain and Germany. Despite his controversial reign, he implemented administrative reforms and undertook notable building projects such as the Flavian Palace and the Colosseum. He was assassinated in 96 AD, ending the Flavian dynasty.",
+      "newValue": "Emperor from 81 to 96 AD, after Titus. Later Roman writers portrayed him as a tyrant; their accounts do not establish his personal motives. He was assassinated in 96.",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Historically scoped role, dates and biography; no geometry changes."
+    },
+    {
+      "id": "caption.audit.pompey-start",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": -79,
+        "title": "Career of Pompey the Great"
+      },
+      "newValue": {
+        "year": -79,
+        "title": "The timeline opens during Pompey’s career in the late Roman Republic"
+      },
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "This is the viewport start, not a date for the start of Pompey’s career."
+    },
+    {
+      "id": "caption.audit.spartacus",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": -73,
+        "title": "Spartacus escapes from Capua; the Third Servile War begins"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Third-Servile-War/630349",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.pompey-piracy",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": -67,
+        "title": "The Roman Republic gives Pompey a command against piracy"
+      },
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.pompey-death",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": -48,
+        "title": "Pompey is killed in Egypt after defeat at Pharsalus"
+      },
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.actium",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": -31,
+        "title": "Octavian defeats Mark Antony at the Battle of Actium"
+      },
+      "newValue": {
+        "year": -31,
+        "title": "Octavian defeats the forces of Mark Antony and Cleopatra at Actium"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Battle-of-Actium/3612",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.egypt",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": -30,
+        "title": "Augustus Conquers Aegyptus"
+      },
+      "newValue": {
+        "year": -30,
+        "title": "Octavian takes Egypt after defeating Antony and Cleopatra at Actium"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Battle-of-Actium/3612",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.britain",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 43,
+        "title": "Claudius Conquers Britannia"
+      },
+      "newValue": {
+        "year": 43,
+        "title": "Roman forces invade Britain under Claudius; control expands over decades"
+      },
+      "source": "https://www.english-heritage.org.uk/learn/story-of-england/romans/invasion/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.galba",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 68,
+        "title": "Galba becomes emperor"
+      },
+      "newValue": {
+        "year": 68,
+        "title": "After Nero’s death, Galba is recognised as emperor"
+      },
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.vespasian",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 69,
+        "title": "Vespasian Reign Start"
+      },
+      "newValue": {
+        "year": 69,
+        "title": "Otho and Vitellius hold power in turn. Troops acclaim Vespasian in July; the Senate recognises him in December"
+      },
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.jerusalem",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": 70,
+        "title": "Titus commands the siege of Jerusalem under Vespasian; Roman forces take the city"
+      },
+      "source": "https://www.brepolsonline.net/content/journals/10.1484/J.LA.5.150541",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.building",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 70,
+        "title": "Vespasian begins construction on the Colosseum"
+      },
+      "newValue": {
+        "year": 70,
+        "title": "Vespasian begins building the Colosseum in the early 70s"
+      },
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.masada",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 73,
+        "title": "Masada, the last stronghold of the Jewish Revolt, falls to the Romans"
+      },
+      "newValue": {
+        "year": 73,
+        "title": "Romans capture Masada (c. 73–74 AD; the date is debated)"
+      },
+      "source": "https://assets.press.princeton.edu/chapters/s13482.pdf",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.colosseum",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": 80,
+        "title": "Titus opens the Colosseum"
+      },
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.dacia-first",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 101,
+        "title": "Trajan begins his conquest of Dacia"
+      },
+      "newValue": {
+        "year": 101,
+        "title": "Trajan’s first Dacian campaign (101–102 AD) begins"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.dacia-second",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": 105,
+        "title": "Trajan’s second Dacian campaign (105–106 AD) begins"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.dacia-province",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 106,
+        "title": "Trajan conquers Dacia"
+      },
+      "newValue": {
+        "year": 106,
+        "title": "After the second campaign, Rome establishes the province of Dacia"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.arabia",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 106,
+        "title": "Trajan Conquers Arabia"
+      },
+      "newValue": {
+        "year": 106,
+        "title": "Rome annexes the Nabataean kingdom, forming the province of Arabia"
+      },
+      "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.armenia",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": null,
+      "newValue": {
+        "year": 114,
+        "title": "Trajan campaigns in Armenia and annexes it"
+      },
+      "source": "https://www.iranicaonline.org/articles/trajan/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.east",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 116,
+        "title": "Trajan Conquers Armenia Mesopotamia"
+      },
+      "newValue": {
+        "year": 116,
+        "title": "Trajan’s Mesopotamian campaigns reach their furthest extent; Roman control is brief"
+      },
+      "source": "https://www.iranicaonline.org/articles/trajan/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "caption.audit.end",
+      "dataset": "captions",
+      "match": {},
+      "field": "title",
+      "oldValue": {
+        "year": 117,
+        "title": "In 117 AD, we witness the zenith of the Roman Empire. Click on the timeline to delve into its foundation"
+      },
+      "newValue": {
+        "year": 117,
+        "title": "The timeline closes at Trajan’s death. Hadrian withdrew from several recent eastern acquisitions"
+      },
+      "source": "https://www.iranicaonline.org/articles/trajan/",
+      "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
+    },
+    {
+      "id": "emperor.audit.Augustus.ruleStart",
+      "dataset": "emperors",
+      "match": {
+        "name": "Augustus"
+      },
+      "field": "ruleStart",
+      "oldValue": -31,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Tarraconensis",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Augustus.rulingYearsLabel",
+      "dataset": "emperors",
+      "match": {
+        "name": "Augustus"
+      },
+      "field": "rulingYearsLabel",
+      "oldValue": "31 BC – 14 AD",
+      "newValue": "27 BC–14 AD · took Egypt in 30 BC",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Tarraconensis",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Nerva.dynastyLabel",
+      "dataset": "emperors",
+      "match": {
+        "name": "Nerva"
+      },
+      "field": "dynastyLabel",
+      "oldValue": "The \"Five \nGood Emperors\"",
+      "newValue": "Nerva and Trajan\n(first two of the Five Good Emperors)",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Nerva.dynastyPeriod",
+      "dataset": "emperors",
+      "match": {
+        "name": "Nerva"
+      },
+      "field": "dynastyPeriod",
+      "oldValue": "96 AD - 180 AD",
+      "newValue": "AD 96–117 shown; the sequence continued after Trajan.",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Trajan.dynastyLabel",
+      "dataset": "emperors",
+      "match": {
+        "name": "Trajan"
+      },
+      "field": "dynastyLabel",
+      "oldValue": "The \"Five \nGood Emperors\"",
+      "newValue": "Nerva and Trajan\n(first two of the Five Good Emperors)",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Trajan.dynastyPeriod",
+      "dataset": "emperors",
+      "match": {
+        "name": "Trajan"
+      },
+      "field": "dynastyPeriod",
+      "oldValue": "96 AD - 180 AD",
+      "newValue": "AD 96–117 shown; the sequence continued after Trajan.",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Pompey the Great.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Pompey the Great"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.worldhistory.org/pompey/",
+      "source": "https://www.worldhistory.org/pompey/",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Julius Caesar.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Julius Caesar"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.livius.org/articles/person/caesar/caesar-06",
+      "source": "https://www.livius.org/articles/person/caesar/caesar-06",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Vespasian.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Vespasian"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Titus.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Titus"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Caligula.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Caligula"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Nero.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Nero"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.pbs.org/wnet/secrets/great-fire-rome-background/1446/",
+      "source": "https://www.pbs.org/wnet/secrets/great-fire-rome-background/1446/",
+      "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "emperor.audit.Domitian.bioSource",
+      "dataset": "emperors",
+      "match": {
+        "name": "Domitian"
+      },
+      "field": "bioSource",
+      "oldValue": null,
+      "newValue": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
+      "note": "Show supported office dates and describe the scope of the chapter."
     }
   ]
 }
