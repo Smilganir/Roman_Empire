@@ -1898,7 +1898,7 @@
       "field": "event",
       "oldValue": "Gaius Marius conquers Numidia",
       "newValue": "The Jugurthine War ends; Numidia remains a client kingdom",
-      "source": "https://en.wikipedia.org/wiki/Jugurthine_War",
+      "source": "https://www.britannica.com/biography/Jugurtha",
       "note": "The war ended in 105 BC. Numidia was not annexed then."
     },
     {
@@ -1910,7 +1910,7 @@
       "field": "eventYear",
       "oldValue": null,
       "newValue": -105,
-      "source": "https://en.wikipedia.org/wiki/Jugurthine_War",
+      "source": "https://www.britannica.com/biography/Jugurtha",
       "note": "The war ended in 105 BC. Numidia was not annexed then."
     },
     {
@@ -1922,7 +1922,7 @@
       "field": "yearLabel",
       "oldValue": "100 BC",
       "newValue": "105 BC",
-      "source": "https://en.wikipedia.org/wiki/Jugurthine_War",
+      "source": "https://www.britannica.com/biography/Jugurtha",
       "note": "The war ended in 105 BC. Numidia was not annexed then."
     },
     {
@@ -1934,7 +1934,7 @@
       "field": "event",
       "oldValue": "Mithridatic Wars begins, \nto be ended by Pompey in 15 Years",
       "newValue": "Mithridatic Wars begin, and end about 25 years later in 63 BC",
-      "source": "https://en.wikipedia.org/wiki/Mithridatic_Wars",
+      "source": "https://www.ebsco.com/research-starters/history/mithridatic-wars/",
       "note": "The wars ran from 88 BC to 63 BC."
     },
     {
@@ -1946,7 +1946,7 @@
       "field": "eventYear",
       "oldValue": null,
       "newValue": -88,
-      "source": "https://en.wikipedia.org/wiki/Mithridatic_Wars",
+      "source": "https://www.ebsco.com/research-starters/history/mithridatic-wars/",
       "note": "The wars ran from 88 BC to 63 BC."
     },
     {
@@ -10161,36 +10161,6 @@
       "note": "Era II starts in 27 BC. The 30 BC axis marker stays."
     },
     {
-      "id": "roads.total",
-      "dataset": "stats",
-      "match": {},
-      "field": "roadKmTotal",
-      "oldValue": 210098.234,
-      "newValue": 299171,
-      "source": "https://www.sci.news/archaeology/roman-empire-road-system-map-14337.html",
-      "note": "Itiner-e 2025 total, confirmed against de Soto et al., Scientific Data."
-    },
-    {
-      "id": "roads.major",
-      "dataset": "stats",
-      "match": {},
-      "field": "roadKm.Major Road",
-      "oldValue": 101350.089,
-      "newValue": 103478,
-      "source": "https://www.sci.news/archaeology/roman-empire-road-system-map-14337.html",
-      "note": "Itiner-e main roads."
-    },
-    {
-      "id": "roads.minor",
-      "dataset": "stats",
-      "match": {},
-      "field": "roadKm.Minor Road",
-      "oldValue": 108748.145,
-      "newValue": 195693,
-      "source": "https://www.sci.news/archaeology/roman-empire-road-system-map-14337.html",
-      "note": "Itiner-e secondary roads."
-    },
-    {
       "id": "emperor.add.Galba",
       "dataset": "emperors",
       "match": {},
@@ -10267,6 +10237,238 @@
       },
       "source": "https://en.wikipedia.org/wiki/Vitellius",
       "note": "Added for the Year of the Four Emperors. The reign is too short for a bust at this scale, so the bar is named only."
+    },
+    {
+      "id": "city.Hanson2016_101.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Thebae Phthiotides",
+        "modern": "Nea Anchialos"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_101, End Date."
+    },
+    {
+      "id": "city.Hanson2016_1297.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Camarina",
+        "modern": "Camarina"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_1297, End Date."
+    },
+    {
+      "id": "city.Hanson2016_17.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Calydon",
+        "modern": "Kalydon"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -30,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_17, End Date."
+    },
+    {
+      "id": "city.Hanson2016_7.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Ambracia",
+        "modern": "Arta"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -30,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_7, End Date."
+    },
+    {
+      "id": "city.Hanson2016_94.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Stratus",
+        "modern": "Surovigli"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -30,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_94, End Date."
+    },
+    {
+      "id": "city.Hanson2016_839.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Salapia Vetus",
+        "modern": "Lago di Salpi"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -88,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_839, End Date."
+    },
+    {
+      "id": "city.Hanson2016_666.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Arae Flaviae",
+        "modern": "Rottweil"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 260,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_666, End Date."
+    },
+    {
+      "id": "city.Hanson2016_499.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Romula",
+        "modern": "Reşca"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 245,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_499, End Date."
+    },
+    {
+      "id": "city.Hanson2016_786.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Norba",
+        "modern": "Norma"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -82,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_786, End Date."
+    },
+    {
+      "id": "city.Hanson2016_647.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Glanum",
+        "modern": "S. Remy de Provence"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 270,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_647, End Date."
+    },
+    {
+      "id": "city.Hanson2016_68.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Orchomenus Arcadicus",
+        "modern": "Kalpali"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 200,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_68, End Date."
+    },
+    {
+      "id": "city.Hanson2016_790.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Pompeii",
+        "modern": "Pompei"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 79,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_790, End Date."
+    },
+    {
+      "id": "city.Hanson2016_663.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Noviomagus (Germania Inferior)",
+        "modern": "Nijmegen"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 260,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_663, End Date."
+    },
+    {
+      "id": "city.Hanson2016_975.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Fidenae",
+        "modern": "Fidene"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": -50,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_975, End Date."
+    },
+    {
+      "id": "city.Hanson2016_748.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Ardea",
+        "modern": "Ardea"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 1,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_748, End Date."
+    },
+    {
+      "id": "city.Hanson2016_56.endDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Megalopolis",
+        "modern": "Sinánu"
+      },
+      "field": "endDate",
+      "oldValue": null,
+      "newValue": 150,
+      "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
+      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_56, End Date."
+    },
+    {
+      "id": "event.actium.lat",
+      "dataset": "events",
+      "match": {
+        "event": "Octavian defeats Mark Antony \nat the Battle of Actium"
+      },
+      "field": "lat",
+      "oldValue": 38.2444,
+      "newValue": 38.95,
+      "source": "https://www.getty.edu/vow/TGNFullDisplay?english=Y&find=&nation=&place=&subjectid=7010713",
+      "note": "Getty TGN 7010713: Actium on the mouth of the Ambracian Gulf. Gazetteer point, not an exact position of the fleets."
+    },
+    {
+      "id": "event.actium.lon",
+      "dataset": "events",
+      "match": {
+        "event": "Octavian defeats Mark Antony \nat the Battle of Actium"
+      },
+      "field": "lon",
+      "oldValue": 20.8653,
+      "newValue": 20.7667,
+      "source": "https://www.getty.edu/vow/TGNFullDisplay?english=Y&find=&nation=&place=&subjectid=7010713",
+      "note": "Getty TGN 7010713: Actium on the mouth of the Ambracian Gulf. Gazetteer point, not an exact position of the fleets."
     }
   ]
 }
