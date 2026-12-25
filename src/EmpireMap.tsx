@@ -398,7 +398,17 @@ export default function EmpireMap({
         }),
       };
 
+      // Use a single interior anchor for labeled multipart story features.
+      // MapLibre otherwise repeats a full label for many small polygon parts.
+      const provinceLabels: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features: provinceFc.features.filter((f) => f.properties?.label).map((f) => {
+          const coordinates = f.properties?.labelPoint as [number, number] | undefined;
+          return coordinates ? { ...f, geometry: { type: "Point", coordinates } } : f;
+        }),
+      };
       upsertSource(map, "provinces", provinceFc);
+      upsertSource(map, "province-labels", provinceLabels);
       upsertSource(map, "roads", roads);
 
       if (!map.getLayer("province-fill")) {
@@ -455,7 +465,7 @@ export default function EmpireMap({
         map.addLayer({
           id: "province-label",
           type: "symbol",
-          source: "provinces",
+          source: "province-labels",
           filter: [
             "!",
             [

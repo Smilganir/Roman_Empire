@@ -260,7 +260,7 @@ export default function App() {
             <SizeLegend />
             <div className="attr">
               <div>Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
-              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Border notes: Iberia and North Africa</a></div>
+              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Regional border notes</a></div>
             </div>
 
             {(hoverEvents || hoverCity) && (

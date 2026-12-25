@@ -23,6 +23,7 @@ export interface ProvinceProps {
   group: "Empire" | "Republic" | null;
   areaKm2: number;
   displayLabel?: string;
+  labelPoint?: [number, number];
   sourceScope?: string;
 }
 
