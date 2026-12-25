@@ -2,6 +2,8 @@ import { isTerritoryVisible } from "./constants";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import CityPanel from "./CityPanel";
+import MonumentPanel from "./MonumentPanel";
+import { CITY_MONUMENTS, CITY_MONUMENT_NAMES } from "./cityMonuments";
 import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads } from "./empireOblique";
 import { cityFocusCamera } from "./cityFocus";
 import type { CameraOptions } from "maplibre-gl";
@@ -26,6 +28,9 @@ const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
 const CITY_FOCUS_PITCH = 38;
+// MapLibre's public setter merges keys instead of clearing them. An omitted original
+// style value means the documented default, so restore those keys explicitly.
+const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
 const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
 const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
 
@@ -37,6 +42,11 @@ function isMainlandIberia(name: unknown): boolean {
 }
 
 type MappedCity = City & { lon: number; lat: number };
+type FlatCamera = CameraOptions & { minZoom: number; padding: ReturnType<Map["getPadding"]> };
+function readFlatCamera(map: Map): FlatCamera {
+  return { center: map.getCenter(), zoom: map.getZoom(), pitch: 0, bearing: 0,
+    padding: map.getPadding(), minZoom: map.getMinZoom() };
+}
 
 function isMappedCity(city: City, year: number): city is MappedCity {
   const { lon, lat, startDate, endDate } = city;
@@ -59,6 +69,7 @@ interface Props {
   year: number;
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
+  onDatedScene: (open: boolean) => void;
   onHoverEvent: (event: MapEvent[] | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
 }
@@ -72,6 +83,7 @@ export default function EmpireMap({
   year,
   highlight,
   empGroup,
+  onDatedScene,
   onHoverEvent,
   onHoverCity,
 }: Props) {
@@ -83,7 +95,13 @@ export default function EmpireMap({
   const [oblique, setOblique] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const obliqueView = useRef(false);
-  const savedCamera = useRef<CameraOptions & { minZoom: number; padding: ReturnType<Map["getPadding"]> } | null>(null);
+  const savedCamera = useRef<FlatCamera | null>(null);
+  const lastFlat = useRef<FlatCamera | null>(null);
+  const selectedYear = useRef(year);
+  selectedYear.current = year;
+  const mainScene = scenes[0];
+  const showMonumentHUD = Boolean(mainScene && CITY_MONUMENTS[mainScene.name]);
+  useEffect(() => onDatedScene(showMonumentHUD), [showMonumentHUD, onDatedScene]);
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
@@ -93,8 +111,13 @@ export default function EmpireMap({
   hoverRefs.current = { onHoverCity, onHoverEvent };
   const plottedCities = useRef<MappedCity[]>([]);
   plottedCities.current = cities.filter((city) => isMappedCity(city, year));
+  // Pompeii's historical marker is deliberately gone by AD 79. The picker can
+  // still open its site so that visitors can scrub back to the standing city.
+  const pompeiiSite = useRef<MappedCity | undefined>(undefined);
+  pompeiiSite.current = cities.find((city): city is MappedCity => city.ancient === "Pompeii" && isMappedCity(city, -79));
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const cityRequest = useRef(0);
+  const cityPicker = useRef<HTMLDetailsElement>(null);
   const refreshScene = useRef<() => void>(() => {});
   const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
@@ -112,10 +135,7 @@ export default function EmpireMap({
     hoverRefs.current.onHoverEvent(null);
     map.stop();
     if (!obliqueView.current) {
-      savedCamera.current = {
-        center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(),
-        bearing: map.getBearing(), padding: map.getPadding(), minZoom: map.getMinZoom(),
-      };
+      savedCamera.current = readFlatCamera(map);
       obliqueView.current = true;
       focus.current = null;
       map.setMinZoom(0);
@@ -138,6 +158,54 @@ export default function EmpireMap({
       } else goToOverview();
     }
     setOblique(obliqueView.current);
+  }
+
+  async function openCity(map: Map, city: MappedCity) {
+    const request = ++cityRequest.current;
+    if (cityPicker.current) cityPicker.current.open = false;
+    hoverRefs.current.onHoverCity(null);
+    hoverRefs.current.onHoverEvent(null);
+    territoryPopup.current?.remove();
+    map.stop();
+    if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
+    const scene = await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
+    if (request !== cityRequest.current || mapRef.current !== map ||
+      (city.ancient !== "Pompeii" && !plottedCities.current.some(entry => entry.ancient === city.ancient))) return;
+    focus.current = { name: city.ancient };
+    map.flyTo(cityFocusCamera(map, cityPoint(city), scene), { cityFocus: city.ancient });
+  }
+
+  function zoomToMonument(scene: CityScene, id: string) {
+    const map = mapRef.current;
+    const site = scene.labels.features.find(feature => feature.properties?.monumentId === id)?.geometry;
+    if (!map || site?.type !== "Point") return;
+    map.stop();
+    focus.current = { name: scene.name };
+    map.flyTo({ center: site.coordinates as [number, number], zoom: 16.4, pitch: 46, bearing: 0, duration: 650 }, { cityFocus: scene.name });
+  }
+
+  function exitCity() {
+    const map = mapRef.current;
+    if (!map) return;
+    cityRequest.current++;
+    territoryPopup.current?.remove();
+    hoverRefs.current.onHoverCity(null);
+    hoverRefs.current.onHoverEvent(null);
+    const camera = obliqueView.current ? savedCamera.current : lastFlat.current;
+    focus.current = null;
+    map.stop();
+    if (obliqueView.current) {
+      obliqueView.current = false;
+      setOblique(false);
+      showObliqueRelief(map, false);
+      styleObliqueMapDetails(map, false);
+      styleOverviewRoads(map, false, roadHighlight.current);
+      map.setProjection({ type: "mercator" });
+      savedCamera.current = null;
+    }
+    if (!camera) return goToOverview();
+    map.setMinZoom(camera.minZoom);
+    map.easeTo({ ...camera, pitch: 0, bearing: 0, duration: 500 });
   }
 
   function goToOverview() {
@@ -250,12 +318,20 @@ export default function EmpireMap({
     let lastScan = 0;
     let mounting: number | undefined;
     let tiltPending = 0;
+    let outsideLight: ReturnType<Map["getLight"]> | undefined;
 
     function setLandscape(show: boolean) {
       if (sceneVisible.current === show) return;
       sceneVisible.current = show;
       setActive3D(show);
       styleCityLandscape(map!, show, roadHighlight.current);
+      if (show) {
+        outsideLight = { ...MAP_DEFAULT_LIGHT, ...map!.getLight() };
+        map!.setLight({ anchor: "map", position: [1.15, 300, 39], color: "#fff1da", intensity: 0.43 });
+      } else if (outsideLight) {
+        map!.setLight(outsideLight);
+        outsideLight = undefined;
+      }
       if (obliqueView.current) {
         showObliqueRelief(map!, !show);
         styleObliqueMapDetails(map!, !show);
@@ -305,7 +381,7 @@ export default function EmpireMap({
         try {
           // Start with no simulated blocks. Apply the mask only after the
           // final view's water tiles settle, not while flying past coarse tiles.
-          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } });
+          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } }, selectedYear.current);
           mounted.set(name, scene);
         } catch {
           layers.removeSceneLayers(map!, name);
@@ -378,7 +454,10 @@ export default function EmpireMap({
         const lonSpan = east - west, latSpan = north - south;
         const center = map.getCenter();
         const primary = focus.current?.name ?? lastPublished[0]?.name;
-        const nearest = plottedCities.current.flatMap((city) => {
+        const site = focus.current?.name === "Pompeii" ? pompeiiSite.current : undefined;
+        const candidates = site && !plottedCities.current.some(city => city.ancient === "Pompeii")
+          ? [...plottedCities.current, site] : plottedCities.current;
+        const nearest = candidates.flatMap((city) => {
           // Keep a larger rectangle of existing scenes than the rectangle used for new loads.
           const x = Math.max(west - city.lon, 0, city.lon - east);
           const y = Math.max(south - city.lat, 0, city.lat - north);
@@ -395,6 +474,9 @@ export default function EmpireMap({
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
         keep = new Set([...wanted, ...retained]);
       } else {
+        if (finished && !obliqueView.current && !map.isMoving() && !map.getPitch() && !map.getBearing()) {
+          lastFlat.current = readFlatCamera(map);
+        }
         visible = [];
         wanted = [];
         keep = new Set();
@@ -409,6 +491,7 @@ export default function EmpireMap({
         }
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
+      if (finished && layers) for (const name of mounted.keys()) layers.setMonumentYear(map, name, selectedYear.current);
       for (const name of failed) if (!keep.has(name)) failed.delete(name);
       publishScenes();
       scheduleMount();
@@ -835,8 +918,8 @@ export default function EmpireMap({
       onHoverEvent(null);
       onHoverCity(null);
     };
-    const onClick = async (e: MapMouseEvent) => {
-      const request = ++cityRequest.current;
+    const onClick = (e: MapMouseEvent) => {
+      cityRequest.current++;
       const hits = map.queryRenderedFeatures(e.point, {
         layers: [...hitLayers(), "events", "province-fill"].filter(id => map.getLayer(id)),
       });
@@ -882,14 +965,7 @@ export default function EmpireMap({
         }
       }
       const city = plottedCities.current.find((entry) => entry.ancient === best.properties?.ancient);
-      if (!city) return;
-      onHoverCity(null);
-      onHoverEvent(null);
-      map.stop();
-      const scene = await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
-      if (request !== cityRequest.current || mapRef.current !== map || !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
-      focus.current = { name: city.ancient };
-      map.flyTo(cityFocusCamera(map, cityPoint(city), scene), { cityFocus: city.ancient });
+      if (city) void openCity(map, city);
     };
     const clearTip = () => { onHoverCity(null); onHoverEvent(null); };
     map.on("mouseout", clearTip);
@@ -920,10 +996,25 @@ export default function EmpireMap({
       {!active3D && !highlight.emperor && <div className="blue-territory-key"><i aria-hidden="true" style={{ background: EMPEROR_COLORS.Rome }} />{BLUE_TERRITORY_KEY}</div>}
       <div className="empire-camera-tools">
         {mapReady && !active3D && <button type="button" className="map-oblique-toggle" aria-pressed={oblique} onClick={toggleOblique}>3D overview</button>}
+        {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
         {showReset && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
+        {mapReady && !active3D && <details className="map-city-picker" ref={cityPicker}>
+          <summary aria-label="3D City View">3D cities</summary>
+          <div className="map-city-options">
+            <strong>3D City View</strong>
+            {Object.entries(CITY_MONUMENT_NAMES).map(([name, title]) => {
+              const city = plottedCities.current.find(entry => entry.ancient === name) ?? (name === "Pompeii" ? pompeiiSite.current : undefined);
+              return <button type="button" disabled={!city} key={name} onClick={() => {
+                if (city && mapRef.current) void openCity(mapRef.current, city);
+              }}>{title}{!city && <small>Not yet on this map</small>}</button>;
+            })}
+          </div>
+        </details>}
       </div>
       {oblique && !active3D && <div className="oblique-city-key"><i aria-hidden="true" />Cities · select to zoom</div>}
-      {scenes.length > 0 && <CityPanel key={scenes[0].name} scenes={scenes} compact={regional} />}
+      {mainScene && (showMonumentHUD
+        ? <MonumentPanel key={mainScene.name} scene={mainScene} year={year} onZoom={id => zoomToMonument(mainScene, id)} />
+        : <CityPanel key={mainScene.name} scenes={scenes} compact={regional} />)}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {((oblique && !active3D) || (active3D && !scenes.length)) && <a className="map-relief-credit" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a>}
     </div>

@@ -8,6 +8,7 @@ import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
 import { VizTooltip } from "./VizTooltip";
+import { CITY_MONUMENT_YEARS } from "./cityMonuments";
 
 const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 
@@ -19,11 +20,14 @@ export default function App() {
   const [showComparison, setShowComparison] = useState(false);
   const comparisonSnapshot = showComparison ? comparisonManifest.snapshots.find((snapshot) => snapshot.year === year) : undefined;
   const { outline, failed } = useComparisonOutline(comparisonSnapshot);
+  const [datedScene, setDatedScene] = useState(false);
   const stepperYears = useMemo(() => {
     if (!data) return [];
-    if (!showComparison && data.stepperYears.includes(year)) return data.stepperYears;
-    return [...new Set([...data.stepperYears, ...comparisonManifest.snapshots.map((snapshot) => snapshot.year)])].sort((a, b) => a - b);
-  }, [data, showComparison, year]);
+    if (!showComparison && !datedScene && data.stepperYears.includes(year)) return data.stepperYears;
+    const extra = showComparison ? comparisonManifest.snapshots.map(snapshot => snapshot.year) : [];
+    const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
+    return [...new Set([...data.stepperYears, ...extra, ...milestones, year])].sort((a, b) => a - b);
+  }, [data, showComparison, datedScene, year]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
@@ -63,7 +67,7 @@ export default function App() {
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
-    if (prev?.eventTitle && data.storyStatusNotes.some((note) => isTerritoryVisible(note.from, note.until, year))) {
+    if (prev?.eventTitle && (CITY_MONUMENT_YEARS.includes(year) || data.storyStatusNotes.some((note) => isTerritoryVisible(note.from, note.until, year)))) {
       return `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`;
     }
     return prev?.eventTitle ?? "";
@@ -223,6 +227,7 @@ export default function App() {
               year={year}
               highlight={highlight}
               empGroup={empGroup}
+              onDatedScene={setDatedScene}
               onHoverEvent={(ev, pt) => {
                 setHoverEvents(ev);
                 if (pt) setTipPos(pt);
