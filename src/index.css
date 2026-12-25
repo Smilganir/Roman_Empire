@@ -1127,34 +1127,6 @@ select {
 }
 
 .map-stage:has([data-oblique="true"]) .legend-size { display: none; }
-@media (max-width: 900px) {
-  .empire-map[data-oblique="true"] { height: 52vh; }
-}
-
-.oblique-city-key {
-  position: absolute;
-  top: 84px;
-  left: 9px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  border-radius: 2px;
-  background: #fffdf8;
-  color: #17333d;
-  pointer-events: none;
-  font: 600 11px/1.25 system-ui, sans-serif;
-}
-.oblique-city-key i { width: 10px; height: 10px; border-radius: 50%; background: #244c58; }
-
-@media (max-width: 900px) {
-  .oblique-city-key { top: auto; bottom: 12px; left: 12px; }
-}
-@media (max-width: 900px) {
-  [data-oblique="true"][data-buildings-active="false"] .blue-territory-key { top: auto; bottom: 35px; left: 12px; }
-}
-
 .map-exit-city {
   min-height: 36px;
   padding: 0 10px;
@@ -1166,117 +1138,37 @@ select {
   box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
   cursor: pointer;
 }
-.monument-hud {
-  box-sizing: border-box;
-  width: fit-content;
-  max-width: min(630px, calc(100% - 24px));
-  padding: 8px 10px;
-  color: #36291e;
-  background: #fffcf5;
-  border-color: #d6c8b5;
+@media (max-width: 900px) {
+  .map-exit-city { min-height: 44px; }
 }
-.monument-hud .city3d-key-heading strong { font-size: 16px; min-width: 0; }
-.monument-year {
-  flex: 0 0 auto;
-  padding: 2px 6px;
-  color: #623f29;
-  background: #f3e6d6;
+.map-exit-city:focus-visible { outline: 2px solid #8e582d; outline-offset: 1px; }
+.map-stage:has([data-buildings-active="true"]) :is(.legend-size, .territory-comparison, .event-title, .story-status-note) { display: none; }
+.city-identity {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  max-width: calc(100% - 150px);
+  padding: 6px 9px;
   border-radius: 4px;
-  font: 700 11px/1.4 system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  color: #442f23;
+  background: #fffcf0e8;
+  text-align: right;
+  font: 700 13px/1.25 Cinzel, Georgia, serif;
+  pointer-events: none;
 }
-.monument-hud .monument-caption { color: #6b5140; font-size: 11px; margin-top: 3px; }
-.monument-pills {
-  display: flex;
-  gap: 5px;
+.city3d-status { top: 56px; }
+.map-relief-credit a { color: inherit; }
+.monument-inspect {
+  display: block;
   margin-top: 6px;
-  padding: 1px 1px 5px;
-  overflow-x: auto;
-  scrollbar-color: #b89d82 transparent;
-  scrollbar-width: thin;
-  overscroll-behavior-x: contain;
-}
-.monument-pills button {
-  position: relative;
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  padding: 4px 8px;
-  min-height: 38px;
-  border: 1px solid #c6ac90;
-  border-radius: 6px;
-  background: #ead1b6;
-  color: #4f301c;
-  text-align: left;
-  font: 650 11px/1.2 system-ui, sans-serif;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.monument-pills button small { font: 500 10px/1.2 system-ui, sans-serif; }
-.monument-pills button[data-status="future"], .monument-pills button[data-status="after"] {
-  background: #fbf8f2;
-  border-style: dashed;
-  color: #69544a;
-}
-.monument-pills button[aria-expanded="true"] { border-style: solid; border-color: #75482d; box-shadow: inset 0 0 0 1px #75482d; }
-.monument-hud :focus-visible, .map-exit-city:focus-visible { outline: 2px solid #8e582d; outline-offset: 1px; }
-.monument-hud summary { font-size: 11px; }
-.monument-hud details { margin-top: 1px; }
-.monument-hud .monument-method, .monument-date-note { margin-top: 5px; padding: 4px 1px; max-height: 120px; overflow-y: auto; }
-.monument-date-note {
-  font-size: 12px;
-  background: #f7efe3;
-  padding: 5px 8px;
+  padding: 0 8px;
+  min-height: 32px;
+  color: #633e28;
+  background: #fffaf1;
+  border: 1px solid #cab6a0;
   border-radius: 4px;
+  font: 600 12px/1.25 system-ui, sans-serif;
+  cursor: pointer;
 }
-.monument-note-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.monument-note-heading button {
-  color: #633e28; background: transparent; border: 0; cursor: pointer;
-  min-width: 28px; min-height: 26px; font-size: 18px;
-}
-.monument-hud .sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-@media (max-width: 900px) {
-  .map-exit-city, .monument-pills button { min-height: 44px; }
-  .monument-hud { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
-}
-
-.map-city-picker summary {
-  display: grid; place-items: center; box-sizing: border-box;
-  min-height: 36px; padding: 0 10px;
-  color: #61342d; background: #fffdf8; border: 1px solid #d9d0c2; border-radius: 4px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
-  font: 600 13px/1 system-ui, sans-serif; cursor: pointer;
-}
-.map-city-picker summary::-webkit-details-marker { display: none; }
-.map-city-picker[open] summary { background: #f0e7db; }
-.map-city-options {
-  position: absolute; left: 0; top: calc(100% + 5px); display: grid; gap: 3px;
-  padding: 9px; width: min(230px, calc(100vw - 26px));
-  color: #463323; background: #fffaf2; border: 1px solid #cab6a0; border-radius: 4px;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 17%); font: 600 13px/1.3 system-ui, sans-serif;
-}
-.map-city-options strong { font: 650 14px/1.3 Cinzel, Georgia, serif; padding: 2px 5px; }
-.map-city-options button {
-  display: flex; justify-content: space-between; align-items: center; min-height: 34px;
-  padding: 3px 6px; color: inherit; background: #f7eee1; border: 1px solid #e1d4c3; border-radius: 3px;
-  font: inherit; text-align: left; cursor: pointer;
-}
-.map-city-options button:disabled { opacity: .65; cursor: default; }
-.map-city-options small { font-size: 10px; color: #66584e; }
-.monument-note-assets { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
-.monument-note-assets > button {
-  cursor: pointer; min-height: 30px; padding: 2px 6px; color: #61342d;
-  background: #fffaf2; border: 1px solid #d1b69a; border-radius: 3px; font: 600 11px/1.2 system-ui, sans-serif;
-}
-@media (max-width: 900px) {
-  .map-city-picker summary, .monument-note-assets > button { min-height: 44px; }
-  .map-city-options button { min-height: 38px; }
-}
-/* The explicit city picker gives small screens an alternative to tapping dense city markers. */
-.empire-map:has(.map-city-picker[open]) .blue-territory-key { visibility: hidden; }
+@media (max-width: 900px) { .monument-inspect { min-height: 44px; } }

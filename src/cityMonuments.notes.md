@@ -1,6 +1,6 @@
 # Dated 3D city scenes
 
-These features are schematic city models inside the existing MapLibre map. The buildings, height, scale and orientation are illustrative. A date controls when the displayed feature appears, not its exact architecture in that year. Walls, city limits, mapped background buildings, seeded city blocks and the modern land and water layers do not represent specific ancient years. No GLB, Draco, new basemap or third-party model asset is used.
+The close-up uses a MapLibre terrain mesh based on modern Mapzen elevation, visually exaggerated 1.55×. Earth tones indicate elevation; they are not ancient land use. Roads use the dashboard’s historical linework draped over this modern terrain, not surveyed street alignments. Only the dated monuments are drawn as structures; their massing, heights and shapes are illustrative. No simulated city blocks, schematic city limits, separate renderer or external models are shown. The empire globe uses shaded relief, not a raised mesh, at its overview scale.
 
 The timeline keeps its imperial story data. When a dated city loads, its year controls also include the dated-city milestones so close dates such as AD 112 and 113 can be selected separately. On exit, the selected year is preserved and the last flat camera restored.
 
