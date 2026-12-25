@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, cityStartLabel, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
+import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
 import { VizTooltip } from "./VizTooltip";
 
 const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
@@ -14,6 +15,14 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<number>(LAST_YEAR);
   const [highlight, setHighlight] = useState<Highlight>({});
+  const [showComparison, setShowComparison] = useState(false);
+  const comparisonSnapshot = showComparison ? comparisonManifest.snapshots.find((snapshot) => snapshot.year === year) : undefined;
+  const { outline, failed } = useComparisonOutline(comparisonSnapshot);
+  const stepperYears = useMemo(() => {
+    if (!data) return [];
+    if (!showComparison && data.stepperYears.includes(year)) return data.stepperYears;
+    return [...new Set([...data.stepperYears, ...comparisonManifest.snapshots.map((snapshot) => snapshot.year)])].sort((a, b) => a - b);
+  }, [data, showComparison, year]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
@@ -47,10 +56,15 @@ export default function App() {
           .map((r) => r.eventTitle as string),
       ),
     ];
+    const checkpoint = data.storyCheckpoints[year];
+    if (checkpoint && !titles.includes(checkpoint)) titles.push(checkpoint);
     if (titles.length) return titles.join("\n");
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
+    if (prev?.eventTitle && data.storyStatusNotes.some((note) => isTerritoryVisible(note.from, note.until, year))) {
+      return `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`;
+    }
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
@@ -68,14 +82,14 @@ export default function App() {
   const empGroup = highlight.group ?? "None";
   const visibleRoads = useMemo(() => data ? {
     ...data.roads,
-    features: data.roads.features.filter(({ properties }) => properties.territoryVisibleFrom <= year),
+    features: data.roads.features.filter(({ properties }) => isTerritoryVisible(properties.territoryVisibleFrom, properties.territoryVisibleUntil, year)),
   } : null, [data, year]);
   const finalTotals = useMemo(() => {
     if (!data) return null;
     const roadKm = data.roads.features.reduce((sum, { properties }) =>
-      sum + (properties.territoryVisibleFrom <= LAST_YEAR ? properties.lengthKm : 0), 0);
+      sum + (isTerritoryVisible(properties.territoryVisibleFrom, properties.territoryVisibleUntil, LAST_YEAR) ? properties.lengthKm : 0), 0);
     const areaKm2 = data.provinces.features.reduce((sum, { properties }) =>
-      sum + (properties.cleanYear != null && properties.cleanYear <= LAST_YEAR ? properties.areaKm2 : 0), 0);
+      sum + (isTerritoryVisible(properties.cleanYear, properties.territoryVisibleUntil, LAST_YEAR) ? properties.areaKm2 : 0), 0);
     return { roadKm, areaKm2 };
   }, [data]);
   const yearStats = useMemo(() => {
@@ -83,8 +97,8 @@ export default function App() {
     const conquestAreasKm2: Record<string, number> = {};
     const territoryKm2 = { Empire: 0, Republic: 0, Unclassified: 0 };
     for (const { properties } of data.provinces.features) {
-      const { cleanYear, areaKm2, emperor, group } = properties;
-      if (cleanYear == null || cleanYear > year) continue;
+      const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
+      if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
       territoryKm2[group ?? "Unclassified"] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
@@ -138,7 +152,7 @@ export default function App() {
               year={year}
               emperors={data.emperors}
               timeline={data.timeline}
-              stepperYears={data.stepperYears}
+              stepperYears={stepperYears}
               highlight={highlight}
               onYear={setYear}
               onEmperor={toggleEmperor}
@@ -156,10 +170,10 @@ export default function App() {
                   <button
                     type="button"
                     aria-label="Previous year"
-                    disabled={year === data.stepperYears[0]}
+                    disabled={year === stepperYears[0]}
                     onClick={() => {
-                      const i = data.stepperYears.indexOf(year);
-                      if (i > 0) setYear(data.stepperYears[i - 1]);
+                      const i = stepperYears.indexOf(year);
+                      if (i > 0) setYear(stepperYears[i - 1]);
                     }}
                   >
                     ‹
@@ -168,11 +182,11 @@ export default function App() {
                   <button
                     type="button"
                     aria-label="Next year"
-                    disabled={year === data.stepperYears[data.stepperYears.length - 1]}
+                    disabled={year === stepperYears[stepperYears.length - 1]}
                     onClick={() => {
-                      const i = data.stepperYears.indexOf(year);
-                      if (i >= 0 && i < data.stepperYears.length - 1) {
-                        setYear(data.stepperYears[i + 1]);
+                      const i = stepperYears.indexOf(year);
+                      if (i >= 0 && i < stepperYears.length - 1) {
+                        setYear(stepperYears[i + 1]);
                       }
                     }}
                   >
@@ -181,15 +195,27 @@ export default function App() {
                 </div>
               </div>
               <div className="event-title">{title}</div>
+              {data.storyStatusNotes.filter((note) => isTerritoryVisible(note.from, note.until, year)).map((note) => (
+                <div className="story-status-note" role="status" key={note.text}>{note.text}</div>
+              ))}
               {missingConquests && (
                 <div className="event-title" role="status">
-                  {highlight.emperor}: no recorded conquests by this year.
+                  {highlight.emperor}: no attributed area shown in this year.
                 </div>
               )}
+              <TerritoryComparison
+                enabled={showComparison}
+                snapshot={comparisonSnapshot}
+                ready={!!outline}
+                failed={failed}
+                onToggle={() => setShowComparison((value) => !value)}
+                onYear={setYear}
+              />
             </div>
 
             <EmpireMap
               provinces={data.provinces}
+              comparisonOutline={outline}
               roads={visibleRoads}
               cities={data.cities}
               events={data.events}
@@ -232,7 +258,10 @@ export default function App() {
             </div>
 
             <SizeLegend />
-            <div className="attr">Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">
+              <div>Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
+              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Border notes: Iberia and North Africa</a></div>
+            </div>
 
             {(hoverEvents || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>

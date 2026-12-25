@@ -135,6 +135,8 @@ export function formatMillions(km2: number, digits = 2): string {
 }
 
 export function formatAreaPie(km2: number): string {
+  if (km2 > 0 && km2 < 1_000) return Math.round(km2).toLocaleString("en-US");
+  if (km2 >= 1_000 && km2 < 50_000) return `${(km2 / 1_000).toFixed(1)}K`;
   return `${(km2 / 1_000_000).toFixed(1)}M`;
 }
 
@@ -164,4 +166,9 @@ export function cityStartLabel(start: number | null): string {
 
 export function asset(path: string): string {
   return `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
+}
+
+/** Start is inclusive and end is exclusive. These are story display dates. */
+export function isTerritoryVisible(from: number | null, until: number | undefined, year: number): boolean {
+  return from != null && from <= year && (until === undefined || year < until);
 }

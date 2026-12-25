@@ -209,7 +209,7 @@ export function AreaPie({
         summary={`${formatAreaPie(total)} square km of polygons shown of ${formatAreaPie(finalTotal)} square km in 117 AD`}
         slices={[
           ...slices,
-          ...(area.Unclassified > 0 ? [{ key: "Unclassified" as const, label: "Unclassified", value: area.Unclassified, color: "#756e65", inert: true }] : []),
+          ...(area.Unclassified > 0 ? [{ key: "Unclassified" as const, label: "Unassigned", value: area.Unclassified, color: "#756e65", inert: true }] : []),
         ]}
         center={`${formatAreaPie(total)}\nsq km`}
         highlightKey={highlight.group}
@@ -305,6 +305,7 @@ function Donut<Key extends string>({
           style={{
             left: s.left,
             top: s.top,
+            width: s.inert ? 88 : undefined,
             opacity: highlightKey && highlightKey !== s.key ? 0.35 : 1,
             color: s.color,
           }}
