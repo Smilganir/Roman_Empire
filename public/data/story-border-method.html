@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tunisia and eastern Numidia | Roman Empire map notes</title>
+  <title>Iberia and Tunisia | Roman Empire map notes</title>
   <style>
     body {font: 16px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #323a48; background: #fffdf8}
     h1,h2 {line-height: 1.2; color: #61342d} a {color: #263e4b} li {margin-bottom: .8em}
@@ -12,17 +12,26 @@
 <body>
   <main>
     <p><a href="../">Back to the map</a></p>
-    <h1>Tunisia and eastern Numidia</h1>
-    <p>This pilot revises the story map in one part of North Africa. Neither the old province outlines nor the new lines are surveyed ancient borders. The rest of North Africa and Iberia are outside this pilot.</p>
+    <h1>Iberia, Tunisia and eastern Numidia</h1>
+    <p>This preview revises Iberia and the first part of North Africa. The lines are approximate reconstructions, not surveyed ancient borders. Other regions retain their existing story geometry. The dashboard still starts at 79 BC; the earlier Iberian dates below explain which holdings are already visible then.</p>
+    <h2>Iberia</h2>
+    <ul>
+      <li><strong>By 197 and 133 BC.</strong> The first shape follows the early Mediterranean and Guadalquivir holdings shown by Spain's national atlas. A later piece picks up the inland occupation zone shown in its 155–133 BC map. Campaign arrows, siege symbols and later province outlines are not drawn as occupied land.</li>
+      <li><strong>By 121 and c. 60 BC.</strong> Mallorca and Menorca enter at the end of Metellus's documented campaign. AWMC supplies the c. 60 BC footprint; Ibiza and Formentera enter at that anchor without an assigned conquest year. The c. 60 BC boundary is enforced in the Iberian test region. It omits some places the other source would put inside earlier Roman occupation, including Toletum (Toledo); the preview does not resolve that discrepancy. Some coastal city dots are just outside the source outlines because of coastline differences.</li>
+      <li><strong>By c. 30 and 19 BC.</strong> The green occupation zone in the later atlas is used to show a western expansion by c. 30 BC, without assigning an exact conquest date or a ruler. Its northern resistance zone stays blank until the end of the Cantabrian Wars in 19 BC, then appears in the existing Augustus color. The detailed boundary inside Iberia remains approximate.</li>
+      <li><strong>By AD 117.</strong> Small remaining areas enter without an assigned ruler. The shared seam with Gaul remains the old story seam, so this does not redraw southern Gaul.</li>
+    </ul>
+    <h2>Tunisia and eastern Numidia</h2>
     <ul>
       <li><strong>Early Roman Africa (Africa Vetus).</strong> The fill shows an approximate coastal core east of proposed routes of the Fossa Regia, the frontier with Numidia. It uses the coastal limits in AWMC's c. 60 BC reconstruction and keeps land outside the more conservative core unfilled. It does not map every early holding. The 146 BC date records the Roman takeover after the destruction of Carthage; it does not tell us exactly where the frontier ran.</li>
       <li><strong>Africa Nova from 46 BC.</strong> Sources date Caesar's annexation of Numidian territory to 46 BC. Its color shows that episode, but the internal shape is the story map's existing schematic Numidian zone, trimmed to AWMC's AD 117 outer footprint. It is not a surveyed map of the annexation.</li>
       <li><strong>Additional area by AD 117.</strong> Land in the revised zone that lies within AWMC's later footprint but lacks an assigned acquisition date is in neutral gray at AD 117. It counts in the area ring under Unassigned, not in any ruler's bar. That is a date by which the reconstruction shows the land, not a date of conquest.</li>
     </ul>
-    <p>The dashed comparison is the complete AWMC outline at the two available dates, separate from the story colors. Unfilled places inside it are not evidence that Rome did not control them. The shape areas and undated road lengths are recomputed from the polygons shown. This is not a dated road network.</p>
+    <p>The dashed comparison shows the AWMC source footprint at the two available dates, separate from the story colors. Unfilled places inside it are not evidence that Rome did not control them. The shape areas and undated road lengths are recomputed from the polygons shown. This is not a dated road network.</p>
     <h2>Sources and data</h2>
     <ul>
       <li>Outer bounds: <a href="https://awmc.unc.edu/gis-data/">Ancient World Mapping Center, University of North Carolina at Chapel Hill</a>; pinned geometry and credits in the <a href="territory-snapshots.v1.json">snapshot manifest</a>. Derived boundary data under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>: <a download href="story-border-patch.v1.json">download the geometry and its notes</a>.</li>
+      <li>Iberian source maps: adapted from <a href="https://atlasnacional.ign.es/wane/Edad_Antigua">Atlas Nacional de España (ANE), Instituto Geográfico Nacional</a>, maps 14006, 14007 and 13986, 2014, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Scientific compilation: Mercedes de la Calle Carracedo and Isidoro González Gallego. The <a href="story-iberia-ign.v1.json">occupation-area traces and control points</a> adapt the original graphics; campaign marks were discarded, the outlines were aligned to known places (1.3 km fit RMS), and then clipped to the AWMC footprint. The fit measures alignment to those points, not historical certainty. See also <a href="https://academic.oup.com/book/58982/chapter/494566822">The Rise of Latin in Hispania Ulterior</a>, <a href="https://revistas.uva.es/index.php/bsaaarq/en/article/download/5108/3774">Late Republican sites on Menorca</a>, and <a href="https://www.cambridge.org/core/journals/journal-of-roman-archaeology/article/abs/recent-research-on-the-cantabrian-wars-the-archaeological-reconstruction-of-a-mountain-war/4CAA0D7E080AE9597C6E6E0C224EF0C1">Recent research on the Cantabrian Wars</a>.</li>
       <li>Frontier interpretation: <a href="https://journals.openedition.org/encyclopedieberbere/1957?lang=en">Naïdé Ferchiou, Fossa Regia</a> and <a href="https://www.persee.fr/doc/crai_0065-0536_2020_num_164_2_97087">Moheddine Chaouali, Précisions sur le tracé de la Fossa Regia</a>. Working trace from <a href="https://commons.wikimedia.org/wiki/File:Trac%C3%A9s_de_la_fossa_regia.jpg">Camille56's graphic of proposed routes (CC0)</a>, aligned to modern town reference points. The fit error is about 9 km; the trace cannot settle individual sites.</li>
       <li>Annexation and early Roman administration: <a href="https://academic.oup.com/edited-volume/61673/chapter-abstract/548064741">Oxford Classical Dictionary, Africa, Roman</a>; <a href="https://uknowledge.uky.edu/cgi/viewcontent.cgi?article=1006&amp;context=history_facpub">Daniel J. Gargola, Was There a Regular Provincia Africa in the Second Century?</a>; <a href="http://assets.press.princeton.edu/B_ATLAS/BATL032_.pdf">Barrington Atlas, Carthago and Theveste–Hadrumetum</a>.</li>
     </ul>
