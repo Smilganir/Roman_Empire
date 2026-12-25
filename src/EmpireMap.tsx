@@ -389,9 +389,9 @@ export default function EmpireMap({
               ...f.properties,
               selected,
               white,
-              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? "#cccccc",
-              groupColor: f.properties.group === "Empire" ? GROUP_COLORS.Empire : GROUP_COLORS.Republic,
-              label: provinceLabel(f.properties.name),
+              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? (f.properties.sourceScope ? "#756e65" : "#cccccc"),
+              groupColor: f.properties.group ? GROUP_COLORS[f.properties.group] : "#756e65",
+              label: f.properties.sourceScope && !emperor ? "" : f.properties.displayLabel ?? provinceLabel(f.properties.name),
               dim: isDimProvince(f.properties, highlight),
             },
           };

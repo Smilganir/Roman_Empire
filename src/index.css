@@ -1050,3 +1050,8 @@ select {
 @media (max-width: 900px) {
   .territory-toggle, .territory-years button { min-height: 44px; }
 }
+
+.story-method-link { color: #263e4b; }
+@media (min-width: 901px) { .map-stage:has(.story-method-link) .pies { bottom: 32px; } }
+
+.donut-card:has([data-slice="Unclassified"]) { height: 207px; }

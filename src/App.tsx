@@ -60,7 +60,7 @@ export default function App() {
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
-    if (prev?.eventTitle && year === -60) return `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`;
+    if (prev?.eventTitle && (year === -60 || year === -46)) return `Earlier event (${yearDisplay(Math.trunc(prev.cleanYear))}): ${prev.eventTitle}`;
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
@@ -251,7 +251,10 @@ export default function App() {
             </div>
 
             <SizeLegend />
-            <div className="attr">Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">
+              <div>Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
+              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Border notes: Tunisia and eastern Numidia pilot</a></div>
+            </div>
 
             {(hoverEvents || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>

@@ -21,6 +21,8 @@ export interface ProvinceProps {
   eventTitle: string | null;
   group: "Empire" | "Republic" | null;
   areaKm2: number;
+  displayLabel?: string;
+  sourceScope?: string;
 }
 
 export interface City {
