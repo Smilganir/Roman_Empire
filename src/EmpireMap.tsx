@@ -37,26 +37,26 @@ const PITYUSES_NOTE = "Ibiza had a treaty of alliance with Rome. Blue here does 
 function addWaterWaves(map: Map) {
   const water = map.getStyle().layers.find(layer => layer.id === "water");
   if (water?.type !== "fill") return;
-  // Rasterize at 3x for cleaner hairlines; leave the water base color alone.
-  const tileSize = 48;
-  const pixelRatio = 3;
+  // A 96 px repeat fits seven whole waves, halfway between the two previews.
+  const tileSize = 96;
+  const pixelRatio = 2;
   const rasterSize = tileSize * pixelRatio;
-  const rows = 16;
-  const periods = 4;
+  const rows = 28;
+  const periods = 7;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = rasterSize;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.scale(pixelRatio, pixelRatio);
-  ctx.strokeStyle = "rgba(138, 148, 150, 0.66)";
-  ctx.lineWidth = 0.4;
+  ctx.strokeStyle = "rgba(138, 148, 150, 0.54)";
+  ctx.lineWidth = 0.475;
   for (let row = 0; row < rows; row++) {
     const baseline = tileSize / rows * (row + 0.5);
     ctx.beginPath();
     // Trace past both edges so repeated tiles join without visible caps.
     for (let sample = -pixelRatio; sample <= rasterSize + pixelRatio; sample++) {
       const x = sample / pixelRatio;
-      const y = baseline + 0.82 * Math.sin(2 * Math.PI * periods * x / tileSize);
+      const y = baseline + 0.96 * Math.sin(2 * Math.PI * periods * x / tileSize);
       if (sample === -pixelRatio) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
