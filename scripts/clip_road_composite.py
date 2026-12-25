@@ -60,12 +60,28 @@ def visible_masks():
             continue
         if not isinstance(year, (int, float)) or int(year) != year:
             raise ValueError(f"Invalid territory year: {year} for {properties['name']}")
-        by_year[int(year)].extend(parts(make_valid(shape(feature["geometry"])), "Polygon"))
-    return [(year, union_all(by_year[year])) for year in sorted(by_year)]
+        until = properties.get("territoryVisibleUntil")
+        if until is not None and (not isinstance(until, int) or until <= year):
+            raise ValueError(f"Invalid end year: {until} for {properties['name']}")
+        by_year[(int(year), until)].extend(parts(make_valid(shape(feature["geometry"])), "Polygon"))
+    return [(start, until, union_all(by_year[start, until])) for start, until in
+            sorted(by_year, key=lambda p: (p[0], p[1] if p[1] is not None else float("inf")))]
+
+
+def merge_coverage(intervals):
+    """Coalesce consecutive or overlapping coverage, never spanning a gap."""
+    joined = []
+    for start, end in intervals:
+        if not joined or (joined[-1][1] is not None and start > joined[-1][1]):
+            joined.append((start, end))
+        else:
+            prev, prev_end = joined[-1]
+            joined[-1] = (prev, None if prev_end is None or end is None else max(prev_end, end))
+    return joined
 
 
 def build(roads, masks):
-    mask_index = STRtree([poly for _, poly in masks])
+    mask_index = STRtree([poly for _, _, poly in masks])
     features = []
     for feature in roads:
         road = shape(feature["geometry"])
@@ -75,45 +91,64 @@ def build(roads, masks):
         if props["class"] not in ("Major Road", "Minor Road"):
             raise ValueError(f"Unexpected road class: {props['class']}")
         candidates = sorted(mask_index.query(road, predicate="intersects"))
-        remaining = road
+        # Split linework at each boundary, recording the union of visible time
+        # intervals for each section. Once a section is covered indefinitely,
+        # groups starting later cannot add another distinct interval to it.
+        pending = [(road, [])]
+        covered = []
         for i in candidates:
-            year, mask = masks[i]
-            inside = remaining.intersection(mask)
-            for line in parts(inside, "LineString"):
-                km = GEOD.geometry_length(line) / 1000
-                if km <= 0:
+            if not pending:
+                break
+            start, until, mask = masks[i]
+            new_pending = []
+            for section, intervals in pending:
+                if not section.intersects(mask):
+                    new_pending.append((section, intervals))
                     continue
-                # This is a polygon-visibility year, never construction or first use.
+                inside = section.intersection(mask)
+                clips = list(parts(inside, "LineString"))
+                if not clips:
+                    new_pending.append((section, intervals))
+                    continue
+                with_mask = intervals + [(start, until)]
+                (covered if until is None else new_pending).extend((line, with_mask) for line in clips)
+                new_pending.extend((line, intervals) for line in parts(section.difference(mask), "LineString"))
+            pending = new_pending
+        covered.extend((line, intervals) for line, intervals in pending if intervals)
+        for line, intervals in covered:
+            km = GEOD.geometry_length(line) / 1000
+            if km <= 0:
+                continue
+            # These are map visibility intervals, never dates of construction.
+            for start, until in merge_coverage(intervals):
                 features.append({
                     "type": "Feature",
                     "properties": {"objectId": props["objectId"], "class": props["class"],
-                                   "lengthKm": round(km, 7), "territoryVisibleFrom": year},
+                                   "lengthKm": round(km, 7), "territoryVisibleFrom": start,
+                                   **({"territoryVisibleUntil": until} if until is not None else {})},
                     "geometry": mapping(line),
                 })
-            remaining = remaining.difference(mask)
-            if remaining.is_empty:
-                break
     return {"type": "FeatureCollection", "features": features}
 
 
 def verify(roads, masks, output):
-    # Check topology independently against each cumulative polygon union: after clipping,
-    # all visible linework is covered and omitted linework contributes no length inside.
+    # Independently recompute the union of active polygons at every checkpoint,
+    # including years when areas disappear. Check that all clipped spans are
+    # covered, and compare lengths to the original roads to detect omissions.
     raw = [shape(f["geometry"]) for f in roads]
     source_index = STRtree(raw)
-    rendered = [(f["properties"]["territoryVisibleFrom"], shape(f["geometry"])) for f in output["features"]]
-    polygon = None
-    for year, add in masks:
-        polygon = add if polygon is None else polygon.union(add)
-        inside = sum(line.intersection(polygon).length for i in source_index.query(polygon, predicate="intersects")
-                     if (line := raw[i]) is not None)
-        visible = [line for since, line in rendered if since <= year]
+    rendered = [(f["properties"]["territoryVisibleFrom"], f["properties"].get("territoryVisibleUntil"),
+                 shape(f["geometry"])) for f in output["features"]]
+    boundaries = sorted({year for start, until, _ in masks for year in (start, until) if year is not None})
+    for year in boundaries:
+        polygon = union_all([mask for start, until, mask in masks if start <= year and (until is None or year < until)])
+        inside = sum(raw[i].intersection(polygon).length for i in source_index.query(polygon, predicate="intersects"))
+        visible = [line for start, until, line in rendered if start <= year and (until is None or year < until)]
         assigned = sum(line.length for line in visible)
-        # Float precision at clipped endpoints. The tolerance is in degrees, about 10 cm in latitude.
         covered = polygon.buffer(1e-9)
         if abs(inside - assigned) > 1e-6 or any(not covered.covers(line) for line in visible):
             raise ValueError(f"Territory clip did not match the boundary at {year}: {inside} vs {assigned}")
-    print(f"Verified {len(masks)} cumulative boundaries with independent intersection checks")
+    print(f"Verified {len(boundaries)} territory boundaries with independent active-mask checks")
 
 
 def main():
@@ -135,7 +170,7 @@ def main():
         by_class = defaultdict(float)
         for f in output["features"]:
             p = f["properties"]
-            if p["territoryVisibleFrom"] <= year:
+            if p["territoryVisibleFrom"] <= year and year < p.get("territoryVisibleUntil", float("inf")):
                 by_class[p["class"]] += p["lengthKm"]
         print(year, dict(by_class), "total", sum(by_class.values()))
 

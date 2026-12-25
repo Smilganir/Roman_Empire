@@ -16,6 +16,7 @@ from shapely.ops import transform
 
 from clip_road_composite import parts
 from iberian_story_geometry import REPLACED as IBERIAN_REPLACED, build_iberia
+from north_africa_story_geometry import REPLACED as AFRICAN_REPLACED, build_north_africa
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data"
@@ -95,15 +96,23 @@ def build():
         feature("Africa Proconsularis (later extent)", 117, None, None, later, "Attested in AWMC's AD 117 extent, without an assigned acquisition year or ruler. The blank interval represents a gap in this reconstruction, not absence of Roman control.", "Africa · extent by AD 117"),
     ]
     iberia = build_iberia(read(DATA / "story-iberia-ign.v1.json"), original, early, late, polygonal, parts, area, feature)
+    africa_wide = build_north_africa(original, early, late, polygonal, parts, area, feature)
     checkpoints = {
         -79: "Hispania: earlier Republican holdings are already on the map",
         -60: "Hispania: extent in the c. 60 BC AWMC reconstruction",
         -46: "Caesar annexes Numidian territory; Africa Nova enters the map",
+        -38: "Cyrenaica: coastal extent shown before the disputed interval",
         -30: "Hispania: western extent in the c. 30 BC atlas reconstruction",
+        -27: "Augustus restores the province; the Cyrenaican coast reappears",
         -19: "Hispania: northern extent shown after the Cantabrian Wars",
+        41: "Claudius campaigns in Mauretania; provincial extent is shown by about AD 42",
+        42: "Mauretania: two Roman provinces shown by about AD 42",
     }
-    return {"version": 1, "region": "Tunisia, eastern Numidia and Iberia", "replace": replace + IBERIAN_REPLACED,
-            "selectableYears": list(checkpoints), "checkpoints": checkpoints, "features": africa + iberia}
+    return {"version": 1, "region": "North Africa and Iberia", "replace": replace + IBERIAN_REPLACED + AFRICAN_REPLACED,
+            "selectableYears": [*checkpoints, -37, -28], "checkpoints": checkpoints,
+            "captionOverrides": {41: "Claudius Conquers Mauretania Caesariensis", 42: "Claudius Conquers Mauretania Tingitana"},
+            "statusNotes": [{"from": -37, "until": -27, "text": "Cyrenaica: control is disputed in 37–28 BC. The footprint is not mapped or counted in this interval."}],
+            "features": africa + iberia + africa_wide}
 
 
 def main():
