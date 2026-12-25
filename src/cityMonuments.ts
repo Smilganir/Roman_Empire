@@ -29,6 +29,13 @@ export const CITY_MONUMENTS: Record<string, readonly CityMonument[]> = {
   "Heliopolis (Syria)": [
     { id:"jupiter-baalbek", title:"Temple of Jupiter", from:60, dateLabel:"c. AD 60", dateNote:"The threshold refers to the main temple's later Julio-Claudian phase, not the start of the sanctuary or completion of its later courts.", source:"https://arxiv.org/pdf/1606.05888", mass:{center:[36.203289,34.00679],span:[50,88],height:29,form:"temple",bearing:76,locationSource:"https://vici.org/vici/16415/"} },
   ],
+  "Caesarea Maritima": [
+    { id:"caesarea-hippodrome", title:"Herodian Hippodrome", from:-10, dateLabel:"c. 10 BC", dateNote:"Herod’s coastal horse- and chariot-racing track dates to the founding phase of Caesarea. Its roughly 300 m arena is represented without the later Roman central barrier. This is the earlier seafront site, not the eastern hippodrome.", source:"https://pluto.huji.ac.il/~patrichj/my_web_site/hippo-stadium.html", mass:{center:[34.89070,32.49857],span:[49,300],height:8,form:"hippodrome",bearing:12,locationSource:"https://www.openstreetmap.org/way/318664239"} },
+    { id:"caesarea-theatre", title:"Roman Theatre", from:-10, dateLabel:"c. 10 BC", dateNote:"The Israel Nature and Parks Authority attributes the theatre’s first phase to Herod. The map uses Caesarea’s founding phase as the display date and does not show the later marble or modern restoration as ancient fabric.", source:"https://www.parks.org.il/reserve-park/%D7%92%D7%9F-%D7%9C%D7%90%D7%95%D7%9E%D7%99-%D7%A7%D7%99%D7%A1%D7%A8%D7%99%D7%94/", mass:{center:[34.891056,32.495995],span:[87,75],height:13,form:"theatre",bearing:75,locationSource:"https://vici.org/vici/11915"} },
+  ],
+  Hierosolyma: [
+    { id:"jerusalem-western-wall", title:"Western Wall", from:17, dateLabel:"Early 1st c. AD", dateNote:"This is a section of the Temple Mount retaining wall. Coins from AD 15–16 below foundations near its southwestern end establish that work there continued after Herod. AD 17 is a display threshold after those coins, not a recorded completion date. The surviving outline is a locational reference; the model is not a survey of the ancient wall.", source:"https://bibleinterp.arizona.edu/articles/rep358016", names:["Western Wall"] },
+  ],
   Gerasa: [
     { id:"gerasa-theatre", title:"South Theatre", from:92, dateLabel:"c. AD 90–92", dateNote:"The Jordan Tourism Board dates the theatre to AD 90–92 under Domitian. The viewer uses the later end of that range.", source:"https://international.visitjordan.com/wheretogo/jerash/", mass:{center:[35.889214,32.276806],span:[88,69],height:15,form:"theatre",bearing:34,locationSource:"https://vici.org/vici/11885"} },
     { id:"gerasa-plaza", title:"Oval Plaza", from:100, dateLabel:"1st c. AD", dateNote:"The colonnade is dated to the first century AD. AD 100 is an end-of-century display threshold, not a claimed completion year.", source:"https://www.archnet.org/sites/19683", mass:{center:[35.890602,32.277573],span:[80,90],height:7,form:"plaza",bearing:20,locationSource:"https://vici.org/vici/21605/"} },
@@ -38,6 +45,7 @@ export const CITY_MONUMENTS: Record<string, readonly CityMonument[]> = {
 export const CITY_MONUMENT_NAMES: Record<string, string> = {
   Roma: "Rome", Pompeii: "Pompeii", Ephesus: "Ephesus", "Lepcis Magna": "Lepcis Magna",
   "Heliopolis (Syria)": "Baalbek · Heliopolis", Gerasa: "Gerasa · Jerash",
+  "Caesarea Maritima": "Caesarea Maritima", Hierosolyma: "Jerusalem · Hierosolyma",
 };
 
 export const CITY_MONUMENT_YEARS = [...new Set(Object.values(CITY_MONUMENTS).flatMap(entries => entries.map(monument => monument.from)))].filter(year => year >= -79 && year <= 117);

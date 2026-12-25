@@ -14,7 +14,8 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
       if (Number.isFinite(positions[0]) && Number.isFinite(positions[1])) points.push(new LngLat(positions[0], positions[1]));
     } else positions.forEach(collect);
   };
-  for (const { geometry } of scene?.boundary.features ?? []) {
+  const focusFeatures = name === "Caesarea Maritima" ? scene?.landmarks.features : scene?.boundary.features;
+  for (const { geometry } of focusFeatures ?? []) {
     if (geometry && "coordinates" in geometry) collect(geometry.coordinates);
   }
   // Frame the actual monuments in the foreground and look along the rising ground.

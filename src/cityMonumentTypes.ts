@@ -2,7 +2,7 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "market" | "plaza" | "theatre" | "arch" | "insula";
+  form: "temple" | "market" | "plaza" | "theatre" | "arch" | "insula" | "hippodrome";
   /** Clockwise from grid north, for the long direction of the plan. */
   bearing?: number;
   locationSource: string;

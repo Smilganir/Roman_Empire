@@ -54,6 +54,29 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     }
     pad([oval(0,-d*.18,w*.21,d*.10)]);
     add([rect(0,-d*.32,w*.33,d*.074)],height*.68);
+  } else if (form === "hippodrome") {
+    // An elongated race track with a curved southern end and straight northern
+    // starting gates. Deliberately omit the spina from the Herodian phase.
+    const arena = (half: number, margin: number) => {
+      const straight = d * 0.5 - margin;
+      const tail = -straight + half;
+      return [[-half, straight], [half, straight], [half, tail],
+        ...Array.from({ length: 14 }, (_, i) => {
+          const angle = (i + 1) * Math.PI / 14;
+          return [half * Math.cos(angle), tail - half * Math.sin(angle)];
+        }), [-half, straight]];
+    };
+    const track = arena(w * 0.39, d * 0.02);
+    add([track], 0, 0, "track");
+    for (let i = 0; i < 3; i++) {
+      const inner = w * (0.39 + i * 0.035);
+      const outer = inner + w * 0.035;
+      add([rect((inner + outer) / 2, d * 0.034, (outer - inner) / 2, d * 0.405)], height * (i + 1) / 3);
+    }
+    for (let i = -5; i <= 5; i++) {
+      if (!i) continue;
+      add([rect(i * w * 0.070, d * 0.477, w * 0.024, d * 0.010)], height * 0.64);
+    }
   } else if (form === "arch") {
     for(const x of [-w*0.32,w*0.32]) add([rect(x,0,w*.15,d*.44)],height*.82);
     add([rect(0,0,w*.48,d*.47)],height,height*.68);

@@ -27,7 +27,10 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
   const area = scene.areaKm2;
   if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
 
-  const target = Math.min(2000, Math.max(100, Math.round(area * 500)));
+  // Both area and density vary. Larger settlements use a denser grid; the
+  // result is a visual approximation, not a population or building count.
+  const density = 260 + 25 * Math.log2(1 + area / 0.25);
+  const target = Math.min(8000, Math.round(area * density));
   const rng = visualRandom(scene.name);
   const angle = rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -42,7 +45,14 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
   const [rim, ...holes] = rings;
   if (!rim?.length) return scene.buildings;
   const xs = rim.map(([x]) => x), ys = rim.map(([, y]) => y);
-  const spacing = Math.max(25, Math.sqrt(area * 1e6 / target) * 0.64);
+  const ringArea = (ring: Position[]) => Math.abs(ring.reduce((sum, [x, y], i) => {
+    const [u, v] = ring[(i + 1) % ring.length];
+    return sum + x * v - y * u;
+  }, 0)) / 2;
+  const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
+  // Authored footprints sometimes cover only the compact part of a larger
+  // settlement. Size the grid to the actual drawing area, not its metadata.
+  const spacing = Math.max(13, Math.sqrt(Math.max(1, drawableArea) / target) * 0.64);
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
 

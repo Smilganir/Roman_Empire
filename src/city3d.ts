@@ -1,5 +1,7 @@
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
+import { buildIllustrativeBlocks } from "./cityBlocks";
+import { cityWaterMask } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { monumentGeometry } from "./cityMassing";
 
@@ -53,6 +55,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   const res = await fetch(asset(`data/cities3d/${entry.file}`));
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
+  scene.buildings = buildIllustrativeBlocks(scene);
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
@@ -64,6 +67,7 @@ const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
 function addTimelineData(scene: CityScene) {
   const entries = CITY_MONUMENTS[scene.name];
   const byName = new Map(entries.flatMap(entry => (entry.names ?? []).map(name => [name, entry] as const)));
+  const contextReserves = scene.landmarks.features.filter(feature => feature.properties?.name === "Temple Mount platform");
   const annotate = (feature: GeoJSON.Feature): GeoJSON.Feature[] => {
     const entry = byName.get(feature.properties?.name);
     if (!entry) return []; // Undated landmarks are not added as if present in every era.
@@ -78,6 +82,24 @@ function addTimelineData(scene: CityScene) {
     scene.landmarks.features.push(...features);
     scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
   }
+  // Leave space around the sources' footprints even before the monuments'
+  // timeline dates, so simulated structures cannot stand in for future sites.
+  const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
+    const geometry = feature.geometry;
+    if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") return [Infinity, Infinity, -Infinity, -Infinity];
+    const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+    for (const ring of rings) for (const [x, y] of ring) {
+      w = Math.min(w, x); s = Math.min(s, y); e = Math.max(e, x); n = Math.max(n, y);
+    }
+    return [w,s,e,n];
+  };
+  const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
+  const reserves = [...scene.landmarks.features, ...contextReserves].map(bounds);
+  scene.buildings.features = scene.buildings.features.filter(feature => {
+    const [w,s,e,n] = bounds(feature);
+    return !reserves.some(([x0,y0,x1,y1]) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+  });
 }
 
 function filtersForYear(name: string, year: number) {
@@ -87,6 +109,7 @@ function filtersForYear(name: string, year: number) {
   const allowed: FilterSpecification = ["in", ["get", "monumentId"], ["literal", active]];
   return {
     landmarks: ["all", ["==", ["get", "kind"], "landmark"], allowed] as FilterSpecification,
+    track: ["all", ["==", ["get", "kind"], "track"], allowed] as FilterSpecification,
     open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], allowed] as FilterSpecification,
     labels: allowed,
     activeKey: active.join("|"),
@@ -99,17 +122,20 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   if (!filters) return;
   let versions = chronologicalFilterVersions.get(map);
   if (!versions) chronologicalFilterVersions.set(map, versions = new Map());
-  const version = filters.activeKey;
+  const standing = showMonumentAtYear(name, -Infinity, year);
+  const version = `${standing}:${filters.activeKey}`;
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
-    "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
+    "city3d-track": filters.track, "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
     "city3d-labels": filters.labels, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
+  const blocks = sceneId("city3d-simulated", name);
+  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
 }
 
-const sceneLayerIds = ["city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels"];
-const sceneSourceIds = ["city3d-landmarks", "city3d-labels"];
+const sceneLayerIds = ["city3d-track", "city3d-simulated", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels"];
+const sceneSourceIds = ["city3d-buildings", "city3d-landmarks", "city3d-labels"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -132,11 +158,24 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
   };
+  // Keep city markers above monuments, and monuments distinct from the fill.
+  const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
+  add("city3d-buildings", scene.buildings);
+  addLayer({
+    id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 11.7,
+    paint: {
+      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"],
+      "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-opacity": 0.88,
+    },
+  });
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
-  // Keep city markers above monuments, and leave the terrain free of simulated blocks.
-  const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
   add("city3d-landmarks", scene.landmarks);
+  if (scene.landmarks.features.some(feature => feature.properties?.kind === "track")) addLayer({
+    id: id("city3d-track"), type: "fill", source: id("city3d-landmarks"), filter: byYear.track,
+    paint: { "fill-color": "#c69359", "fill-outline-color": "#986e44", "fill-opacity": 0.83 },
+  });
   addLayer({
     id: id("city3d-open"),
     type: "fill-extrusion",
@@ -191,4 +230,19 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
     },
   });
   setMonumentYear(map, scene.name, year);
+}
+// Reuse the basemap's mapped modern water for every reconstruction. This is an
+// illustration mask, not a claim about ancient shorelines or river courses.
+export function visibleCityWaterMask(map: MapLibreMap) {
+  const source = "openmaptiles";
+  if (!map.getSource(source) || !map.isSourceLoaded(source)) return null;
+  const water = map.querySourceFeatures(source, { sourceLayer: "water" });
+  const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
+    .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
+  return cityWaterMask(water, waterways);
+}
+
+export function setSimulatedBuildings(map: MapLibreMap, name: string, buildings: GeoJSON.FeatureCollection) {
+  const source = map.getSource(sceneId("city3d-buildings", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  source?.setData(buildings);
 }

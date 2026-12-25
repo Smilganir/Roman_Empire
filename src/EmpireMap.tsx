@@ -97,7 +97,7 @@ export default function EmpireMap({
   selectedYear.current = year;
   const mainScene = scenes[0];
   const [cityIdentity, setCityIdentity] = useState("");
-  const datedScene = Boolean(mainScene || CITY_MONUMENTS[cityIdentity]);
+  const datedScene = Boolean(scenes.some(scene => CITY_MONUMENTS[scene.name]) || CITY_MONUMENTS[cityIdentity]);
   useEffect(() => onDatedScene(datedScene), [datedScene, onDatedScene]);
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
@@ -163,8 +163,7 @@ export default function EmpireMap({
     territoryPopup.current?.remove();
     map.stop();
     if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
-    const scene = CITY_MONUMENTS[city.ancient]
-      ? await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null) : null;
+    const scene = await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
     if (request !== cityRequest.current || mapRef.current !== map ||
       !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
     focus.current = { name: city.ancient };
@@ -321,6 +320,7 @@ export default function EmpireMap({
     let layers: typeof import("./city3d") | undefined;
     const mounted = new globalThis.Map<string, CityScene>();
     const prepared = new globalThis.Map<string, CityScene>();
+    const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
     const pending = new Set<string>();
     const failed = new Set<string>();
     const originalVisibility = new globalThis.Map<string, "visible" | "none">();
@@ -381,7 +381,7 @@ export default function EmpireMap({
         lastPublished = onScreen;
         setScenes(onScreen);
       }
-      setSceneStatus(visible.some((name) => failed.has(name)) ? "Some monuments could not load" : "");
+      setSceneStatus(visible.some((name) => failed.has(name)) ? "Some city details could not load" : "");
     }
 
     function scheduleMount() {
@@ -394,7 +394,7 @@ export default function EmpireMap({
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
-          layers.addSceneLayers(map!, scene, selectedYear.current);
+          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } }, selectedYear.current);
           mounted.set(name, scene);
         } catch {
           layers.removeSceneLayers(map!, name);
@@ -468,7 +468,7 @@ export default function EmpireMap({
         const pinned = focus.current?.name;
         const primary = pinned ?? lastPublished[0]?.name;
         const nearest = plottedCities.current.flatMap((city) => {
-          if (!CITY_MONUMENTS[city.ancient]) return [];
+          if (zoom < 11.65 && city.ancient !== pinned) return [];
           // At a low angle the map corner rays can miss the elevated ground.
           // Keep the explicitly chosen, date-eligible site loaded regardless.
           if (city.ancient === pinned) return [{ name: city.ancient, distance: 0, inView: true, warm: true }];
@@ -482,7 +482,7 @@ export default function EmpireMap({
           return [{ name: city.ancient, distance: center.distanceTo(point), inView: point.distanceTo(edge) <= radius,
             warm: x <= lonSpan * 0.55 + 0.012 && y <= latSpan * 0.55 + 0.012 }];
         }).sort((a, b) => a.name === primary ? -1 : b.name === primary ? 1 : a.distance - b.distance);
-        visible = nearest.filter((city) => city.inView).map((city) => city.name);
+        visible = nearest.filter((city) => city.inView).slice(0, 8).map((city) => city.name);
         const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
         wanted = [...visible, ...warm];
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
@@ -501,6 +501,7 @@ export default function EmpireMap({
           if (keep.has(name)) continue;
           layers?.removeSceneLayers(map, name);
           mounted.delete(name);
+          filtered.delete(name);
         }
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
@@ -521,11 +522,27 @@ export default function EmpireMap({
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
+    const applyWaterMask = () => {
+      if (!layers || !sceneVisible.current || !mounted.size || map.isMoving()) return;
+      const mask = layers.visibleCityWaterMask(map);
+      if (!mask) return;
+      for (const name of visible) {
+        const scene = mounted.get(name);
+        if (!scene) continue;
+        const previous = filtered.get(name);
+        const next = mask(scene.buildings);
+        if (previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i])) continue;
+        filtered.set(name, next);
+        layers.setSimulatedBuildings(map, name, next);
+      }
+    };
+    map.on("idle", applyWaterMask);
     refreshScene.current = update;
     map.on("move", handleMove);
     map.on("moveend", handleMoveEnd);
     return () => {
       alive = false;
+      map.off("idle", applyWaterMask);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
       if (mounting != null) {
@@ -918,7 +935,7 @@ export default function EmpireMap({
     const onClick = (e: MapMouseEvent) => {
       monumentPopup.current?.remove();
       if (sceneVisible.current) {
-        const layers = map.getStyle().layers.map(layer => layer.id).filter(id => /^city3d-(landmarks|open|labels|landmark-points):/.test(id));
+        const layers = map.getStyle().layers.map(layer => layer.id).filter(id => /^city3d-(landmarks|track|open|labels|landmark-points):/.test(id));
         const hitBox: [maplibregl.PointLike, maplibregl.PointLike] = [
           [e.point.x - 7, e.point.y - 7], [e.point.x + 7, e.point.y + 7],
         ];
@@ -1038,7 +1055,7 @@ export default function EmpireMap({
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {(oblique || active3D) && <div className="map-relief-credit">
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
-        {active3D && mainScene && <> · Illustrative monuments · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
+        {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
       </div>}
     </div>
   );
