@@ -34,6 +34,39 @@ const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly u
 const NO_CONQUEROR_NOTE = "Roman territory. The annexation date or who took control is uncertain.";
 const PITYUSES_NOTE = "Ibiza had a treaty of alliance with Rome. Blue here does not indicate direct Roman rule.";
 
+function addWaterWaves(map: Map) {
+  const water = map.getStyle().layers.find(layer => layer.id === "water");
+  if (water?.type !== "fill") return;
+  // The same tile recipe as the elections map: 48 px, 12 rows, three
+  // sine periods per row. This overlay keeps the Roman map's water colors.
+  const tileSize = 48;
+  const rows = 12;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = tileSize;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.strokeStyle = "rgba(138, 148, 150, 0.42)";
+  ctx.lineWidth = 0.55;
+  ctx.lineCap = "round";
+  for (let row = 0; row < rows; row++) {
+    const baseline = tileSize / rows * (row + 0.5);
+    ctx.beginPath();
+    for (let x = 0; x <= tileSize; x++) {
+      const y = baseline + 1.1 * Math.sin(6 * Math.PI * x / tileSize);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  const image = "roman-water-wave-tile";
+  map.addImage(image, ctx.getImageData(0, 0, tileSize, tileSize), { pixelRatio: 1 });
+  map.addLayer({
+    id: "water-waves", type: "fill", source: water.source,
+    "source-layer": water["source-layer"], filter: water.filter,
+    paint: { "fill-pattern": image, "fill-opacity": 0.5 },
+  }, map.getLayer("waterway") ? "waterway" : undefined);
+}
+
 function isMainlandIberia(name: unknown): boolean {
   return typeof name === "string" && name.startsWith("Hispania · ");
 }
@@ -282,6 +315,7 @@ export default function EmpireMap({
       }
       if (map.getLayer("water")) {
         map.setPaintProperty("water", "fill-color", "#dce5e4");
+        addWaterWaves(map);
       }
       map.resize();
       measureOverview();
