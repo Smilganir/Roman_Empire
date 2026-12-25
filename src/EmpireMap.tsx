@@ -37,29 +37,33 @@ const PITYUSES_NOTE = "Ibiza had a treaty of alliance with Rome. Blue here does 
 function addWaterWaves(map: Map) {
   const water = map.getStyle().layers.find(layer => layer.id === "water");
   if (water?.type !== "fill") return;
-  // The same tile recipe as the elections map: 48 px, 12 rows, three
-  // sine periods per row. This overlay keeps the Roman map's water colors.
+  // Rasterize at 3x for cleaner hairlines; leave the water base color alone.
   const tileSize = 48;
-  const rows = 12;
+  const pixelRatio = 3;
+  const rasterSize = tileSize * pixelRatio;
+  const rows = 16;
+  const periods = 4;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = tileSize;
+  canvas.width = canvas.height = rasterSize;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.strokeStyle = "rgba(138, 148, 150, 0.42)";
-  ctx.lineWidth = 0.55;
-  ctx.lineCap = "round";
+  ctx.scale(pixelRatio, pixelRatio);
+  ctx.strokeStyle = "rgba(138, 148, 150, 0.66)";
+  ctx.lineWidth = 0.4;
   for (let row = 0; row < rows; row++) {
     const baseline = tileSize / rows * (row + 0.5);
     ctx.beginPath();
-    for (let x = 0; x <= tileSize; x++) {
-      const y = baseline + 1.1 * Math.sin(6 * Math.PI * x / tileSize);
-      if (x === 0) ctx.moveTo(x, y);
+    // Trace past both edges so repeated tiles join without visible caps.
+    for (let sample = -pixelRatio; sample <= rasterSize + pixelRatio; sample++) {
+      const x = sample / pixelRatio;
+      const y = baseline + 0.82 * Math.sin(2 * Math.PI * periods * x / tileSize);
+      if (sample === -pixelRatio) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
   const image = "roman-water-wave-tile";
-  map.addImage(image, ctx.getImageData(0, 0, tileSize, tileSize), { pixelRatio: 1 });
+  map.addImage(image, ctx.getImageData(0, 0, rasterSize, rasterSize), { pixelRatio });
   map.addLayer({
     id: "water-waves", type: "fill", source: water.source,
     "source-layer": water["source-layer"], filter: water.filter,
