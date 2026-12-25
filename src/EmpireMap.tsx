@@ -40,6 +40,7 @@ function cityPoint(city: MappedCity) {
 interface Props {
   provinces: GeoJSON.FeatureCollection<GeoJSON.Geometry, ProvinceProps>;
   roads: GeoJSON.FeatureCollection;
+  comparisonOutline: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon> | null;
   cities: City[];
   events: MapEvent[];
   year: number;
@@ -52,6 +53,7 @@ interface Props {
 export default function EmpireMap({
   provinces,
   roads,
+  comparisonOutline,
   cities,
   events,
   year,
@@ -676,6 +678,34 @@ export default function EmpireMap({
     else map.once("load", apply);
     return () => { map.off("load", apply); };
   }, [provinces, roads, cities, events, year, highlight, empGroup]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !comparisonOutline || active3D) return;
+    const source = "awmc-comparison";
+    const apply = () => {
+      if (!map.getLayer("minor-roads")) return;
+      map.addSource(source, { type: "geojson", data: comparisonOutline });
+      map.addLayer({
+        id: "awmc-comparison-halo", type: "line", source,
+        layout: { "line-join": "round" },
+        paint: { "line-color": "#fffdf8", "line-width": 4, "line-dasharray": [1.5, 1] },
+      }, "minor-roads");
+      map.addLayer({
+        id: "awmc-comparison-line", type: "line", source,
+        layout: { "line-join": "round" },
+        paint: { "line-color": "#263e4b", "line-width": 2, "line-dasharray": [3, 2] },
+      }, "minor-roads");
+    };
+    if (map.getLayer("minor-roads")) apply();
+    else map.once("load", apply);
+    return () => {
+      map.off("load", apply);
+      if (map.getLayer("awmc-comparison-line")) map.removeLayer("awmc-comparison-line");
+      if (map.getLayer("awmc-comparison-halo")) map.removeLayer("awmc-comparison-halo");
+      if (map.getSource(source)) map.removeSource(source);
+    };
+  }, [comparisonOutline, active3D]);
 
   useEffect(() => {
     const map = mapRef.current;

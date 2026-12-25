@@ -1010,3 +1010,43 @@ select {
   color: #61342d;
   font: 11px/1.3 system-ui, sans-serif;
 }
+
+.territory-comparison {
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 0;
+  color: #323a48;
+  pointer-events: auto;
+  font: 12px/1.3 system-ui, sans-serif;
+}
+
+.territory-toggle,
+.territory-years button {
+  color: #323a48;
+  background: #fffdf8;
+  border: 1px solid #d9d0c2;
+  border-radius: 4px;
+  cursor: pointer;
+  font: 600 12px/1.2 system-ui, sans-serif;
+  min-height: 32px;
+  padding: 0 9px;
+}
+
+.territory-toggle { display: inline-flex; align-items: center; gap: 7px; }
+.territory-toggle[aria-pressed="true"], .territory-years button[aria-current] { border-color: #506872; background: #edf2f2; }
+.territory-switch { position: relative; width: 22px; height: 12px; border-radius: 8px; background: #e0dfda; }
+.territory-switch::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 8px; border-radius: 50%; background: #666059; }
+.territory-toggle[aria-pressed="true"] .territory-switch { background: #506872; }
+.territory-toggle[aria-pressed="true"] .territory-switch::after { left: 12px; background: #fffdf8; }
+.territory-context { margin-top: 3px; padding: 6px 10px; border: 1px solid #d9d0c2; border-radius: 4px; background: #fffdf8; }
+.territory-years { display: flex; justify-content: center; gap: 6px; direction: ltr; }
+.territory-status { margin-top: 4px; font-weight: 600; }
+.territory-line { display: inline-block; width: 16px; border-top: 2px dashed #263e4b; vertical-align: 3px; }
+.territory-method { margin-top: 3px; font-size: 11px; color: #4f5358; }
+.territory-method a { color: #263e4b; white-space: nowrap; }
+.territory-3d, .map-stage:has([data-buildings-active="true"]) .territory-drawn { display: none; }
+.map-stage:has([data-buildings-active="true"]) .territory-3d { display: inline; }
+
+@media (max-width: 900px) {
+  .territory-toggle, .territory-years button { min-height: 44px; }
+}
