@@ -1087,6 +1087,7 @@ select {
   pointer-events: none;
 }
 .blue-territory-key i { width: 10px; height: 10px; }
+.blue-territory-key:has(+ .map-reset) { top: 58px; }
 
 .iberia-conquest-note .maplibregl-popup-content {
   padding: 10px 28px 10px 12px;
