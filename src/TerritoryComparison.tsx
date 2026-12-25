@@ -63,7 +63,6 @@ export function TerritoryComparison({ enabled, snapshot, ready, failed, onToggle
           </div>
           <div className="territory-method">
             <div>Colors and totals use the story map's schematic borders and ruler attributions.</div>
-            {snapshot?.year === 117 && <div>Gray in the revised regions: no ruler assigned.</div>}
             <div><a href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Regional border notes</a></div>
             <a href={snapshot?.sourceUrl ?? "https://awmc.unc.edu/gis-data/"} target="_blank" rel="noreferrer" title={manifest.credit}>AWMC source</a>
             {snapshot && <> · <a href={asset(`data/${snapshot.outline}`)} download>Outline data</a></>}

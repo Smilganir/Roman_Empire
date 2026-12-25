@@ -85,6 +85,14 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Vitellius: "#a89888",
 };
 
+// Shared display bucket only: do not rewrite the feature's historical attribution.
+export type TerritoryGroup = "Empire" | "Republic";
+export function territoryDisplayGroup(group: TerritoryGroup | null): TerritoryGroup {
+  return group ?? "Republic";
+}
+export const BLUE_TERRITORY_LABEL = "No ruler assigned";
+export const BLUE_TERRITORY_KEY = "Blue: no conquest attributed to a specific ruler";
+
 export const GROUP_COLORS = {
   Republic: "#809a9e",
   Empire: "#854747",

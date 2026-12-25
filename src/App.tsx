@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
+import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
 import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
@@ -95,11 +96,11 @@ export default function App() {
   const yearStats = useMemo(() => {
     if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
-    const territoryKm2 = { Empire: 0, Republic: 0, Unclassified: 0 };
+    const territoryKm2 = { Empire: 0, Republic: 0 };
     for (const { properties } of data.provinces.features) {
       const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
       if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
-      territoryKm2[group ?? "Unclassified"] += areaKm2;
+      territoryKm2[territoryDisplayGroup(group)] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
     const roadKm = { "Major Road": 0, "Minor Road": 0 };
