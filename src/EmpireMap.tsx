@@ -791,7 +791,7 @@ export default function EmpireMap({
           card.append(heading, text);
           territoryPopup.current = new maplibregl.Popup({
             className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true,
-            maxWidth: "224px", offset: 8,
+            maxWidth: "200px", offset: 8,
           }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
         } else {
           onMove(e, true);
