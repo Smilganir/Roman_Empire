@@ -161,7 +161,7 @@ export function RoadsPie({
   const minor = stats.roadKm["Minor Road"] ?? 0;
   const total = stats.roadKmTotal;
   return (
-    <div className="donut-card">
+    <div className="donut-card" data-road-filter>
       <h2>Roads (undated composite)</h2>
       <Donut
         slices={[

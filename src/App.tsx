@@ -55,8 +55,18 @@ export default function App() {
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
+  const roadClass = highlight.roadClass;
+  useEffect(() => {
+    if (!roadClass) return;
+    const clearRoadOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-road-filter]")) return;
+      setHighlight((current) => ({ ...current, roadClass: null }));
+    };
+    document.addEventListener("click", clearRoadOnOutsideClick, true);
+    return () => document.removeEventListener("click", clearRoadOnOutsideClick, true);
+  }, [roadClass]);
+
   const empGroup = highlight.group ?? "None";
-  const roadParam = highlight.roadClass ? "Road" : "None";
   const yearStats = useMemo(() => {
     if (!data) return null;
     const conquestAreasKm2: Record<string, number> = {};
@@ -158,7 +168,6 @@ export default function App() {
               year={year}
               highlight={highlight}
               empGroup={empGroup}
-              roadParam={roadParam}
               onHoverEvent={(ev, pt) => {
                 setHoverEvent(ev);
                 if (pt) setTipPos(pt);
