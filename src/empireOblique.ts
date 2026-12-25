@@ -2,9 +2,12 @@ import type { FilterSpecification, Map } from "maplibre-gl";
 
 const ELEVATION = "oblique-elevation";
 const RELIEF = "oblique-relief";
+// The outer corners of the story extent, including northern Britain, the
+// western coast, the temporary eastern extent and the southern Nile frontier.
 const FOOTPRINT: [number, number][] = [
-  [-10, 37], [-9, 43], [-4, 55], [10, 51], [27, 49],
-  [44, 41], [50, 32], [35, 26], [31, 23.5], [14.5, 28], [-8, 33],
+  [-6.881, 34.001], [-8.988, 37.017], [-9.414, 38.704], [-9.253, 43.06],
+  [-4.61, 53.319], [-3.491, 54.72], [-1.574, 55.168], [24.468, 47.714],
+  [43.109, 39.695], [43.752, 38.948], [42.89, 36.997], [33.266, 22.959],
 ];
 
 /** Choose a camera, not new borders. All the existing story layers are reused. */
@@ -12,17 +15,18 @@ export function frameObliqueEmpire(map: Map) {
   const canvas = map.getCanvas();
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  const pitch = w < 550 ? 44 : 53;
-  const bearing = 13;
-  const center: [number, number] = [18.5, 37.4];
-  const padding = { top: h * 0.06, bottom: 0, left: 0, right: 0 };
+  const narrow = w < 550;
+  const pitch = narrow ? 43 : 46;
+  const bearing = narrow ? 3 : -5;
+  const center: [number, number] = [18, narrow ? 35.5 : 36.5];
+  const padding = { top: 0, bottom: h * (narrow ? 0.18 : 0.16), left: 0, right: 0 };
   let lo = 0.75, hi = 5;
   for (let i = 0; i < 10; i++) {
     const zoom = (lo + hi) / 2;
     map.jumpTo({ center, zoom, pitch, bearing, padding });
     const fits = FOOTPRINT.every((point) => {
       const { x, y } = map.project(point);
-      return x >= w * 0.06 && x <= w * 0.94 && y >= h * 0.13 && y <= h * 0.86;
+      return x >= w * 0.025 && x <= w * 0.975 && y >= h * 0.12 && y <= h * 0.94;
     });
     if (fits) lo = zoom; else hi = zoom;
   }
@@ -72,7 +76,13 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
   const filter = ["in", ["get", "modern"], ["literal", modernNames]] as const;
   if (!map.getLayer("oblique-city-points")) {
     map.addLayer({ id: "oblique-city-points", source: "cities", type: "circle",
-      paint: { "circle-color": "#323a48", "circle-radius": 2.7, "circle-stroke-color": "#f4f4f4", "circle-stroke-width": 0.75 },
+      paint: {
+        "circle-color": "#323a48",
+        "circle-radius": ["case", ["get", "obliqueLandmark"], 2.8, map.getCanvas().clientWidth < 550 ? 1.25 : 1.65],
+        "circle-opacity": ["case", ["get", "obliqueLandmark"], 1, 0.73],
+        "circle-stroke-color": "#f4f4f4",
+        "circle-stroke-width": ["case", ["get", "obliqueLandmark"], 0.8, 0.3],
+      },
     }, map.getLayer("events") ? "events" : undefined);
     map.addLayer({ id: "oblique-city-labels", source: "cities", type: "symbol",
       layout: {
@@ -85,6 +95,18 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
   }
   // Exclude modern names that coincide with other ancient sites in the dataset.
   const keep = ["all", filter, ["get", "obliqueLandmark"]] as unknown as FilterSpecification;
-  map.setFilter("oblique-city-points", keep);
+  // Keep all date-eligible city points; select labels separately to avoid clutter.
   map.setFilter("oblique-city-labels", keep);
+}
+
+export function styleOverviewRoads(map: Map, show: boolean, selected?: string | null) {
+  for (const [kind, id, flatWidth, globeWidth, flatOpacity, globeOpacity, dim] of [
+    ["Major Road", "major-roads", 1.35, 1.8, 0.63, 0.87, 0.08],
+    ["Minor Road", "minor-roads", 0.8, 1.05, 0.31, 0.53, 0.06],
+  ] as const) {
+    if (!map.getLayer(id)) continue;
+    // Keep the same ink, classification, endpoints and slice selection in both views.
+    map.setPaintProperty(id, "line-width", show ? globeWidth : flatWidth);
+    map.setPaintProperty(id, "line-opacity", selected && selected !== kind ? dim : show ? globeOpacity : flatOpacity);
+  }
 }

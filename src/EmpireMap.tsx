@@ -2,7 +2,7 @@ import { isTerritoryVisible } from "./constants";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import CityPanel from "./CityPanel";
-import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails } from "./empireOblique";
+import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads } from "./empireOblique";
 import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight } from "./cityMapStyle";
 import type { CityScene } from "./city3d";
@@ -120,11 +120,13 @@ export default function EmpireMap({
       map.setProjection({ type: "globe" });
       showObliqueRelief(map, true);
       styleObliqueMapDetails(map, true);
+      styleOverviewRoads(map, true, roadHighlight.current);
       frameObliqueEmpire(map);
     } else {
       obliqueView.current = false;
       showObliqueRelief(map, false);
       styleObliqueMapDetails(map, false);
+      styleOverviewRoads(map, false, roadHighlight.current);
       map.setProjection({ type: "mercator" });
       const camera = savedCamera.current;
       if (camera) {
@@ -585,16 +587,7 @@ export default function EmpireMap({
 
       const roadDim = highlight.roadClass;
       styleCityRoadHighlight(map, roadDim);
-      map.setPaintProperty(
-        "major-roads",
-        "line-opacity",
-        roadDim && roadDim !== "Major Road" ? 0.08 : 0.63,
-      );
-      map.setPaintProperty(
-        "minor-roads",
-        "line-opacity",
-        roadDim && roadDim !== "Minor Road" ? 0.06 : 0.31,
-      );
+      styleOverviewRoads(map, obliqueView.current, roadDim);
 
       const cityFc: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",
