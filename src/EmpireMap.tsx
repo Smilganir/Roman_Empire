@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
+import maplibregl, { Map, MapMouseEvent, type LngLatLike, type ExpressionSpecification } from "maplibre-gl";
 import CityPanel from "./CityPanel";
-import { styleCityLandscape, styleCityRoadHighlight } from "./cityMapStyle";
+import {
+  ATLAS_ROAD_MAJOR, ATLAS_ROAD_MINOR, ATLAS_SERIF,
+  styleAtlasOverview, styleCityLandscape, styleCityRoadHighlight,
+} from "./cityMapStyle";
 import type { CityScene } from "./city3d";
 import {
   EMPEROR_COLORS,
@@ -22,6 +25,12 @@ const MAX_BUFFER_SCENES = 8;
 const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
 const NEARBY_CITY_METERS = 50_000;
+
+// Shrink the ink, not the click target, on the narrow overview.
+const CITY_HIT_RADIUS: ExpressionSpecification = [
+  "interpolate", ["linear"], ["coalesce", ["get", "area"], 20],
+  0, 2.6, 1.25, 3.5, 5, 8.2, 9.72, 10, 15, 14.2, 17.83, 15.2,
+];
 
 type MappedCity = City & { lon: number; lat: number };
 
@@ -89,11 +98,17 @@ export default function EmpireMap({
     if (!ref.current || mapRef.current) return;
     const map = new maplibregl.Map({
       container: ref.current,
-      style: "https://tiles.openfreemap.org/styles/positron",
       bounds: MAP_VIEW_BOUNDS,
       fitBoundsOptions: { padding: 0 },
       attributionControl: false,
       maxPitch: 65,
+    });
+    // MapLibre draws local serif glyphs when the style has no remote glyph URL.
+    map.setStyle("https://tiles.openfreemap.org/styles/positron", {
+      transformStyle: (_, base) => {
+        const { glyphs: _remoteGlyphs, ...localFonts } = base;
+        return localFonts;
+      },
     });
     mapRef.current = map;
     const atOverview = () => {
@@ -134,12 +149,7 @@ export default function EmpireMap({
           map.setLayoutProperty(id, "visibility", "none");
         }
       }
-      if (map.getLayer("background")) {
-        map.setPaintProperty("background", "background-color", "#f4f4f4");
-      }
-      if (map.getLayer("water")) {
-        map.setPaintProperty("water", "fill-color", "#dce5e4");
-      }
+      styleAtlasOverview(map);
       map.resize();
       measureOverview();
       map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
@@ -434,7 +444,7 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
-            "line-color": "#333333",
+            "line-color": ATLAS_ROAD_MINOR,
             "line-width": 0.8,
             "line-opacity": 0.31,
           },
@@ -445,7 +455,7 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
-            "line-color": "#333333",
+            "line-color": ATLAS_ROAD_MAJOR,
             "line-width": 1.35,
             "line-opacity": 0.63,
           },
@@ -465,10 +475,10 @@ export default function EmpireMap({
           layout: {
             "text-field": ["get", "label"],
             "text-size": 10,
-            "text-font": ["Noto Sans Bold"],
-            "text-allow-overlap": true,
-            "text-ignore-placement": true,
-            "text-padding": 1,
+            "text-font": ATLAS_SERIF,
+            "text-allow-overlap": false,
+            "text-ignore-placement": false,
+            "text-padding": 4,
             "text-max-width": 8,
           },
           paint: {
@@ -486,7 +496,7 @@ export default function EmpireMap({
           layout: {
             "text-field": ["get", "name"],
             "text-size": 12,
-            "text-font": ["Noto Sans Bold"],
+            "text-font": ATLAS_SERIF,
             "text-allow-overlap": true,
             "text-ignore-placement": true,
           },
@@ -546,28 +556,23 @@ export default function EmpireMap({
               "case",
               ["==", ["get", "roma"], 1],
               "rgba(0,0,0,0)",
-              "#323a48",
+              "#403b31",
             ],
             "circle-radius": [
-              "interpolate",
-              ["linear"],
-              ["coalesce", ["get", "area"], 20],
-              0,
-              2.6,
-              1.25,
-              3.5,
-              5,
-              8.2,
-              9.72,
-              10,
-              15,
-              14.2,
-              17.83,
-              15.2,
+              "interpolate", ["linear"], ["zoom"],
+              2, ["*", CITY_HIT_RADIUS, 0.53],
+              3, ["*", CITY_HIT_RADIUS, 0.70],
+              4.1, CITY_HIT_RADIUS,
             ],
             "circle-stroke-color": "#d4d4d4",
             "circle-stroke-width": 0.6,
           },
+        });
+        map.addLayer({
+          id: "cities-hit",
+          type: "circle",
+          source: "cities",
+          paint: { "circle-radius": CITY_HIT_RADIUS, "circle-opacity": 0, "circle-stroke-opacity": 0 },
         });
         map.addLayer({
           id: "city-labels",
@@ -575,9 +580,9 @@ export default function EmpireMap({
           source: "cities",
           layout: {
             "text-field": ["get", "label"],
-            "text-size": 10,
+            "text-size": ["interpolate", ["linear"], ["zoom"], 2, 10, 4, 10.7, 8, 12.2, 13, 13.5],
             "text-offset": [0, 0.85],
-            "text-font": ["Noto Sans Bold"],
+            "text-font": ATLAS_SERIF,
             "text-allow-overlap": false,
             "text-padding": 12,
             "text-optional": true,
@@ -585,8 +590,8 @@ export default function EmpireMap({
             "symbol-sort-key": ["-", 0, ["coalesce", ["get", "area"], 0]],
           },
           paint: {
-            "text-color": "#333333",
-            "text-halo-color": "rgba(255,255,255,0.88)",
+            "text-color": "#352c23",
+            "text-halo-color": "rgba(253,249,238,0.92)",
             "text-halo-width": 1.15,
           },
         });
@@ -631,10 +636,10 @@ export default function EmpireMap({
               "text-field": "Roma",
               "text-size": 14,
               "text-offset": [0, 1.35],
-              "text-font": ["Noto Sans Bold"],
+              "text-font": ATLAS_SERIF,
               "text-allow-overlap": true,
             },
-            paint: { "text-color": "#7c332c" },
+            paint: { "text-color": "#763c2d", "text-halo-color": "#fbf3e4", "text-halo-width": 1.1 },
           });
         };
         if (map.hasImage("roma-coin")) addRoma();
@@ -713,7 +718,7 @@ export default function EmpireMap({
     };
     const onClick = (e: MapMouseEvent) => {
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: ["cities"].filter((id) => map.getLayer(id)),
+        layers: ["cities-hit"].filter((id) => map.getLayer(id)),
       });
       if (!hits.length) {
         onMove(e, true);

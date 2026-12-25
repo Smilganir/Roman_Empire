@@ -2,6 +2,65 @@ import type { Map as MapLibreMap, LineLayerSpecification } from "maplibre-gl";
 
 const DEM = "city-relief-elevation";
 const RELIEF = "city-relief-shading";
+const OVERVIEW_RELIEF = "atlas-relief-shading";
+export const ATLAS_LAND = "#e9dec8";
+export const ATLAS_WATER = "#cad8cf";
+export const ATLAS_ROAD_MAJOR = "#83392f";
+export const ATLAS_ROAD_MINOR = "#975542";
+export const ATLAS_SERIF = ["Georgia", "serif"];
+
+const SEAS: GeoJSON.FeatureCollection<GeoJSON.Point> = {
+  type: "FeatureCollection",
+  features: [
+    { type: "Feature", properties: { label: "MARE NOSTRUM" }, geometry: { type: "Point", coordinates: [18.1, 34.3] } },
+    { type: "Feature", properties: { label: "PONTUS EUXINUS" }, geometry: { type: "Point", coordinates: [34.6, 43.05] } },
+  ],
+};
+
+function ensureReliefSource(map: MapLibreMap) {
+  if (map.getSource(DEM)) return;
+  map.addSource(DEM, {
+    type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12,
+    tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+    attribution: "Mapzen Terrain Tiles · EU-DEM (Copernicus/EU), USGS SRTM and other terrain sources",
+  });
+}
+
+export function styleAtlasOverview(map: MapLibreMap) {
+  if (map.getLayer("background")) map.setPaintProperty("background", "background-color", ATLAS_LAND);
+  if (!map.getLayer("water")) return;
+  map.setPaintProperty("water", "fill-color", ATLAS_WATER);
+  ensureReliefSource(map);
+  if (!map.getLayer(OVERVIEW_RELIEF)) map.addLayer({
+    id: OVERVIEW_RELIEF, type: "hillshade", source: DEM,
+    paint: {
+      "hillshade-illumination-anchor": "map", "hillshade-illumination-direction": 314,
+      "hillshade-exaggeration": 0.53,
+      "hillshade-shadow-color": "rgba(102,86,57,0.65)",
+      "hillshade-highlight-color": "rgba(255,250,231,0.74)",
+      "hillshade-accent-color": "rgba(144,112,66,0.20)",
+    },
+  }, "water");
+  if (!map.getSource("atlas-seas")) map.addSource("atlas-seas", { type: "geojson", data: SEAS });
+  for (const sea of [
+    { id: "atlas-sea-label", name: "MARE NOSTRUM", minzoom: 0 },
+    { id: "atlas-pontus-label", name: "PONTUS EUXINUS", minzoom: 3.15 },
+  ]) {
+    if (map.getLayer(sea.id)) continue;
+    map.addLayer({
+      id: sea.id, type: "symbol", source: "atlas-seas", minzoom: sea.minzoom, maxzoom: 7.7,
+      filter: ["==", ["get", "label"], sea.name],
+      layout: {
+        "text-field": ["get", "label"], "text-font": ATLAS_SERIF,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 2, 8.5, 4, 12, 7.7, 14],
+        "text-letter-spacing": 0.19, "text-max-width": 30,
+        "text-rotate": -7, "text-pitch-alignment": "viewport",
+        "text-allow-overlap": true, "text-ignore-placement": true,
+      },
+      paint: { "text-color": "#495c51", "text-halo-color": ATLAS_WATER, "text-halo-width": 1.1 },
+    });
+  }
+}
 const FOREST = "city-illustrative-trees";
 const STONE_IMAGE = "city-paving-stone";
 const TREE_IMAGE = "city-tree-pattern";
@@ -67,8 +126,8 @@ export function styleCityRoadHighlight(map: MapLibreMap, selected?: string | nul
 }
 
 export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighlight?: string | null) {
-  if (map.getLayer("background")) map.setPaintProperty("background", "background-color", show ? "#f3efdf" : "#f4f4f4");
-  if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", show ? "#cedfda" : "#dce5e4");
+  if (map.getLayer("background")) map.setPaintProperty("background", "background-color", show ? "#f3efdf" : ATLAS_LAND);
+  if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", show ? "#cedfda" : ATLAS_WATER);
   for (const [id, color] of [["park", "#dde5cb"], ["landcover_wood", "#d4dec0"], ["waterway", "#aecbc4"]]) {
     if (!map.getLayer(id)) continue;
     if (show) {
@@ -78,11 +137,7 @@ export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighligh
     setVisibility(map, id, show);
   }
   if (show && !map.getLayer(RELIEF) && map.getLayer("water")) {
-    map.addSource(DEM, {
-      type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12,
-      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-      attribution: "Mapzen Terrain Tiles · EU-DEM (Copernicus/EU), USGS SRTM and other terrain sources",
-    });
+    ensureReliefSource(map);
     map.addLayer({
       id: RELIEF, type: "hillshade", source: DEM,
       paint: {
@@ -104,6 +159,9 @@ export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighligh
       paint: { "fill-pattern": TREE_IMAGE, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.2, 0, 14.5, 0.53] },
     }, "water");
   }
+  setVisibility(map, OVERVIEW_RELIEF, !show);
+  setVisibility(map, "atlas-sea-label", !show);
+  setVisibility(map, "atlas-pontus-label", !show);
   setVisibility(map, RELIEF, show);
   setVisibility(map, FOREST, show);
   setVisibility(map, `${FOREST}-parks`, show);

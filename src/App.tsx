@@ -215,7 +215,9 @@ export default function App() {
             </div>
 
             <SizeLegend />
-            <div className="attr">Roads: undated composite · © OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">
+              Roads: undated composite · © OpenFreeMap © OpenStreetMap · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern relief: Mapzen</a>
+            </div>
 
             {(hoverEvents || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>
