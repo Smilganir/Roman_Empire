@@ -19,6 +19,9 @@ const COIN_FILES: Record<string, string> = {
   "Julius Caesar": "caesar",
   Claudius: "claudius",
   "Pompey the Great": "pompey",
+  Tiberius: "tiberius",
+  Nero: "nero",
+  Domitian: "domitian",
 };
 
 export function EmperorsArea({

@@ -252,7 +252,7 @@ export default function App() {
             </span>
             <span className="footer-sep">|</span>
             <span>
-              <b>Images:</b> Wikimedia Commons
+              <b>Images:</b> Wikimedia Commons (<a href={asset("images/coins/credits.html")} target="_blank" rel="noreferrer">coin credits</a>)
             </span>
             <span className="footer-sep">|</span>
             <span>
