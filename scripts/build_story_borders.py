@@ -18,6 +18,8 @@ from clip_road_composite import parts
 from iberian_story_geometry import REPLACED as IBERIAN_REPLACED, build_iberia
 from north_africa_story_geometry import REPLACED as AFRICAN_REPLACED, build_north_africa
 
+from frontier_story_geometry import REPLACED as FRONTIER_REPLACED, build_frontiers
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data"
 OUTPUT = DATA / "story-border-patch.v1.json"
@@ -97,22 +99,30 @@ def build():
     ]
     iberia = build_iberia(read(DATA / "story-iberia-ign.v1.json"), original, early, late, polygonal, parts, area, feature)
     africa_wide = build_north_africa(original, early, late, polygonal, parts, area, feature)
+    frontiers = build_frontiers(original, early, late, africa + iberia + africa_wide,
+                                replace + IBERIAN_REPLACED + AFRICAN_REPLACED, polygonal, parts, area, feature)
     checkpoints = {
         -79: "Hispania: earlier Republican holdings are already on the map",
         -60: "Hispania: extent in the c. 60 BC AWMC reconstruction",
+        -51: "Gaul: schematic extent after Caesar’s campaigns",
         -46: "Caesar annexes Numidian territory; Africa Nova enters the map",
         -38: "Cyrenaica: coastal extent shown before the disputed interval",
         -30: "Hispania: western extent in the c. 30 BC atlas reconstruction",
         -27: "Augustus restores the province; the Cyrenaican coast reappears",
         -19: "Hispania: northern extent shown after the Cantabrian Wars",
-        41: "Claudius campaigns in Mauretania; provincial extent is shown by about AD 42",
+        6: "Judaea, Samaria and Idumaea come under direct Roman administration",
+        41: "Claudius campaigns in Mauretania; Judaea returns to client rule under Agrippa I",
         42: "Mauretania: two Roman provinces shown by about AD 42",
+        44: "Direct Roman administration resumes in Judaea after Agrippa I’s death",
+        47: "Britain: early Roman control in the south and east",
     }
-    return {"version": 1, "region": "North Africa and Iberia", "replace": replace + IBERIAN_REPLACED + AFRICAN_REPLACED,
+    return {"version": 1, "region": "Iberia, North Africa, Gaul, Britain, Dacia and eastern frontier",
+            "replace": replace + IBERIAN_REPLACED + AFRICAN_REPLACED + FRONTIER_REPLACED,
             "selectableYears": [*checkpoints, -37, -28], "checkpoints": checkpoints,
             "captionOverrides": {41: "Claudius Conquers Mauretania Caesariensis", 42: "Claudius Conquers Mauretania Tingitana"},
-            "statusNotes": [{"from": -37, "until": -27, "text": "Cyrenaica: control is disputed in 37–28 BC. The footprint is not mapped or counted in this interval."}],
-            "features": africa + iberia + africa_wide}
+            "statusNotes": [{"from": -37, "until": -27, "text": "Cyrenaica: control is disputed in 37–28 BC. The footprint is not mapped or counted in this interval."},
+                            {"from": 41, "until": 44, "text": "Judaea is shown without province fill under Agrippa I, a client king of Rome, until direct rule resumes in AD 44."}],
+            "features": africa + iberia + africa_wide + frontiers}
 
 
 def main():

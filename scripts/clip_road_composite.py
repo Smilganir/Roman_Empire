@@ -141,7 +141,12 @@ def verify(roads, masks, output):
                  shape(f["geometry"])) for f in output["features"]]
     boundaries = sorted({year for start, until, _ in masks for year in (start, until) if year is not None})
     for year in boundaries:
-        polygon = union_all([mask for start, until, mask in masks if start <= year and (until is None or year < until)])
+        # Independently union the active masks on a sub-millimetre grid.
+        # Floating-point seams from independently clipped polygons can make a
+        # valid-looking GEOS union miss complete interior road spans. This
+        # snaps only the verification union, not the map or generated roads.
+        polygon = union_all([mask for start, until, mask in masks if start <= year and (until is None or year < until)],
+                            grid_size=1e-9)
         inside = sum(raw[i].intersection(polygon).length for i in source_index.query(polygon, predicate="intersects"))
         visible = [line for start, until, line in rendered if start <= year and (until is None or year < until)]
         assigned = sum(line.length for line in visible)
