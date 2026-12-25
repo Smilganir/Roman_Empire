@@ -40,6 +40,13 @@ def parts(geom, kind):
 
 def visible_masks():
     provinces = load(DATA / "provinces.geojson")["features"]
+    patch_path = DATA / "story-border-patch.v1.json"
+    if patch_path.is_file():
+        patch = load(patch_path)
+        keep = [f for f in provinces if f["properties"]["name"] not in patch["replace"]]
+        if patch["version"] != 1 or len(provinces) - len(keep) != len(patch["replace"]):
+            raise ValueError("Story border patch does not match the base data")
+        provinces = keep + patch["features"]
     edits = [c for c in load(CORRECTIONS)["corrections"] if c["dataset"] == "provinces"]
     by_year = defaultdict(list)
     for feature in provinces:

@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Build the first story-border patch without rewriting the legacy polygons.
+
+Regenerate: python scripts/build_story_borders.py && python scripts/clip_road_composite.py
+Requires Shapely 2.1, pyproj 3.7, and NumPy. See scripts/STORY-BORDERS.md.
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from pyproj import Transformer
+from shapely import make_valid, union_all
+from shapely.geometry import Point, Polygon, mapping, shape
+from shapely.ops import transform
+
+from clip_road_composite import parts
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "public/data"
+OUTPUT = DATA / "story-border-patch.v1.json"
+TO_AREA = Transformer.from_crs(4326, 6933, always_xy=True).transform
+TOLERANCE_DEG2 = 1e-10
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def polygonal(geom):
+    return union_all(list(parts(make_valid(geom), "Polygon")))
+
+
+def area(geom):
+    return transform(TO_AREA, geom).area / 1_000_000
+
+
+def snapshot(name):
+    return polygonal(shape(read(DATA / f"territory-snapshot-{name}.geojson")["features"][0]["geometry"]))
+
+
+def fossa_mask():
+    # Reproduce the trace from locatable control points; an educational map at
+    # this scale is not a surveyed line. The residual is reported, not hidden.
+    src = read(DATA / "story-africa-vetus-fossa.v1.json")
+    proj = Transformer.from_crs(4326, 32632, always_xy=True)
+    unproject = Transformer.from_crs(32632, 4326, always_xy=True)
+    pixels = np.asarray([[x, y, 1] for _, x, y, _, _ in src["gcps"]])
+    meters = np.asarray([proj.transform(lon, lat) for _, _, _, lon, lat in src["gcps"]])
+    affine, *_ = np.linalg.lstsq(pixels, meters, rcond=None)
+    residual = np.sqrt(np.square(pixels @ affine - meters).sum() / len(pixels)) / 1000
+    assert round(float(residual), 3) == src["rmsKm"]
+    shell = src["routePixels"] + [[1000, 710], [1000, -100], [209, -100]]
+    return Polygon([tuple(round(c, 8) for c in unproject.transform(*(np.asarray([x, y, 1]) @ affine))) for x, y in shell])
+
+
+def feature(name, by, attribution, group, geometry, scope, display_label=None):
+    assert not geometry.is_empty and geometry.is_valid
+    return {"type": "Feature", "geometry": mapping(geometry), "properties": {
+        "name": name, "established": None, "cleanYear": by, "emperor": attribution, "eventTitle": None,
+        "group": group, "areaKm2": round(area(geometry), 5), "sourceScope": scope,
+        **({"displayLabel": display_label} if display_label else {}),
+    }}
+
+
+def build():
+    original = read(DATA / "provinces.geojson")["features"]
+    replace = ["Africa Proconsularis", "Numidia"]
+    source = {f["properties"]["name"]: polygonal(shape(f["geometry"])) for f in original
+              if f["properties"]["name"] in replace}
+    assert len(source) == len(replace)
+    early, late = snapshot("60-bc"), snapshot("117-ad")
+    tunis = [part for part in parts(early, "Polygon") if part.covers(Point(10.038, 37.0358))]
+    assert len(tunis) == 1
+    reconcile = polygonal(union_all(list(source.values())).intersection(late))
+    # Include the land supported by the coastal reconstruction and the eastern
+    # side of the alternative Fossa lines. Keep the land unreconciled by that
+    # evidence in the comparison outline only, not in the early story fill.
+    vetus = polygonal(tunis[0].intersection(fossa_mask()).intersection(reconcile))
+    nova = polygonal(source["Numidia"].intersection(reconcile).difference(vetus))
+    later = polygonal(reconcile.difference(union_all([vetus, nova])))
+    assert vetus.covers(Point(10.038, 37.0358)), "Utica should be in the early coastal core"
+    assert vetus.covers(Point(10.637607, 35.824984)), "Hadrumetum should be in the early coastal core"
+    assert not vetus.covers(Point(10.09633, 35.67810)), "Don't fill disputed inland areas from the broad AWMC outline"
+    assert nova.covers(Point(6.614, 36.366)), "Cirta should be in the schematic Numidian zone"
+    assert vetus.difference(early).area < TOLERANCE_DEG2
+    assert union_all([vetus, nova, later]).symmetric_difference(reconcile).area < TOLERANCE_DEG2
+    assert all(a.intersection(b).area < TOLERANCE_DEG2 for a, b in [(vetus, nova), (vetus, later), (nova, later)])
+    # These dates drive visibility only. A neutral residue added at a verified
+    # snapshot is not a claim that the land was conquered in that year.
+    return {"version": 1, "region": "Tunisia and eastern Numidia", "replace": replace, "selectableYears": [-46], "features": [
+        feature("Africa Vetus", -146, "Rome", "Republic", vetus, "Schematic coastal core east of alternative Fossa Regia alignments; does not map every early holding."),
+        feature("Africa Nova (schematic)", -46, "Julius Caesar", "Empire", nova, "Caesar's 46 BC annexation is documented. Internal geometry is the schematic eastern Numidian story shape, clipped to AWMC's AD 117 footprint and kept outside the older coastal core.", "Africa Nova"),
+        feature("Africa Proconsularis (later extent)", 117, None, None, later, "Attested in AWMC's AD 117 extent, without an assigned acquisition year or ruler. The blank interval represents a gap in this reconstruction, not absence of Roman control.", "Africa · extent by AD 117"),
+    ]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    patch = build()
+    encoded = json.dumps(patch, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if args.check:
+        if OUTPUT.read_text(encoding="utf-8") != encoded:
+            raise SystemExit("Story border patch is stale")
+    else:
+        OUTPUT.write_text(encoded, encoding="utf-8")
+    for f in patch["features"]:
+        p = f["properties"]
+        print(p["cleanYear"], p["name"], p["areaKm2"])
+
+
+if __name__ == "__main__":
+    main()
