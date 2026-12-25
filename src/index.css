@@ -713,23 +713,65 @@ select {
   height: 14px;
 }
 
-.four-emperors {
-  top: 118px;
-  font-size: 10px;
-  line-height: 1.05;
-  z-index: 4;
+.reign-bar-slot.republican-bar-slot .reign-bar {
+  height: 11px;
+  top: 4px;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(135deg, #ffffff70 0 3px, transparent 3px 6px);
 }
 
-.four-emperors-leader {
+.track-label,
+.succession-toggle {
   position: absolute;
-  top: 100px;
-  width: 1px;
-  height: 18px;
-  background: #8a8a8a;
-  transform: translateX(-50%);
   z-index: 4;
-  pointer-events: none;
+  top: 118px;
+  font-size: 11px;
+  color: #51504e;
+  white-space: nowrap;
 }
+
+.succession-toggle {
+  transform: translateX(-50%);
+  border: 1px solid #b1aaa1;
+  border-radius: 3px;
+  padding: 1px 7px;
+  background: #faf9f6;
+  cursor: pointer;
+}
+
+.succession-panel {
+  margin: 0 8px 8px;
+  padding: 10px 14px;
+  border: 1px solid #b1aaa1;
+  background: #faf9f6;
+  color: #494641;
+  font-size: 13px;
+}
+
+@media (min-width: 901px) {
+  .succession-panel {
+    position: absolute;
+    z-index: 12;
+    top: calc(100% - 2px);
+    right: 9%;
+    width: 458px;
+    margin: 0;
+    box-shadow: 0 5px 18px #302c2940;
+  }
+}
+
+.succession-panel h2,
+.succession-panel p { margin: 0 0 6px; }
+.succession-panel h2 { font-size: 15px; }
+.succession-axis { position: relative; height: 16px; font-size: 11px; margin-bottom: 4px; }
+.succession-axis > span { position: absolute; white-space: nowrap; }
+.succession-row { margin-bottom: 6px; }
+.succession-row > span, .succession-row small { font-size: 11px; }
+.succession-rail { position: relative; height: 7px; background: #e9e6e0; margin: 2px 0; }
+.succession-rail > span { position: absolute; height: 100%; }
+.succession-rail > .rival { background-image: repeating-linear-gradient(135deg, #ffffffa0 0 3px, transparent 3px 6px); }
+.city-history-note { margin-top: 4px; }
+.map-event-entry + .map-event-entry { border-top: 1px solid #ddd; margin-top: 5px; padding-top: 5px; }
 
 .emperors-card .bar-row {
   width: 100%;
@@ -822,9 +864,7 @@ select {
     font-size: 10px;
   }
 
-  .reign-name.four-emperors {
-    font-size: 9px;
-  }
+
 
   .map-stage {
     margin: 0;

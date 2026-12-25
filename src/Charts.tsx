@@ -71,7 +71,7 @@ export function EmperorsArea({
   return (
     <div className="emperors-card">
       <h2>
-        Emperors Conquests area <span style={{ fontSize: 12 }}>(km²)</span>
+        Area of attributed map shapes <span style={{ fontSize: 12 }}>(km²)</span>
       </h2>
       <div style={{ borderTop: "1px solid #ccc", marginBottom: 6 }} />
       {rows.map((r) => {

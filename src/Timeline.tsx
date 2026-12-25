@@ -24,6 +24,21 @@ const REIGN_COLORS: Record<string, string> = {
   Trajan: "#b3957b",
 };
 
+const REPUBLICANS = new Set(["Pompey the Great", "Julius Caesar"]);
+const SUCCESSION_NAMES = new Set(["Galba", "Otho", "Vitellius"]);
+const SUCCESSION_START = 68.43;
+const SUCCESSION_END = 70;
+const SUCCESSION = [
+  { name: "Galba", start: 68.43, end: 69.04, label: "June 68–January 69", detail: "Recognised after Nero's death; killed in Rome in January 69." },
+  { name: "Otho", start: 69.04, end: 69.29, label: "January–April 69", detail: "Recognised in Rome in January; died after defeat by Vitellius's forces." },
+  { name: "Vitellius", start: 69.29, end: 69.97, label: "April–December 69 (rule); acclaimed in January", detail: "Rhine legions hailed him in January. He gained recognition after Otho's defeat and held Rome until December." },
+  { name: "Vespasian", start: 69.50, end: 69.97, label: "July–December 69 (rival claim)", detail: "Troops proclaimed him in July while Vitellius still held Rome. The Senate recognised Vespasian in December." },
+] as const;
+
+function successionPct(year: number) {
+  return ((year - SUCCESSION_START) / (SUCCESSION_END - SUCCESSION_START)) * 100;
+}
+
 const BUST_FILES: Record<string, string> = {
   "Pompey the Great": "pompey",
   "Julius Caesar": "caesar",
@@ -139,19 +154,17 @@ export default function Timeline({
   onDynasty,
 }: Props) {
   const [tip, setTip] = useState<TipState | null>(null);
+  const [showSuccession, setShowSuccession] = useState(false);
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
 
   const tickInfo = useMemo(() => {
-    const map = new Map<number, { date: string; title: string }>();
+    const map = new Map<number, { date: string; titles: Set<string> }>();
     for (const row of timeline) {
       const y = Math.trunc(row.cleanYear);
-      const prev = map.get(y);
-      if (!prev || (!prev.title && row.eventTitle)) {
-        map.set(y, {
-          date: row.established ?? "",
-          title: row.eventTitle ?? "",
-        });
-      }
+      const info = map.get(y) ?? { date: "", titles: new Set<string>() };
+      if (row.established && !info.date) info.date = row.established;
+      if (row.eventTitle) info.titles.add(row.eventTitle);
+      map.set(y, info);
     }
     return map;
   }, [timeline]);
@@ -216,7 +229,7 @@ export default function Timeline({
               const node = info ? (
                 <>
                   <div className="viz-tip-title">{info.date}</div>
-                  {info.title ? <div className="viz-tip-body">{info.title}</div> : null}
+                  {[...info.titles].map((title) => <div className="viz-tip-body" key={title}>{title}</div>)}
                 </>
               ) : null;
               return (
@@ -314,6 +327,7 @@ export default function Timeline({
                   <div className="viz-tip-title">{e.name}</div>
                   <div className="viz-tip-years">{e.rulingYearsLabel}</div>
                   <div className="viz-tip-bio viz-tip-pre">{e.emperorShortSummary}</div>
+                  {e.bioSource && <div className="viz-tip-period">Source: {new URL(e.bioSource).hostname.replace(/^www\./, "")}</div>}
                 </>
               );
               return (
@@ -333,7 +347,7 @@ export default function Timeline({
             })}
             <div className="reign-band" aria-hidden="true" />
             {emperors.map((e) => {
-              if (e.ruleStart == null || e.ruleEnd == null) return null;
+              if (SUCCESSION_NAMES.has(e.name) || e.ruleStart == null || e.ruleEnd == null) return null;
               const left = pct(e.ruleStart);
               const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
               const dim = Boolean(
@@ -341,16 +355,19 @@ export default function Timeline({
                   (highlight.dynastyOrder &&
                     highlight.dynastyOrder !== e.dynastyOrder),
               );
-              const reignTip = (
+              const republican = REPUBLICANS.has(e.name);
+              const reignTip = republican ? (
+                <TipRows title={e.name} rows={[{ label: "Republican period shown:", value: e.rulingYearsLabel ?? "" }]} />
+              ) : (
                 <TipRows
                   title={e.name}
                   rows={[
                     {
-                      label: e.name === "Pompey the Great" ? "Career Start:" : "Rule Start:",
+                      label: "Rule Start:",
                       value: formatRule(e.ruleStart),
                     },
                     {
-                      label: e.name === "Pompey the Great" ? "Career End:" : "Rule End:",
+                      label: "Rule End:",
                       value: formatRule(e.ruleEnd),
                     },
                   ]}
@@ -360,7 +377,7 @@ export default function Timeline({
                 <button
                   key={`bar-${e.name}`}
                   type="button"
-                  className={`reign reign-bar-slot${dim ? " dim" : ""}`}
+                  className={`reign reign-bar-slot${republican ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
                   aria-label={e.name}
                   aria-pressed={highlight.emperor === e.name}
@@ -383,20 +400,42 @@ export default function Timeline({
                 </button>
               );
             })}
-            <span
-              className="four-emperors-leader"
-              style={{ left: `${(pct(68.45) + pct(69.96)) / 2}%` }}
-              aria-hidden="true"
-            />
-            <span
-              className="reign-name four-emperors"
-              style={{ left: `${(pct(68.45) + pct(69.96)) / 2}%` }}
+            <span className="track-label republican-track">Late Republic · political and military leaders</span>
+            <span className="track-label imperial-track" style={{ left: `${pct(-27)}%` }}>Roman emperors</span>
+            <button
+              type="button"
+              className="succession-toggle"
+              style={{ left: `${pct(69)}%` }}
+              aria-controls="succession-panel"
+              aria-expanded={showSuccession}
+              onClick={() => setShowSuccession((open) => !open)}
             >
-              Galba, Otho, Vitellius
-            </span>
+              68–69 AD succession {showSuccession ? "▴" : "▾"}
+            </button>
           </div>
         </div>
       </div>
+      {showSuccession && (
+        <section id="succession-panel" className="succession-panel" aria-label="Roman succession, June 68 to December 69 AD">
+          <h2>Roman succession, 68–69 AD</h2>
+          <p>Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.</p>
+          <div className="succession-axis" aria-hidden="true">
+            {[{ year: 68.43, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: 69.97, label: "Dec 69" }].map(({ year, label }, index) => (
+              <span key={year} style={{ left: `${successionPct(year)}%`, transform: `translateX(${index === 0 ? 0 : index === 3 ? -100 : -50}%)` }}>{label}</span>
+            ))}
+          </div>
+          {SUCCESSION.map(({ name, start, end, label, detail }) => (
+            <div className="succession-row" key={name}>
+              <b>{name}</b> <span>{label}</span>
+              <div className="succession-rail" aria-hidden="true">
+                {name === "Vitellius" && <span className="rival" style={{ left: `${successionPct(69.01)}%`, width: `${successionPct(start) - successionPct(69.01)}%`, backgroundColor: REIGN_COLORS[name] }} />}
+                <span className={name === "Vespasian" ? "rival" : undefined} style={{ left: `${successionPct(start)}%`, width: `${successionPct(end) - successionPct(start)}%`, backgroundColor: REIGN_COLORS[name] }} />
+              </div>
+              <small>{detail}</small>
+            </div>
+          ))}
+        </section>
+      )}
       {tip && (
         <VizTooltip x={tip.x} y={tip.y} wide={tip.wide}>
           {tip.node}
@@ -407,7 +446,7 @@ export default function Timeline({
 }
 
 function formatRule(value: number): string {
-  const year = Math.round(value);
+  const year = Math.trunc(value);
   return year > 0 ? `${year} AD` : `${Math.abs(year)} BC`;
 }
 

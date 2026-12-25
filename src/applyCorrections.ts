@@ -29,6 +29,7 @@ export function applyCorrections(data: AppData): AppData {
   const cities = structuredClone(data.cities);
   const emperors = structuredClone(data.emperors);
   const events = structuredClone(data.events);
+  const removedEvents = new Set<number>();
   let timeline = structuredClone(data.timeline);
   const stats = structuredClone(data.stats);
 
@@ -65,11 +66,17 @@ export function applyCorrections(data: AppData): AppData {
         }
       }
     } else if (correction.dataset === "events") {
+      if (correction.field === "add") {
+        events.push(correction.newValue as AppData["events"][number]);
+        continue;
+      }
       // Match original source rows so editing a label cannot invalidate sibling patches.
       const targets = data.events.flatMap((event, index) =>
         matches(event as unknown as Record<string, unknown>, correction.match) ? [index] : [],
       );
-      if (targets.length === 1) {
+      if (targets.length === 1 && correction.field === "remove") {
+        removedEvents.add(targets[0]);
+      } else if (targets.length === 1) {
         setField(events[targets[0]] as unknown as Record<string, unknown>, correction.field, correction.newValue);
       } else {
         console.warn(`Event correction ${correction.id} matched ${targets.length} source rows`);
@@ -106,7 +113,7 @@ export function applyCorrections(data: AppData): AppData {
     roads: data.roads,
     cities: keptCities,
     emperors,
-    events,
+    events: events.filter((_, index) => !removedEvents.has(index)),
     timeline,
     stats,
     stepperYears: stepperYears(timeline),

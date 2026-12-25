@@ -30,6 +30,8 @@ export interface City {
   country: string | null;
   startDate: number | null;
   endDate?: number | null;
+  historyNote?: string;
+  displayName?: string;
   lon: number | null;
   lat: number | null;
   area: number | null;
@@ -42,6 +44,7 @@ export interface Emperor {
   ruleEnd: number | null;
   rulingYearsLabel: string | null;
   shortSummary: string | null;
+  bioSource?: string;
   emperorShortSummary: string | null;
   dynasty: string | null;
   dynastyOrder: string | null;
@@ -54,6 +57,7 @@ export interface Emperor {
 }
 
 export interface MapEvent {
+  id?: string;
   event: string;
   yearLabel: string | null;
   eventYear: number | null;

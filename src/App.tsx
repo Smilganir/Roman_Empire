@@ -13,7 +13,7 @@ export default function App() {
   const [year, setYear] = useState(117);
   const [highlight, setHighlight] = useState<Highlight>({});
   const [infoOpen, setInfoOpen] = useState(false);
-  const [hoverEvent, setHoverEvent] = useState<MapEvent | null>(null);
+  const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
   const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
 
@@ -180,7 +180,7 @@ export default function App() {
               highlight={highlight}
               empGroup={empGroup}
               onHoverEvent={(ev, pt) => {
-                setHoverEvent(ev);
+                setHoverEvents(ev);
                 if (pt) setTipPos(pt);
               }}
               onHoverCity={(city, pt) => {
@@ -217,32 +217,35 @@ export default function App() {
             <SizeLegend />
             <div className="attr">Roads: undated composite · © OpenFreeMap © OpenStreetMap</div>
 
-            {(hoverEvent || hoverCity) && (
+            {(hoverEvents || hoverCity) && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>
-                {hoverEvent && (
-                  <>
-                    <div>{hoverEvent.yearLabel}</div>
-                    <b>{hoverEvent.event}</b>
-                    {hoverEvent.cloudinaryUrl && (
-                      <img src={hoverEvent.cloudinaryUrl} alt="" />
-                    )}
-                  </>
-                )}
+                {hoverEvents?.map((event) => (
+                  <div className="map-event-entry" key={event.id ?? event.event}>
+                    <div>{event.yearLabel}</div>
+                    <b>{event.event}</b>
+                    {event.cloudinaryUrl && <img src={event.cloudinaryUrl} alt="" />}
+                  </div>
+                ))}
                 {hoverCity && (
                   <>
-                    <b>{hoverCity.ancient}</b>
+                    <b>{hoverCity.displayName ?? hoverCity.ancient}</b>
                     <div>
-                      <span className="muted">Province: </span>
+                      <span className="muted">Catalogue region: </span>
                       <b>{hoverCity.province}</b>
                     </div>
                     <div>
-                      <span className="muted">Area: </span>
-                      <b>{hoverCity.area?.toFixed(2)}</b> km²
+                      <span className="muted">Archaeological area estimate: </span>
+                      <b>{hoverCity.area == null ? "Not recorded" : `${hoverCity.area.toFixed(2)} km²`}</b>
                     </div>
                     <div>
-                      <span className="muted">Established at: </span>
-                      <b>{cityStartLabel(hoverCity.startDate)}</b>
+                      <span className="muted">Oxford catalogue start: </span>
+                      <b>{cityStartLabel(hoverCity.startDate) || "Not dated"}</b>
                     </div>
+                    <div className="muted">Catalogue dates are not necessarily founding dates; area is not measured for the selected year.</div>
+                    {hoverCity.historyNote && <div className="city-history-note">{hoverCity.historyNote}</div>}
+                    {hoverCity.endDate != null && (
+                      <div><span className="muted">Oxford catalogue end: </span><b>{cityStartLabel(hoverCity.endDate)}</b></div>
+                    )}
                     <div>
                       <span className="muted">Modern Toponym: </span>
                       <b>{hoverCity.modern}</b>

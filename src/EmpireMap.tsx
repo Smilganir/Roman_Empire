@@ -45,7 +45,7 @@ interface Props {
   year: number;
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
-  onHoverEvent: (event: MapEvent | null, point?: { x: number; y: number }) => void;
+  onHoverEvent: (event: MapEvent[] | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
 }
 
@@ -529,7 +529,7 @@ export default function EmpireMap({
               label:
                 c.ancient === "Roma" || c.ancient.includes("Dummy")
                   ? ""
-                  : cityLabel(c.ancient),
+                  : cityLabel(c.displayName ?? c.ancient),
               roma: c.ancient === "Roma" ? 1 : 0,
             },
             geometry: { type: "Point", coordinates: [c.lon!, c.lat!] },
@@ -680,7 +680,7 @@ export default function EmpireMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const onMove = (e: MapMouseEvent) => {
+    const onMove = (e: MapMouseEvent, eventOnly = false) => {
       if (sceneVisible.current) {
         onHoverEvent(null);
         onHoverCity(null);
@@ -691,13 +691,18 @@ export default function EmpireMap({
       });
       const canvas = map.getCanvas().getBoundingClientRect();
       const point = { x: canvas.left + e.point.x, y: canvas.top + e.point.y };
-      const ev = hits.find((h) => h.layer.id === "events");
-      if (ev) {
-        onHoverEvent(ev.properties as unknown as MapEvent, point);
+      const eventsAtPoint = new globalThis.Map<string, MapEvent>();
+      for (const hit of hits) {
+        if (hit.layer.id !== "events") continue;
+        const event = hit.properties as unknown as MapEvent;
+        eventsAtPoint.set(event.id ?? event.event, event);
+      }
+      if (eventsAtPoint.size) {
+        onHoverEvent([...eventsAtPoint.values()].sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0)), point);
         onHoverCity(null);
         return;
       }
-      const city = hits.find((h) => h.layer.id === "cities");
+      const city = eventOnly ? undefined : hits.find((h) => h.layer.id === "cities");
       if (city) {
         onHoverCity(city.properties as unknown as City, point);
         onHoverEvent(null);
@@ -710,7 +715,10 @@ export default function EmpireMap({
       const hits = map.queryRenderedFeatures(e.point, {
         layers: ["cities"].filter((id) => map.getLayer(id)),
       });
-      if (!hits.length) return;
+      if (!hits.length) {
+        onMove(e, true);
+        return;
+      }
       let best = hits[0];
       let bestDist = Infinity;
       for (const hit of hits) {
@@ -751,6 +759,9 @@ export default function EmpireMap({
       // cameraForBounds fits a flat rectangle. Leave a little room for the pitched foreground.
       map.flyTo(camera ? { ...camera, ...options, zoom: camera.zoom! - 0.35 } : { ...options, center: target, zoom: CITY_CLICK_ZOOM }, event);
     };
+    const clearTip = () => { onHoverCity(null); onHoverEvent(null); };
+    map.on("mouseout", clearTip);
+    map.on("movestart", clearTip);
     map.on("mousemove", onMove);
     map.on("click", onClick);
     const onEnterCity = () => { map.getCanvas().style.cursor = "pointer"; };
@@ -758,6 +769,8 @@ export default function EmpireMap({
     map.on("mouseenter", "cities", onEnterCity);
     map.on("mouseleave", "cities", onLeaveCity);
     return () => {
+      map.off("mouseout", clearTip);
+      map.off("movestart", clearTip);
       map.off("mousemove", onMove);
       map.off("click", onClick);
       map.off("mouseenter", "cities", onEnterCity);
