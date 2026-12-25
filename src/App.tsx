@@ -66,10 +66,6 @@ export default function App() {
   }, [data, year]);
 
   const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
-  const mapHighlight = useMemo(
-    () => missingConquests ? { ...highlight, emperor: null } : highlight,
-    [highlight, missingConquests],
-  );
 
   function toggleEmperor(name: string) {
     setHighlight((h) => ({
@@ -170,7 +166,7 @@ export default function App() {
               cities={data.cities}
               events={data.events}
               year={year}
-              highlight={mapHighlight}
+              highlight={highlight}
               empGroup={empGroup}
               onHoverEvent={(ev, pt) => {
                 setHoverEvent(ev);
