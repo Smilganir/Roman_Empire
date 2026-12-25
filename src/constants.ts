@@ -80,6 +80,9 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Nero: "#d7b5a6",
   Claudius: "#d7c1a2",
   Tiberius: "#e9b87f",
+  Galba: "#c4b7a6",
+  Otho: "#b7a99a",
+  Vitellius: "#a89888",
 };
 
 export const GROUP_COLORS = {
@@ -101,12 +104,19 @@ export const COIN_EMPERORS = [
   "Pompey the Great",
 ] as const;
 
+// Safety bounds for city coordinates, separate from the overview camera.
 export const MAP_BOUNDS = {
-  minLon: -7.9,
+  minLon: -10,
   maxLon: 53,
-  minLat: 25,
-  maxLat: 53,
+  minLat: 23.5,
+  maxLat: 55.5,
 };
+
+/** Tableau overview extent, expanded north to include the sourced British cities. */
+export const MAP_VIEW_BOUNDS: [[number, number], [number, number]] = [
+  [-12.043, 23.578],
+  [44.987, 55.5],
+];
 
 export const DYNASTY_MARKERS = [
   { year: -79, label: "79 BC" },
@@ -140,6 +150,8 @@ export function cityLabel(name: string): string {
 
 export function provinceLabel(name: string): string {
   if (name === "Alpes Graiae et Poeninae") return "Alpes Graiae";
+  if (name === "Tarraconensis") return "Hispania\nTarraconensis";
+  if (name === "Cilicia") return "Cilicia\net Cyprus";
   const i = name.indexOf(" ");
   if (i < 0) return name;
   return `${name.slice(0, i + 1)}\n${name.slice(i + 1)}`;

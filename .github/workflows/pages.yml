@@ -4,42 +4,66 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: gh-pages
+  cancel-in-progress: false
 
 jobs:
-  build:
+  production:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-        env:
-          VITE_BASE: /roman_empire/
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
-        with:
-          path: dist
+      - run: bash scripts/publish-gh-pages.sh production dist
 
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
+  preview:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Seed production root from main if gh-pages is new
+        run: |
+          git fetch origin gh-pages || true
+          if git cat-file -e origin/gh-pages:index.html 2>/dev/null; then
+            echo "production root already present"
+            exit 0
+          fi
+          rm -rf /tmp/main-site
+          git worktree add /tmp/main-site origin/main
+          cd /tmp/main-site
+          npm ci
+          # main still defaults Vite base to "/", which breaks a project Pages site.
+          VITE_BASE=./ npm run build
+          bash "$GITHUB_WORKSPACE/scripts/publish-gh-pages.sh" production dist
+      - run: bash scripts/publish-gh-pages.sh preview dist "${{ github.event.pull_request.number }}"
+
+  remove-preview:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: bash scripts/publish-gh-pages.sh remove-preview "${{ github.event.pull_request.number }}"

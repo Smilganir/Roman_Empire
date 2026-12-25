@@ -2,17 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { YEAR_ALIASES, YEAR_VALUES, asset, cityStartLabel, yearDisplay } from "./constants";
+import { asset, cityStartLabel, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
+import { VizTooltip } from "./VizTooltip";
+
+const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [year, setYear] = useState(117);
+  const [year, setYear] = useState<number>(LAST_YEAR);
   const [highlight, setHighlight] = useState<Highlight>({});
   const [infoOpen, setInfoOpen] = useState(false);
-  const [hoverEvent, setHoverEvent] = useState<MapEvent | null>(null);
+  const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
   const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
 
@@ -22,35 +25,91 @@ export default function App() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  useEffect(() => {
+    const apply = () => {
+      const desktop = window.innerWidth > 900;
+      const scale = desktop
+        ? Math.min(1, Math.max(0.45, (window.innerWidth - 16) / 1400))
+        : 1;
+      document.documentElement.style.setProperty("--dash-scale", String(scale));
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, []);
+
   const title = useMemo(() => {
     if (!data) return "";
-    const exact = data.timeline.find((r) => r.cleanYear === year && r.eventTitle);
-    if (exact?.eventTitle) return exact.eventTitle;
+    const titles = [
+      ...new Set(
+        data.timeline
+          .filter((r) => Math.trunc(r.cleanYear) === year && r.eventTitle)
+          .map((r) => r.eventTitle as string),
+      ),
+    ];
+    if (titles.length) return titles.join("\n");
     const prev = [...data.timeline]
       .filter((r) => r.cleanYear <= year && r.eventTitle)
       .sort((a, b) => b.cleanYear - a.cleanYear)[0];
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
+  const roadClass = highlight.roadClass;
+  useEffect(() => {
+    if (!roadClass) return;
+    const clearRoadOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-road-filter]")) return;
+      setHighlight((current) => ({ ...current, roadClass: null }));
+    };
+    document.addEventListener("click", clearRoadOnOutsideClick, true);
+    return () => document.removeEventListener("click", clearRoadOnOutsideClick, true);
+  }, [roadClass]);
+
   const empGroup = highlight.group ?? "None";
-  const roadParam = highlight.roadClass ? "Road" : "None";
-  const yearStats = useMemo(() => {
+  const visibleRoads = useMemo(() => data ? {
+    ...data.roads,
+    features: data.roads.features.filter(({ properties }) => properties.territoryVisibleFrom <= year),
+  } : null, [data, year]);
+  const finalTotals = useMemo(() => {
     if (!data) return null;
+    const roadKm = data.roads.features.reduce((sum, { properties }) =>
+      sum + (properties.territoryVisibleFrom <= LAST_YEAR ? properties.lengthKm : 0), 0);
+    const areaKm2 = data.provinces.features.reduce((sum, { properties }) =>
+      sum + (properties.cleanYear != null && properties.cleanYear <= LAST_YEAR ? properties.areaKm2 : 0), 0);
+    return { roadKm, areaKm2 };
+  }, [data]);
+  const yearStats = useMemo(() => {
+    if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
-    for (const f of data.provinces.features) {
-      const emp = f.properties.emperor;
-      const cy = f.properties.cleanYear;
-      if (!emp || cy == null || cy > year) continue;
-      conquestAreasKm2[emp] = (conquestAreasKm2[emp] ?? 0) + (f.properties.areaKm2 ?? 0);
+    const territoryKm2 = { Empire: 0, Republic: 0, Unclassified: 0 };
+    for (const { properties } of data.provinces.features) {
+      const { cleanYear, areaKm2, emperor, group } = properties;
+      if (cleanYear == null || cleanYear > year) continue;
+      territoryKm2[group ?? "Unclassified"] += areaKm2;
+      if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
-    return { ...data.stats, conquestAreasKm2 };
-  }, [data, year]);
+    const roadKm = { "Major Road": 0, "Minor Road": 0 };
+    for (const { properties } of visibleRoads.features) roadKm[properties.class] += properties.lengthKm;
+    return { ...data.stats, conquestAreasKm2, territoryKm2, roadKm, roadKmTotal: roadKm["Major Road"] + roadKm["Minor Road"] };
+  }, [data, year, visibleRoads]);
+
+  const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
+
+  function toggleEmperor(name: string) {
+    setHighlight((h) => ({
+      ...h,
+      emperor: h.emperor === name ? null : name,
+      group: null,
+      dynastyOrder: null,
+    }));
+  }
 
   if (error) return <div className="app-shell">{error}</div>;
-  if (!data || !yearStats) return <div className="app-shell">Loading…</div>;
+  if (!data || !yearStats || !visibleRoads || !finalTotals) return <div className="app-shell">Loading…</div>;
 
   return (
     <div className="app-shell">
+      <div className="dash-fit">
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
@@ -78,11 +137,11 @@ export default function App() {
             <Timeline
               year={year}
               emperors={data.emperors}
+              timeline={data.timeline}
+              stepperYears={data.stepperYears}
               highlight={highlight}
               onYear={setYear}
-              onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name, group: null }))
-              }
+              onEmperor={toggleEmperor}
               onDynasty={(order) =>
                 setHighlight((h) => ({ ...h, dynastyOrder: order }))
               }
@@ -93,32 +152,52 @@ export default function App() {
             <div className="year-block">
               <div className="year-row">
                 <div className="year-label">{yearDisplay(year)}</div>
-                <select
-                  className="year-select"
-                  value={year}
-                  onChange={(e) => setYear(Number(e.target.value))}
-                >
-                  {YEAR_VALUES.map((y) => (
-                    <option key={y} value={y}>
-                      {YEAR_ALIASES[y] ?? yearDisplay(y)}
-                    </option>
-                  ))}
-                </select>
+                <div className="year-stepper">
+                  <button
+                    type="button"
+                    aria-label="Previous year"
+                    disabled={year === data.stepperYears[0]}
+                    onClick={() => {
+                      const i = data.stepperYears.indexOf(year);
+                      if (i > 0) setYear(data.stepperYears[i - 1]);
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <span className="year-track" aria-hidden="true" />
+                  <button
+                    type="button"
+                    aria-label="Next year"
+                    disabled={year === data.stepperYears[data.stepperYears.length - 1]}
+                    onClick={() => {
+                      const i = data.stepperYears.indexOf(year);
+                      if (i >= 0 && i < data.stepperYears.length - 1) {
+                        setYear(data.stepperYears[i + 1]);
+                      }
+                    }}
+                  >
+                    ›
+                  </button>
+                </div>
               </div>
               <div className="event-title">{title}</div>
+              {missingConquests && (
+                <div className="event-title" role="status">
+                  {highlight.emperor}: no recorded conquests by this year.
+                </div>
+              )}
             </div>
 
             <EmpireMap
               provinces={data.provinces}
-              roads={data.roads}
+              roads={visibleRoads}
               cities={data.cities}
               events={data.events}
               year={year}
               highlight={highlight}
               empGroup={empGroup}
-              roadParam={roadParam}
               onHoverEvent={(ev, pt) => {
-                setHoverEvent(ev);
+                setHoverEvents(ev);
                 if (pt) setTipPos(pt);
               }}
               onHoverCity={(city, pt) => {
@@ -130,62 +209,60 @@ export default function App() {
             <EmperorsArea
               stats={yearStats}
               highlight={highlight}
-              onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name }))
-              }
+              onEmperor={toggleEmperor}
             />
 
             <div className="pies">
               <RoadsPie
-                stats={data.stats}
-                visible={year === 117}
+                stats={yearStats}
+                finalTotal={finalTotals.roadKm}
                 highlight={highlight}
                 onClass={(cls) => {
-                  setHighlight((h) => ({ ...h, roadClass: cls }));
+                  setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
                 }}
               />
               <AreaPie
-                stats={data.stats}
-                visible={year === 117}
+                area={yearStats.territoryKm2}
+                finalTotal={finalTotals.areaKm2}
                 highlight={highlight}
                 onGroup={(g) => {
-                  setHighlight((h) => ({ ...h, group: g, emperor: null }));
+                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
                 }}
               />
             </div>
 
             <SizeLegend />
-            <div className="attr">© OpenFreeMap © OpenStreetMap</div>
+            <div className="attr">Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
 
-            {(hoverEvent || hoverCity) && (
-              <div
-                className="tooltip"
-                style={{ left: tipPos.x + 16, top: tipPos.y + 16 }}
-              >
-                {hoverEvent && (
-                  <>
-                    <div>{hoverEvent.yearLabel}</div>
-                    <b>{hoverEvent.event}</b>
-                    {hoverEvent.cloudinaryUrl && (
-                      <img src={hoverEvent.cloudinaryUrl} alt="" />
-                    )}
-                  </>
-                )}
+            {(hoverEvents || hoverCity) && (
+              <VizTooltip x={tipPos.x} y={tipPos.y}>
+                {hoverEvents?.map((event) => (
+                  <div className="map-event-entry" key={event.id ?? event.event}>
+                    <div>{event.yearLabel}</div>
+                    <b>{event.event}</b>
+                    {event.cloudinaryUrl && <img src={event.cloudinaryUrl} alt="" />}
+                  </div>
+                ))}
                 {hoverCity && (
                   <>
-                    <b>{hoverCity.ancient}</b>
+                    <b>{hoverCity.displayName ?? hoverCity.ancient}</b>
                     <div>
-                      <span className="muted">Province: </span>
+                      <span className="muted">Catalogue region: </span>
                       <b>{hoverCity.province}</b>
                     </div>
                     <div>
-                      <span className="muted">Area: </span>
-                      <b>{hoverCity.area}</b>km²
+                      <span className="muted">Archaeological area estimate: </span>
+                      <b>{hoverCity.area == null ? "Not recorded" : `${hoverCity.area.toFixed(2)} km²`}</b>
                     </div>
                     <div>
-                      <span className="muted">Established at: </span>
-                      <b>{cityStartLabel(hoverCity.startDate)}</b>
+                      <span className="muted">Oxford catalogue start: </span>
+                      <b>{cityStartLabel(hoverCity.startDate) || "Not dated"}</b>
                     </div>
+                    <div className="muted">Catalogue dates are not necessarily founding dates; area is not measured for the selected year.</div>
+                    {hoverCity.historyNote && <div className="city-history-note">{hoverCity.historyNote}</div>}
+                    {hoverCity.endDate != null && (
+                      <div><span className="muted">Oxford catalogue end: </span><b>{cityStartLabel(hoverCity.endDate)}</b></div>
+                    )}
                     <div>
                       <span className="muted">Modern Toponym: </span>
                       <b>{hoverCity.modern}</b>
@@ -196,17 +273,19 @@ export default function App() {
                     </div>
                   </>
                 )}
-              </div>
+              </VizTooltip>
             )}
           </div>
 
           <div className="footer">
             <span>
-              <b>Data:</b> Project Mercury, ArcGIS, OpenAI
+              <b>Data:</b> Project Mercury, ArcGIS, OpenAI, Oxford Roman Economy Project, Getty TGN
             </span>
+            <span className="footer-sep">|</span>
             <span>
-              <b>Images:</b> Wikimedia Commons
+              <b>Images:</b> Wikimedia Commons (<a href={asset("images/coins/credits.html")} target="_blank" rel="noreferrer">coin credits</a>)
             </span>
+            <span className="footer-sep">|</span>
             <span>
               <b>Design:</b> Nir Smilga
             </span>
@@ -241,6 +320,7 @@ export default function App() {
             />
           </div>
         )}
+      </div>
       </div>
     </div>
   );

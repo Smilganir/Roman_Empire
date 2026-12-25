@@ -1,161 +1,459 @@
-import { DYNASTY_MARKERS, YEAR_VALUES } from "./constants";
-import type { Emperor, Highlight } from "./types";
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { YEAR_VALUES, asset } from "./constants";
+import type { Emperor, Highlight, TimelineRow } from "./types";
+import { TipRows, VizTooltip } from "./VizTooltip";
 
 const RULE_MIN = -79;
 const RULE_MAX = 117;
 
-function nx(year: number): number {
+const REIGN_COLORS: Record<string, string> = {
+  "Pompey the Great": "#b4a1a3",
+  "Julius Caesar": "#9c6f6a",
+  Augustus: "#a0a18f",
+  Tiberius: "#9a9da5",
+  Caligula: "#b3b7b8",
+  Claudius: "#d7c1a2",
+  Nero: "#d4d4d4",
+  Galba: "#c4b7a6",
+  Otho: "#b7a99a",
+  Vitellius: "#a89888",
+  Vespasian: "#acb0b1",
+  Titus: "#9b938f",
+  Domitian: "#b7afab",
+  Nerva: "#cdc4c0",
+  Trajan: "#b3957b",
+};
+
+const REPUBLICANS = new Set(["Pompey the Great", "Julius Caesar"]);
+const SUCCESSION_NAMES = new Set(["Galba", "Otho", "Vitellius"]);
+const SUCCESSION_START = 68.43;
+const SUCCESSION_END = 70;
+const SUCCESSION = [
+  { name: "Galba", start: 68.43, end: 69.04, label: "June 68–January 69", detail: "Recognised after Nero's death; killed in Rome in January 69." },
+  { name: "Otho", start: 69.04, end: 69.29, label: "January–April 69", detail: "Recognised in Rome in January; died after defeat by Vitellius's forces." },
+  { name: "Vitellius", start: 69.29, end: 69.97, label: "April–December 69 (rule); acclaimed in January", detail: "Rhine legions hailed him in January. He gained recognition after Otho's defeat and held Rome until December." },
+  { name: "Vespasian", start: 69.50, end: 69.97, label: "July–December 69 (rival claim)", detail: "Troops proclaimed him in July while Vitellius still held Rome. The Senate recognised Vespasian in December." },
+] as const;
+
+function successionPct(year: number) {
+  return ((year - SUCCESSION_START) / (SUCCESSION_END - SUCCESSION_START)) * 100;
+}
+
+const BUST_FILES: Record<string, string> = {
+  "Pompey the Great": "pompey",
+  "Julius Caesar": "caesar",
+  Augustus: "augustus",
+  Tiberius: "tiberius",
+  Caligula: "caligula",
+  Claudius: "claudius",
+  Nero: "nero",
+  Vespasian: "vespasian",
+  Titus: "titus",
+  Domitian: "domitian",
+  Nerva: "nerva",
+  Trajan: "trajan",
+};
+
+// The ruler track is 1200 CSS px at every viewport; mobile scrolls it.
+const REIGN_TRACK_WIDTH = 1200;
+const BUST_WIDTH = 64;
+const BUST_GAP = 68;
+
+function placeBusts(emperors: Emperor[]) {
+  const busts = emperors.flatMap((emperor) => {
+    const file = BUST_FILES[emperor.name];
+    if (!file || emperor.ruleStart == null || emperor.ruleEnd == null) return [];
+    const anchor = pct((emperor.ruleStart + emperor.ruleEnd) / 2) * REIGN_TRACK_WIDTH / 100;
+    return [{ emperor, file, anchor }];
+  }).sort((a, b) => a.anchor - b.anchor);
+  const ideals = busts.map(({ anchor }, i) => Math.max(
+    BUST_WIDTH / 2 + i * BUST_GAP,
+    Math.min(REIGN_TRACK_WIDTH - BUST_WIDTH / 2 - (busts.length - 1 - i) * BUST_GAP, anchor),
+  ));
+  const fromLeft = [...ideals], fromRight = [...ideals];
+  for (let i = 1; i < busts.length; i++) fromLeft[i] = Math.max(fromLeft[i], fromLeft[i - 1] + BUST_GAP);
+  for (let i = busts.length - 2; i >= 0; i--) fromRight[i] = Math.min(fromRight[i], fromRight[i + 1] - BUST_GAP);
+  return busts.map((b, i) => ({ ...b, center: (fromLeft[i] + fromRight[i]) / 2 }));
+}
+
+const DYNASTIES = [
+  {
+    order: "a",
+    year: -79,
+    roman: "Ⅰ",
+    lines: ["Transition from", "Republic to Empire"],
+  },
+  {
+    order: "b",
+    year: -27,
+    roman: "Ⅱ",
+    lines: ["Augustus and the Establishment", "of the Roman Empire"],
+  },
+  {
+    order: "c",
+    year: 14,
+    roman: "Ⅲ",
+    lines: ["Julio-Claudian Dynasty", "and Turmoil"],
+  },
+  {
+    order: "d",
+    year: 69,
+    roman: "Ⅳ",
+    lines: ["Flavian Dynasty", "and the Jewish War"],
+  },
+  {
+    order: "e",
+    year: 96,
+    roman: "Ⅴ",
+    lines: ['The "Five', 'Good Emperors"'],
+  },
+];
+
+/** Workbook scroll marks sit 0.025 past the dynasty start on the 0–1 axis. */
+const MEDAL_OFFSET = 2.5;
+
+const AXIS_MARKS = [
+  { year: -79, label: "79 BC" },
+  { year: -30, label: "30 BC" },
+  { year: 14, label: "14 AD" },
+  { year: 69, label: "69 AD" },
+  { year: 96, label: "96 AD" },
+];
+
+function pct(year: number): number {
   return ((year - RULE_MIN) / (RULE_MAX - RULE_MIN)) * 100;
+}
+
+interface TipState {
+  node: ReactNode;
+  x: number;
+  y: number;
+  sticky: boolean;
+  wide?: boolean;
 }
 
 interface Props {
   year: number;
   emperors: Emperor[];
+  timeline: TimelineRow[];
+  stepperYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
-  onEmperor: (name: string | null) => void;
+  onEmperor: (name: string) => void;
   onDynasty: (order: string | null) => void;
 }
 
 export default function Timeline({
   year,
   emperors,
+  timeline,
+  stepperYears,
   highlight,
   onYear,
   onEmperor,
   onDynasty,
 }: Props) {
-  const dynasties = uniqueDynasties(emperors);
+  const [tip, setTip] = useState<TipState | null>(null);
+  const [showSuccession, setShowSuccession] = useState(false);
+  const busts = useMemo(() => placeBusts(emperors), [emperors]);
+
+  const tickInfo = useMemo(() => {
+    const map = new Map<number, { date: string; titles: Set<string> }>();
+    for (const row of timeline) {
+      const y = Math.trunc(row.cleanYear);
+      const info = map.get(y) ?? { date: "", titles: new Set<string>() };
+      if (row.established && !info.date) info.date = row.established;
+      if (row.eventTitle) info.titles.add(row.eventTitle);
+      map.set(y, info);
+    }
+    return map;
+  }, [timeline]);
+
+  useEffect(() => {
+    if (!tip?.sticky) return;
+    const close = () => setTip(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [tip?.sticky]);
+
+  function show(node: ReactNode, ev: PointerEvent, sticky: boolean, wide = false) {
+    setTip({ node, x: ev.clientX, y: ev.clientY, sticky, wide });
+  }
+
+  function hoverProps(node: ReactNode, wide = false, anchorBelow = false) {
+    return {
+      onPointerEnter: (ev: PointerEvent) => {
+        if (ev.pointerType === "mouse") show(node, ev, false, wide);
+      },
+      onPointerMove: (ev: PointerEvent) => {
+        if (ev.pointerType !== "mouse") return;
+        setTip((cur) =>
+          cur && !cur.sticky ? { ...cur, x: ev.clientX, y: ev.clientY } : cur,
+        );
+      },
+      onPointerLeave: (ev: PointerEvent) => {
+        if (ev.pointerType === "mouse") {
+          setTip((cur) => (cur?.sticky ? cur : null));
+        }
+      },
+      onPointerUp: (ev: PointerEvent) => {
+        if (ev.pointerType === "mouse") return;
+        ev.stopPropagation();
+        if (anchorBelow) {
+          const box = ev.currentTarget.getBoundingClientRect();
+          setTip({ node, x: ev.clientX, y: box.bottom, sticky: true, wide });
+        } else show(node, ev, true, wide);
+      },
+    };
+  }
 
   return (
     <div className="timeline">
-      <svg viewBox="0 0 1000 210" preserveAspectRatio="none">
-        <line x1="40" y1="78" x2="960" y2="78" stroke="#b7b1a6" strokeWidth="2" />
-        {DYNASTY_MARKERS.map((m) => {
-          const x = 40 + nx(m.year) * 9.2;
-          return (
-            <g key={m.year}>
-              <circle cx={x} cy="78" r="6" fill="#8d8374" />
-              <text x={x} y="98" textAnchor="middle" fontSize="12" fill="#666">
-                {m.label}
-              </text>
-            </g>
-          );
-        })}
-        {YEAR_VALUES.map((y) => {
-          const x = 40 + nx(y) * 9.2;
-          return (
-            <line
-              key={y}
-              x1={x}
-              y1="72"
-              x2={x}
-              y2="84"
-              stroke="#c8c2b8"
-              strokeWidth="1"
+      <div className="timeline-scroll">
+        <div className="timeline-board">
+          <div
+            className="timeline-track"
+            onClick={(ev) => {
+              const rect = ev.currentTarget.getBoundingClientRect();
+              const t = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+              onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN), stepperYears));
+            }}
+          >
+            <div className="axis-line" />
+            {YEAR_VALUES.map((y) => {
+              const info = tickInfo.get(y);
+              const node = info ? (
+                <>
+                  <div className="viz-tip-title">{info.date}</div>
+                  {[...info.titles].map((title) => <div className="viz-tip-body" key={title}>{title}</div>)}
+                </>
+              ) : null;
+              return (
+                <span
+                  key={y}
+                  className="axis-tick"
+                  style={{ left: `${pct(y)}%` }}
+                  {...(node ? hoverProps(node) : {})}
+                />
+              );
+            })}
+            {AXIS_MARKS.map((m) => {
+              const sample = emperors.find((e) => e.dynastyStart === m.year);
+              const node = sample ? (
+                <>
+                  <div className="viz-tip-title">{sample.dynasty}</div>
+                  <div className="viz-tip-period">{sample.dynastyPeriod}</div>
+                </>
+              ) : null;
+              return (
+                <span
+                  key={m.year}
+                  className="axis-bronze"
+                  style={{ left: `${pct(m.year)}%` }}
+                  {...(node ? hoverProps(node) : {})}
+                >
+                  <img src={asset("images/timeline/year-bead.png")} alt="" />
+                  <em>{m.label}</em>
+                </span>
+              );
+            })}
+            {DYNASTIES.map((d) => {
+              const dim =
+                highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
+              const sample = emperors.find((e) => e.dynastyOrder === d.order);
+              const node = sample ? (
+                <>
+                  <div className="viz-tip-title viz-tip-pre">
+                    {sample.dynastyLabel}
+                  </div>
+                  <div className="viz-tip-period">{sample.dynastyPeriod}</div>
+                  <div className="viz-tip-bio viz-tip-pre">
+                    {sample.dynastyDescription}
+                  </div>
+                </>
+              ) : null;
+              return (
+                <button
+                  key={d.order}
+                  type="button"
+                  className={`dynasty-mark${dim ? " dim" : ""}`}
+                  style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
+                  }}
+                  {...(node ? hoverProps(node, true) : {})}
+                >
+                  <span className="dynasty-medal">
+                    <img src={asset("images/timeline/white-button.png")} alt="" />
+                    <b>{d.roman}</b>
+                  </span>
+                  <span className="dynasty-label">
+                    {d.lines.map((line, i) => (
+                      <span key={line}>
+                        {i > 0 && <br />}
+                        {line}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+            <span className="axis-arrow" />
+            <span
+              className="axis-pin"
+              style={{ left: `${pct(year)}%` }}
+              title={String(year)}
             />
-          );
-        })}
-        {dynasties.map((d) => {
-          const x1 = 40 + nx(d.start) * 9.2;
-          const x2 = 40 + nx(Math.min(d.end, 117)) * 9.2;
-          const dim =
-            highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
-          return (
-            <g
-              key={d.order}
-              opacity={dim ? 0.35 : 1}
-              style={{ cursor: "pointer" }}
-              onClick={() =>
-                onDynasty(highlight.dynastyOrder === d.order ? null : d.order)
-              }
+          </div>
+
+          <div className="reign-row">
+            <svg className="reign-bust-guides" viewBox="0 0 1200 82" aria-hidden="true">
+              {busts.map(({ emperor, center, anchor }) => Math.abs(center - anchor) > 2 ? (
+                <line key={emperor.name} x1={center} y1="73" x2={anchor} y2="82" />
+              ) : null)}
+            </svg>
+            {busts.map(({ emperor: e, file, center }) => {
+              const dim = Boolean(
+                (highlight.emperor && highlight.emperor !== e.name) ||
+                  (highlight.dynastyOrder && highlight.dynastyOrder !== e.dynastyOrder),
+              );
+              const bustTip = (
+                <>
+                  <div className="viz-tip-title">{e.name}</div>
+                  <div className="viz-tip-years">{e.rulingYearsLabel}</div>
+                  <div className="viz-tip-bio viz-tip-pre">{e.emperorShortSummary}</div>
+                  {e.bioSource && <div className="viz-tip-period">Source: {new URL(e.bioSource).hostname.replace(/^www\./, "")}</div>}
+                </>
+              );
+              return (
+                <button
+                  key={`bust-${e.name}`}
+                  type="button"
+                  className={`reign reign-bust-slot${dim ? " dim" : ""}`}
+                  style={{ left: `${center / REIGN_TRACK_WIDTH * 100}%`, width: BUST_WIDTH }}
+                  aria-label={e.name}
+                  aria-pressed={highlight.emperor === e.name}
+                  onClick={() => onEmperor(e.name)}
+                  {...hoverProps(bustTip, true, true)}
+                >
+                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" />
+                </button>
+              );
+            })}
+            <div className="reign-band" aria-hidden="true" />
+            {emperors.map((e) => {
+              if (SUCCESSION_NAMES.has(e.name) || e.ruleStart == null || e.ruleEnd == null) return null;
+              const left = pct(e.ruleStart);
+              const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
+              const dim = Boolean(
+                (highlight.emperor && highlight.emperor !== e.name) ||
+                  (highlight.dynastyOrder &&
+                    highlight.dynastyOrder !== e.dynastyOrder),
+              );
+              const republican = REPUBLICANS.has(e.name);
+              const reignTip = republican ? (
+                <TipRows title={e.name} rows={[{ label: "Republican period shown:", value: e.rulingYearsLabel ?? "" }]} />
+              ) : (
+                <TipRows
+                  title={e.name}
+                  rows={[
+                    {
+                      label: "Rule Start:",
+                      value: formatRule(e.ruleStart),
+                    },
+                    {
+                      label: "Rule End:",
+                      value: formatRule(e.ruleEnd),
+                    },
+                  ]}
+                />
+              );
+              return (
+                <button
+                  key={`bar-${e.name}`}
+                  type="button"
+                  className={`reign reign-bar-slot${republican ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                  aria-label={e.name}
+                  aria-pressed={highlight.emperor === e.name}
+                  onClick={() => onEmperor(e.name)}
+                >
+                  <span
+                    className="reign-bar"
+                    style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
+                    {...hoverProps(reignTip)}
+                  />
+                  {e.ruleEnd - e.ruleStart >= 2 && (
+                    <span className="reign-name" aria-hidden="true" style={{
+                      top: 20,
+                      marginLeft: e.name === "Vespasian" ? -8 : e.name === "Titus" ? 10 : undefined,
+                      pointerEvents: "none",
+                    }}>
+                      {e.name}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            <span className="track-label republican-track">Late Republic · political and military leaders</span>
+            <span className="track-label imperial-track" style={{ left: `${pct(-27)}%` }}>Roman emperors</span>
+            <button
+              type="button"
+              className="succession-toggle"
+              style={{ left: `${pct(69)}%` }}
+              aria-controls="succession-panel"
+              aria-expanded={showSuccession}
+              onClick={() => setShowSuccession((open) => !open)}
             >
-              <text x={(x1 + x2) / 2} y="22" textAnchor="middle" fontSize="13" fill="#858585">
-                {d.roman}
-              </text>
-              <text x={(x1 + x2) / 2} y="40" textAnchor="middle" fontSize="11" fill="#666">
-                {d.label.replace("\n", " ")}
-              </text>
-            </g>
-          );
-        })}
-        {emperors.map((e) => {
-          if (e.ruleStart == null || e.ruleEnd == null) return null;
-          const x1 = 40 + nx(e.ruleStart) * 9.2;
-          const x2 = 40 + nx(e.ruleEnd) * 9.2;
-          const mid = (x1 + x2) / 2;
-          const color =
-            e.name === "Pompey the Great" || e.name === "Julius Caesar"
-              ? "#9a8478"
-              : e.name === "Augustus"
-                ? "#a0a18f"
-                : "#b3957b";
-          const dim = highlight.emperor && highlight.emperor !== e.name;
-          return (
-            <g
-              key={e.name}
-              opacity={dim ? 0.3 : 1}
-              style={{ cursor: "pointer" }}
-              onClick={() => {
-                onEmperor(highlight.emperor === e.name ? null : e.name);
-                onYear(nearestYear(e.ruleStart!));
-              }}
-            >
-              <rect
-                x={x1}
-                y="128"
-                width={Math.max(8, x2 - x1)}
-                height="16"
-                fill={color}
-              />
-              <image
-                href={`${import.meta.env.BASE_URL}images/bust.svg`}
-                x={mid - 16}
-                y="96"
-                width="32"
-                height="36"
-              />
-              <text x={mid} y="160" textAnchor="middle" fontSize="11" fill="#555">
-                {e.name === "Pompey the Great" ? "Pompey the Great" : e.name}
-              </text>
-            </g>
-          );
-        })}
-        <polygon
-          points={`${40 + nx(year) * 9.2 - 8},62 ${40 + nx(year) * 9.2 + 8},62 ${40 + nx(year) * 9.2},78`}
-          fill="#7c332c"
-          style={{ cursor: "pointer" }}
-        />
-        <rect
-          x="40"
-          y="50"
-          width="920"
-          height="40"
-          fill="transparent"
-          style={{ cursor: "pointer" }}
-          onClick={(ev) => {
-            const svg = ev.currentTarget.ownerSVGElement;
-            if (!svg) return;
-            const pt = svg.createSVGPoint();
-            pt.x = ev.clientX;
-            pt.y = ev.clientY;
-            const ctm = svg.getScreenCTM();
-            if (!ctm) return;
-            const loc = pt.matrixTransform(ctm.inverse());
-            const t = Math.min(1, Math.max(0, (loc.x - 40) / 920));
-            const raw = RULE_MIN + t * (RULE_MAX - RULE_MIN);
-            onYear(nearestYear(raw));
-          }}
-        />
-      </svg>
+              68–69 AD succession {showSuccession ? "▴" : "▾"}
+            </button>
+          </div>
+        </div>
+      </div>
+      {showSuccession && (
+        <section id="succession-panel" className="succession-panel" aria-label="Roman succession, June 68 to December 69 AD">
+          <h2>Roman succession, 68–69 AD</h2>
+          <p>Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.</p>
+          <div className="succession-axis" aria-hidden="true">
+            {[{ year: 68.43, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: 69.97, label: "Dec 69" }].map(({ year, label }, index) => (
+              <span key={year} style={{ left: `${successionPct(year)}%`, transform: `translateX(${index === 0 ? 0 : index === 3 ? -100 : -50}%)` }}>{label}</span>
+            ))}
+          </div>
+          {SUCCESSION.map(({ name, start, end, label, detail }) => (
+            <div className="succession-row" key={name}>
+              <b>{name}</b> <span>{label}</span>
+              <div className="succession-rail" aria-hidden="true">
+                {name === "Vitellius" && <span className="rival" style={{ left: `${successionPct(69.01)}%`, width: `${successionPct(start) - successionPct(69.01)}%`, backgroundColor: REIGN_COLORS[name] }} />}
+                <span className={name === "Vespasian" ? "rival" : undefined} style={{ left: `${successionPct(start)}%`, width: `${successionPct(end) - successionPct(start)}%`, backgroundColor: REIGN_COLORS[name] }} />
+              </div>
+              <small>{detail}</small>
+            </div>
+          ))}
+        </section>
+      )}
+      {tip && (
+        <VizTooltip x={tip.x} y={tip.y} wide={tip.wide}>
+          {tip.node}
+        </VizTooltip>
+      )}
     </div>
   );
 }
 
-function nearestYear(raw: number): number {
-  let best: number = YEAR_VALUES[0];
+function formatRule(value: number): string {
+  const year = Math.trunc(value);
+  return year > 0 ? `${year} AD` : `${Math.abs(year)} BC`;
+}
+
+function nearestYear(raw: number, years: number[]): number {
+  let best = years[0] ?? YEAR_VALUES[0];
   let dist = Math.abs(raw - best);
-  for (const y of YEAR_VALUES) {
+  for (const y of years) {
     const d = Math.abs(raw - y);
     if (d < dist) {
       best = y;
@@ -163,31 +461,4 @@ function nearestYear(raw: number): number {
     }
   }
   return best;
-}
-
-function uniqueDynasties(emperors: Emperor[]) {
-  const map = new Map<
-    string,
-    { order: string; start: number; end: number; label: string; roman: string }
-  >();
-  const romans: Record<string, string> = {
-    a: "Ⅰ",
-    b: "Ⅱ",
-    c: "Ⅲ",
-    d: "Ⅳ",
-    e: "Ⅴ",
-  };
-  for (const e of emperors) {
-    if (!e.dynastyOrder || e.dynastyStart == null || e.dynastyEnd == null) continue;
-    if (!map.has(e.dynastyOrder)) {
-      map.set(e.dynastyOrder, {
-        order: e.dynastyOrder,
-        start: e.dynastyStart,
-        end: e.dynastyEnd,
-        label: e.dynastyLabel ?? e.dynasty ?? "",
-        roman: romans[e.dynastyOrder] ?? e.dynastyOrder,
-      });
-    }
-  }
-  return [...map.values()].sort((a, b) => a.order.localeCompare(b.order));
 }
