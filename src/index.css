@@ -101,7 +101,7 @@ select {
   margin: 0 35px;
   min-height: 0;
   height: 924px;
-  background: #e9dec8;
+  background: #f4f4f4;
 }
 
 .empire-map,
@@ -816,8 +816,6 @@ select {
   color: #666;
   z-index: 3;
 }
-
-.attr a { color: inherit; text-underline-offset: 0.12em; }
 
 @media (max-width: 900px) {
   .app-shell {
