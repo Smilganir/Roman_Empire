@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
-import { buildIllustrativeBlocks, pointInRing } from "./cityBlocks";
+import { buildIllustrativeBlocks } from "./cityBlocks";
+import { cityWaterMask } from "./cityWater";
 
 export interface CityScene {
   name: string;
@@ -237,41 +238,18 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene) {
   });
 }
 
-export function simulatedBuildingsOnLand(map: MapLibreMap, scene: CityScene): GeoJSON.FeatureCollection {
-  const style = map.getStyle();
-  const sourceId = style.sources?.openmaptiles ? "openmaptiles" : Object.keys(style.sources ?? {})[0];
-  if (!sourceId) return scene.buildings;
-  let water: GeoJSON.Feature[] = [];
-  try {
-    water = map.querySourceFeatures(sourceId, { sourceLayer: "water" }) as GeoJSON.Feature[];
-  } catch {
-    return scene.buildings;
-  }
-  if (!water.length) return scene.buildings;
-  const polygons = water.flatMap(({ geometry }) => geometry?.type === "Polygon" ? [geometry.coordinates] :
-    geometry?.type === "MultiPolygon" ? geometry.coordinates : []);
-  const mask = polygons.flatMap(([rim, ...holes]) => {
-    if (!rim?.length) return [];
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const [x, y] of rim) {
-      minX = Math.min(minX, x); minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-    }
-    return [{ rim, holes, minX, minY, maxX, maxY }];
-  });
-  if (!mask.length) return scene.buildings;
-  const kept = scene.buildings.features.filter((feat) => {
-    if (feat.geometry.type !== "Polygon") return true;
-    return !feat.geometry.coordinates[0].some(([x, y]) => mask.some((water) =>
-      x >= water.minX && x <= water.maxX && y >= water.minY && y <= water.maxY &&
-      pointInRing(x, y, water.rim) && !water.holes.some((hole) => pointInRing(x, y, hole))));
-  });
-  return kept.length === scene.buildings.features.length ? scene.buildings : { type: "FeatureCollection", features: kept };
+// Reuse the basemap's mapped modern water for every reconstruction. This is an
+// illustration mask, not a claim about ancient shorelines or river courses.
+export function visibleCityWaterMask(map: MapLibreMap) {
+  const source = "openmaptiles";
+  if (!map.getSource(source) || !map.isSourceLoaded(source)) return null;
+  const water = map.querySourceFeatures(source, { sourceLayer: "water" });
+  const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
+    .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
+  return cityWaterMask(water, waterways);
 }
 
-export function refreshSimulatedBuildingsOnLand(map: MapLibreMap, scene: CityScene) {
-  const onLand = simulatedBuildingsOnLand(map, scene);
-  if (onLand === scene.buildings) return;
-  const source = map.getSource(sceneId("city3d-buildings", scene.name)) as import("maplibre-gl").GeoJSONSource | undefined;
-  source?.setData(onLand);
+export function setSimulatedBuildings(map: MapLibreMap, name: string, buildings: GeoJSON.FeatureCollection) {
+  const source = map.getSource(sceneId("city3d-buildings", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  source?.setData(buildings);
 }

@@ -2,6 +2,9 @@ import { isTerritoryVisible } from "./constants";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import CityPanel from "./CityPanel";
+import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads } from "./empireOblique";
+import { cityFocusCamera } from "./cityFocus";
+import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight } from "./cityMapStyle";
 import type { CityScene } from "./city3d";
 import {
@@ -22,9 +25,8 @@ const CITY_DETAIL_ZOOM = 12.2;
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
-const CITY_CLICK_ZOOM = 14.5;
 const CITY_FOCUS_PITCH = 38;
-const NEARBY_CITY_METERS = 50_000;
+const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
 const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
 
 const NO_CONQUEROR_NOTE = "Roman territory. The annexation date or who took control is uncertain.";
@@ -78,6 +80,10 @@ export default function EmpireMap({
   const [showReset, setShowReset] = useState(false);
   const [active3D, setActive3D] = useState(false);
   const [sceneStatus, setSceneStatus] = useState("");
+  const [oblique, setOblique] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const obliqueView = useRef(false);
+  const savedCamera = useRef<CameraOptions & { minZoom: number; padding: ReturnType<Map["getPadding"]> } | null>(null);
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
@@ -88,6 +94,7 @@ export default function EmpireMap({
   const plottedCities = useRef<MappedCity[]>([]);
   plottedCities.current = cities.filter((city) => isMappedCity(city, year));
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
+  const cityRequest = useRef(0);
   const refreshScene = useRef<() => void>(() => {});
   const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
@@ -96,8 +103,48 @@ export default function EmpireMap({
 
   useEffect(() => { territoryPopup.current?.remove(); }, [year, active3D]);
 
+  function toggleOblique() {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    cityRequest.current++;
+    territoryPopup.current?.remove();
+    hoverRefs.current.onHoverCity(null);
+    hoverRefs.current.onHoverEvent(null);
+    map.stop();
+    if (!obliqueView.current) {
+      savedCamera.current = {
+        center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(),
+        bearing: map.getBearing(), padding: map.getPadding(), minZoom: map.getMinZoom(),
+      };
+      obliqueView.current = true;
+      focus.current = null;
+      map.setMinZoom(0);
+      map.setProjection({ type: "globe" });
+      showObliqueRelief(map, true);
+      styleObliqueMapDetails(map, true);
+      styleOverviewRoads(map, true, roadHighlight.current);
+      frameObliqueEmpire(map);
+    } else {
+      obliqueView.current = false;
+      showObliqueRelief(map, false);
+      styleObliqueMapDetails(map, false);
+      styleOverviewRoads(map, false, roadHighlight.current);
+      map.setProjection({ type: "mercator" });
+      const camera = savedCamera.current;
+      if (camera) {
+        map.setMinZoom(camera.minZoom);
+        map.jumpTo(camera);
+        savedCamera.current = null;
+      } else goToOverview();
+    }
+    setOblique(obliqueView.current);
+  }
+
   function goToOverview() {
+    cityRequest.current++;
+    mapRef.current?.stop();
     focus.current = null;
+    if (mapRef.current && obliqueView.current) return frameObliqueEmpire(mapRef.current);
     mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
   }
 
@@ -119,7 +166,7 @@ export default function EmpireMap({
       const canvas = map.getCanvas();
       return Math.hypot(center.x - canvas.clientWidth / 2, center.y - canvas.clientHeight / 2) < 2;
     };
-    const updateResetControl = () => setShowReset(Boolean(overview.current && !atOverview()));
+    const updateResetControl = () => setShowReset(Boolean(obliqueView.current || (overview.current && !atOverview())));
     const measureOverview = () => {
       const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 });
       if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
@@ -160,10 +207,18 @@ export default function EmpireMap({
       measureOverview();
       map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
       updateResetControl();
+      setMapReady(true);
     });
     const ro = new ResizeObserver(() => {
       const wasOverview = !overview.current || atOverview();
       map.resize();
+      if (obliqueView.current) {
+        if (!sceneVisible.current && !focus.current) {
+          styleObliqueMapDetails(map, true);
+          frameObliqueEmpire(map);
+        }
+        return;
+      }
       measureOverview();
       if (wasOverview) map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
       updateResetControl();
@@ -184,6 +239,7 @@ export default function EmpireMap({
     let layers: typeof import("./city3d") | undefined;
     const mounted = new globalThis.Map<string, CityScene>();
     const prepared = new globalThis.Map<string, CityScene>();
+    const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
     const pending = new Set<string>();
     const failed = new Set<string>();
     const originalVisibility = new globalThis.Map<string, "visible" | "none">();
@@ -200,6 +256,10 @@ export default function EmpireMap({
       sceneVisible.current = show;
       setActive3D(show);
       styleCityLandscape(map!, show, roadHighlight.current);
+      if (obliqueView.current) {
+        showObliqueRelief(map!, !show);
+        styleObliqueMapDetails(map!, !show);
+      }
       if (show) {
         for (const layer of map!.getStyle().layers ?? []) {
           if ("source" in layer && ["provinces", "events"].includes(String(layer.source))) {
@@ -243,14 +303,10 @@ export default function EmpireMap({
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
-          const buildings = scene.kind === "generic" ? layers.simulatedBuildingsOnLand(map!, scene) : scene.buildings;
-          const rendered = buildings === scene.buildings ? scene : { ...scene, buildings };
-          layers.addSceneLayers(map!, rendered);
+          // Start with no simulated blocks. Apply the mask only after the
+          // final view's water tiles settle, not while flying past coarse tiles.
+          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } });
           mounted.set(name, scene);
-          // If tiles were still coming in, refine once without putting removed blocks back.
-          if (scene.kind === "generic" && !map!.isSourceLoaded("openmaptiles")) map!.once("idle", () => {
-            if (alive && mounted.get(name) === scene) layers?.refreshSimulatedBuildingsOnLand(map!, rendered);
-          });
         } catch {
           layers.removeSceneLayers(map!, name);
           failed.add(name);
@@ -299,14 +355,14 @@ export default function EmpireMap({
       // does not control the mode, so panning into empty space leaves the camera alone.
       const close = zoom >= CITY3D_ZOOM || (sceneVisible.current && zoom >= CITY3D_ZOOM - 0.07);
       const use3D = close || focus.current?.landingZoom != null;
-      setRegional(zoom < CITY_DETAIL_ZOOM);
+      setRegional(zoom < CITY_DETAIL_ZOOM || focus.current != null);
       if (sceneVisible.current !== use3D) {
         const target = zoom < CITY_DETAIL_ZOOM ? CITY_FOCUS_PITCH : 52;
         tiltPending = use3D && focus.current?.landingZoom == null && map.getPitch() < 35 ? target : 0;
         setLandscape(use3D);
       }
       if (finished && !map.isMoving()) {
-        if (!use3D && (map.getPitch() || map.getBearing())) {
+        if (!use3D && !obliqueView.current && (map.getPitch() || map.getBearing())) {
           map.jumpTo({ pitch: 0, bearing: 0 });
           return;
         }
@@ -349,6 +405,7 @@ export default function EmpireMap({
           if (keep.has(name)) continue;
           layers?.removeSceneLayers(map, name);
           mounted.delete(name);
+          filtered.delete(name);
         }
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
@@ -368,11 +425,27 @@ export default function EmpireMap({
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
+    const handleIdle = () => {
+      if (!layers || !sceneVisible.current || !mounted.size || map.isMoving()) return;
+      const mask = layers.visibleCityWaterMask(map);
+      if (!mask) return;
+      for (const name of visible) {
+        const scene = mounted.get(name);
+        if (!scene) continue;
+        const previous = filtered.get(name);
+        const next = mask(scene.buildings);
+        if (previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i])) continue;
+        filtered.set(name, next);
+        layers.setSimulatedBuildings(map, name, next);
+      }
+    };
     refreshScene.current = update;
+    map.on("idle", handleIdle);
     map.on("move", handleMove);
     map.on("moveend", handleMoveEnd);
     return () => {
       alive = false;
+      map.off("idle", handleIdle);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
       if (mounting != null) {
@@ -537,16 +610,7 @@ export default function EmpireMap({
 
       const roadDim = highlight.roadClass;
       styleCityRoadHighlight(map, roadDim);
-      map.setPaintProperty(
-        "major-roads",
-        "line-opacity",
-        roadDim && roadDim !== "Major Road" ? 0.08 : 0.63,
-      );
-      map.setPaintProperty(
-        "minor-roads",
-        "line-opacity",
-        roadDim && roadDim !== "Minor Road" ? 0.06 : 0.31,
-      );
+      styleOverviewRoads(map, obliqueView.current && !sceneVisible.current, roadDim);
 
       const cityFc: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",
@@ -559,6 +623,8 @@ export default function EmpireMap({
                   ? ""
                   : cityLabel(c.displayName ?? c.ancient),
               roma: c.ancient === "Roma" ? 1 : 0,
+              obliqueName: c.ancient.split(" (")[0],
+              obliqueLandmark: /^(London@Londinium|Tunis@Carthago|Milan@Mediolanum|Rome@Roma|Istanbul@Byzantium|Alexandria@Alexandria|Antakya@Antiochia|Córdoba@Corduba|Athens@Athenae|Tarragona@Tarraco|Lyon@Lugdunum|Thessaloniki@Thessalonica|Lebda@Lepcis Magna)$/.test(`${c.modern}@${c.ancient.split(" (")[0]}`),
             },
             geometry: { type: "Point", coordinates: [c.lon!, c.lat!] },
           })),
@@ -664,6 +730,7 @@ export default function EmpireMap({
             },
             paint: { "text-color": "#7c332c" },
           });
+          if (obliqueView.current && !sceneVisible.current) styleObliqueMapDetails(map, true);
         };
         if (map.hasImage("roma-coin")) addRoma();
         else {
@@ -736,6 +803,7 @@ export default function EmpireMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const hitLayers = () => CITY_HIT_LAYERS.filter(id => map.getLayer(id));
     const onMove = (e: MapMouseEvent, eventOnly = false) => {
       if (sceneVisible.current) {
         onHoverEvent(null);
@@ -743,7 +811,7 @@ export default function EmpireMap({
         return;
       }
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: ["events", "cities"].filter((id) => map.getLayer(id)),
+        layers: ["events", ...hitLayers()].filter(id => map.getLayer(id)),
       });
       const canvas = map.getCanvas().getBoundingClientRect();
       const point = { x: canvas.left + e.point.x, y: canvas.top + e.point.y };
@@ -753,12 +821,12 @@ export default function EmpireMap({
         const event = hit.properties as unknown as MapEvent;
         eventsAtPoint.set(event.id ?? event.event, event);
       }
-      if (eventsAtPoint.size) {
+      const city = eventOnly ? undefined : hits.find(h => CITY_HIT_LAYERS.includes(h.layer.id));
+      if (eventsAtPoint.size && (!obliqueView.current || !city)) {
         onHoverEvent([...eventsAtPoint.values()].sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0)), point);
         onHoverCity(null);
         return;
       }
-      const city = eventOnly ? undefined : hits.find((h) => h.layer.id === "cities");
       if (city) {
         onHoverCity(city.properties as unknown as City, point);
         onHoverEvent(null);
@@ -767,12 +835,13 @@ export default function EmpireMap({
       onHoverEvent(null);
       onHoverCity(null);
     };
-    const onClick = (e: MapMouseEvent) => {
+    const onClick = async (e: MapMouseEvent) => {
+      const request = ++cityRequest.current;
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: ["cities", "events", "province-fill"].filter((id) => map.getLayer(id)),
+        layers: [...hitLayers(), "events", "province-fill"].filter(id => map.getLayer(id)),
       });
       territoryPopup.current?.remove();
-      const cityHits = hits.filter((hit) => hit.layer.id === "cities");
+      const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id));
       if (!cityHits.length) {
         const province = !sceneVisible.current && !hits.some((hit) => hit.layer.id === "events")
           ? hits.find((hit) => hit.layer.id === "province-fill")?.properties as ProvinceProps | undefined
@@ -805,6 +874,8 @@ export default function EmpireMap({
         if (geom.type !== "Point") continue;
         const projected = map.project(geom.coordinates as [number, number]);
         const dist = (projected.x - e.point.x) ** 2 + (projected.y - e.point.y) ** 2;
+        const label = hit.layer.id.endsWith("labels") || hit.layer.id === "roma-label";
+        if (label && dist > 64 && bestDist > 64) { best = hit; bestDist = 64; continue; }
         if (dist < bestDist) {
           bestDist = dist;
           best = hit;
@@ -814,29 +885,11 @@ export default function EmpireMap({
       if (!city) return;
       onHoverCity(null);
       onHoverEvent(null);
-      const target = cityPoint(city);
-      const closest = plottedCities.current.filter((entry) => entry !== city)
-        .map((entry) => ({ point: cityPoint(entry), distance: target.distanceTo(cityPoint(entry)) }))
-        .filter(({ distance }) => distance <= NEARBY_CITY_METERS)
-        .sort((a, b) => a.distance - b.distance);
-      // A much farther second city should not pull the camera away from the clicked city.
-      const neighbors = closest.filter(({ distance }) => distance <= Math.max(8_000, (closest[0]?.distance ?? 0) * 1.65)).slice(0, 2);
       map.stop();
+      const scene = await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
+      if (request !== cityRequest.current || mapRef.current !== map || !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
       focus.current = { name: city.ancient };
-      const options = { duration: 850, pitch: CITY_FOCUS_PITCH, bearing: 0 };
-      const event = { cityFocus: city.ancient };
-      if (!neighbors.length) {
-        map.flyTo({ ...options, center: target, zoom: CITY_CLICK_ZOOM }, event);
-        return;
-      }
-      const radius = Math.max(600, Math.sqrt((city.area ?? 1) * 1e6 / Math.PI) + 350);
-      const dLat = radius / 110_540;
-      const dLon = radius / (111_320 * Math.cos(city.lat * Math.PI / 180));
-      const bounds = new maplibregl.LngLatBounds([city.lon - dLon, city.lat - dLat], [city.lon + dLon, city.lat + dLat]);
-      for (const { point } of neighbors) bounds.extend(point);
-      const camera = map.cameraForBounds(bounds, { bearing: 0, maxZoom: CITY_CLICK_ZOOM, padding: { top: 65, bottom: 155, left: 46, right: 46 } });
-      // cameraForBounds fits a flat rectangle. Leave a little room for the pitched foreground.
-      map.flyTo(camera ? { ...camera, ...options, zoom: camera.zoom! - 0.35 } : { ...options, center: target, zoom: CITY_CLICK_ZOOM }, event);
+      map.flyTo(cityFocusCamera(map, cityPoint(city), scene), { cityFocus: city.ancient });
     };
     const clearTip = () => { onHoverCity(null); onHoverEvent(null); };
     map.on("mouseout", clearTip);
@@ -845,26 +898,34 @@ export default function EmpireMap({
     map.on("click", onClick);
     const onEnterCity = () => { map.getCanvas().style.cursor = "pointer"; };
     const onLeaveCity = () => { map.getCanvas().style.cursor = ""; };
-    map.on("mouseenter", "cities", onEnterCity);
-    map.on("mouseleave", "cities", onLeaveCity);
+    for (const id of CITY_HIT_LAYERS) {
+      map.on("mouseenter", id, onEnterCity);
+      map.on("mouseleave", id, onLeaveCity);
+    }
     return () => {
       map.off("mouseout", clearTip);
       map.off("movestart", clearTip);
       map.off("mousemove", onMove);
       map.off("click", onClick);
-      map.off("mouseenter", "cities", onEnterCity);
-      map.off("mouseleave", "cities", onLeaveCity);
+      for (const id of CITY_HIT_LAYERS) {
+        map.off("mouseenter", id, onEnterCity);
+        map.off("mouseleave", id, onLeaveCity);
+      }
     };
   }, [onHoverCity, onHoverEvent]);
 
   return (
-    <div className="empire-map" data-buildings-active={active3D}>
+    <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique}>
       <div className="map-canvas" ref={ref} />
       {!active3D && !highlight.emperor && <div className="blue-territory-key"><i aria-hidden="true" style={{ background: EMPEROR_COLORS.Rome }} />{BLUE_TERRITORY_KEY}</div>}
-      {showReset && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
+      <div className="empire-camera-tools">
+        {mapReady && !active3D && <button type="button" className="map-oblique-toggle" aria-pressed={oblique} onClick={toggleOblique}>3D overview</button>}
+        {showReset && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
+      </div>
+      {oblique && !active3D && <div className="oblique-city-key"><i aria-hidden="true" />Cities · select to zoom</div>}
       {scenes.length > 0 && <CityPanel key={scenes[0].name} scenes={scenes} compact={regional} />}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
-      {active3D && !scenes.length && <a className="map-relief-credit" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a>}
+      {((oblique && !active3D) || (active3D && !scenes.length)) && <a className="map-relief-credit" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a>}
     </div>
   );
 }
