@@ -23,8 +23,13 @@ def build_frontiers(original, early, late, revised, already_replaced, polygonal,
         f = feature(name, by, leader, group, polygonal(geom), note, label)
         if until is not None:
             f['properties']['territoryVisibleUntil'] = until
+        g = shape(f['geometry'])
+        if label and leader:
+            anchor = max(parts(g, 'Polygon'), key=area).representative_point()
+            f['properties']['labelPoint'] = [round(anchor.x, 7), round(anchor.y, 7)]
+            assert g.covers(Point(f['properties']['labelPoint']))
         out.append(f)
-        return shape(f['geometry'])
+        return g
 
     def late_within(name):
         return polygonal(src[name].intersection(late).difference(stable_late))
