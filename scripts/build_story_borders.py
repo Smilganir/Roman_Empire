@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the first story-border patch without rewriting the legacy polygons.
+"""Build the regional story-border patch without rewriting the legacy polygons.
 
 Regenerate: python scripts/build_story_borders.py && python scripts/clip_road_composite.py
 Requires Shapely 2.1, pyproj 3.7, and NumPy. See scripts/STORY-BORDERS.md.
@@ -15,6 +15,7 @@ from shapely.geometry import Point, Polygon, mapping, shape
 from shapely.ops import transform
 
 from clip_road_composite import parts
+from iberian_story_geometry import REPLACED as IBERIAN_REPLACED, build_iberia
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data"
@@ -59,7 +60,7 @@ def feature(name, by, attribution, group, geometry, scope, display_label=None):
     return {"type": "Feature", "geometry": mapping(geometry), "properties": {
         "name": name, "established": None, "cleanYear": by, "emperor": attribution, "eventTitle": None,
         "group": group, "areaKm2": round(area(geometry), 5), "sourceScope": scope,
-        **({"displayLabel": display_label} if display_label else {}),
+        **({"displayLabel": display_label} if display_label is not None else {}),
     }}
 
 
@@ -88,11 +89,21 @@ def build():
     assert all(a.intersection(b).area < TOLERANCE_DEG2 for a, b in [(vetus, nova), (vetus, later), (nova, later)])
     # These dates drive visibility only. A neutral residue added at a verified
     # snapshot is not a claim that the land was conquered in that year.
-    return {"version": 1, "region": "Tunisia and eastern Numidia", "replace": replace, "selectableYears": [-46], "features": [
+    africa = [
         feature("Africa Vetus", -146, "Rome", "Republic", vetus, "Schematic coastal core east of alternative Fossa Regia alignments; does not map every early holding."),
         feature("Africa Nova (schematic)", -46, "Julius Caesar", "Empire", nova, "Caesar's 46 BC annexation is documented. Internal geometry is the schematic eastern Numidian story shape, clipped to AWMC's AD 117 footprint and kept outside the older coastal core.", "Africa Nova"),
         feature("Africa Proconsularis (later extent)", 117, None, None, later, "Attested in AWMC's AD 117 extent, without an assigned acquisition year or ruler. The blank interval represents a gap in this reconstruction, not absence of Roman control.", "Africa · extent by AD 117"),
-    ]}
+    ]
+    iberia = build_iberia(read(DATA / "story-iberia-ign.v1.json"), original, early, late, polygonal, parts, area, feature)
+    checkpoints = {
+        -79: "Hispania: earlier Republican holdings are already on the map",
+        -60: "Hispania: extent in the c. 60 BC AWMC reconstruction",
+        -46: "Caesar annexes Numidian territory; Africa Nova enters the map",
+        -30: "Hispania: western extent in the c. 30 BC atlas reconstruction",
+        -19: "Hispania: northern extent shown after the Cantabrian Wars",
+    }
+    return {"version": 1, "region": "Tunisia, eastern Numidia and Iberia", "replace": replace + IBERIAN_REPLACED,
+            "selectableYears": list(checkpoints), "checkpoints": checkpoints, "features": africa + iberia}
 
 
 def main():
