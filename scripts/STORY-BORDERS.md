@@ -23,3 +23,7 @@ Aegyptus retains the 30 BC annexation and Augustus color. It is clipped at the A
 ## Southern Anatolia and the Rhine–Danube frontier
 
 `central_story_geometry.py` defines the Pamphylian coastal display mask and checks it against the ancient sites of Aspendos and Perge; it excludes Lycian Xanthos and uplands. The c. 60 BC and AD 117 AWMC anchors and neighboring legacy shapes bound that conservative core. The older Pamphylian fill is kept apart from the Claudian addition in AD 43. The four central European adjustments clip existing story shapes at the AD 117 outline without borrowing later Limes lines or allocating a ruler to newly added land. The adjusted provinces have distinct internal names to avoid reapplying legacy workbook corrections; display labels are unchanged. Both dated outlines remain comparison layers and differences outside the checked regions are not claims of absence or control.
+
+## Inland Anatolia and additional Danube edges
+
+`inland_anatolia_story_geometry.py` partitions the old merged footprint into two conservative dated cores and an AD 117 remainder. Known site checks keep each core geographically meaningful; the masks are schematic and source credits are in the public notes. None of the remainder is assigned to Augustus or Tiberius by subtraction. The two inherited Danube shapes retain existing timing and attribution while clipping their outside fragments against the AD 117 outline. The comparison geometries themselves are unchanged.
