@@ -39,6 +39,28 @@ const BUST_FILES: Record<string, string> = {
   Trajan: "trajan",
 };
 
+// The ruler track is 1200 CSS px at every viewport; mobile scrolls it.
+const REIGN_TRACK_WIDTH = 1200;
+const BUST_WIDTH = 64;
+const BUST_GAP = 68;
+
+function placeBusts(emperors: Emperor[]) {
+  const busts = emperors.flatMap((emperor) => {
+    const file = BUST_FILES[emperor.name];
+    if (!file || emperor.ruleStart == null || emperor.ruleEnd == null) return [];
+    const anchor = pct((emperor.ruleStart + emperor.ruleEnd) / 2) * REIGN_TRACK_WIDTH / 100;
+    return [{ emperor, file, anchor }];
+  }).sort((a, b) => a.anchor - b.anchor);
+  const ideals = busts.map(({ anchor }, i) => Math.max(
+    BUST_WIDTH / 2 + i * BUST_GAP,
+    Math.min(REIGN_TRACK_WIDTH - BUST_WIDTH / 2 - (busts.length - 1 - i) * BUST_GAP, anchor),
+  ));
+  const fromLeft = [...ideals], fromRight = [...ideals];
+  for (let i = 1; i < busts.length; i++) fromLeft[i] = Math.max(fromLeft[i], fromLeft[i - 1] + BUST_GAP);
+  for (let i = busts.length - 2; i >= 0; i--) fromRight[i] = Math.min(fromRight[i], fromRight[i + 1] - BUST_GAP);
+  return busts.map((b, i) => ({ ...b, center: (fromLeft[i] + fromRight[i]) / 2 }));
+}
+
 const DYNASTIES = [
   {
     order: "a",
@@ -102,7 +124,7 @@ interface Props {
   stepperYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
-  onEmperor: (name: string | null) => void;
+  onEmperor: (name: string) => void;
   onDynasty: (order: string | null) => void;
 }
 
@@ -117,6 +139,7 @@ export default function Timeline({
   onDynasty,
 }: Props) {
   const [tip, setTip] = useState<TipState | null>(null);
+  const busts = useMemo(() => placeBusts(emperors), [emperors]);
 
   const tickInfo = useMemo(() => {
     const map = new Map<number, { date: string; title: string }>();
@@ -148,7 +171,7 @@ export default function Timeline({
     setTip({ node, x: ev.clientX, y: ev.clientY, sticky, wide });
   }
 
-  function hoverProps(node: ReactNode, wide = false) {
+  function hoverProps(node: ReactNode, wide = false, anchorBelow = false) {
     return {
       onPointerEnter: (ev: PointerEvent) => {
         if (ev.pointerType === "mouse") show(node, ev, false, wide);
@@ -167,7 +190,10 @@ export default function Timeline({
       onPointerUp: (ev: PointerEvent) => {
         if (ev.pointerType === "mouse") return;
         ev.stopPropagation();
-        show(node, ev, true, wide);
+        if (anchorBelow) {
+          const box = ev.currentTarget.getBoundingClientRect();
+          setTip({ node, x: ev.clientX, y: box.bottom, sticky: true, wide });
+        } else show(node, ev, true, wide);
       },
     };
   }
@@ -273,16 +299,16 @@ export default function Timeline({
           </div>
 
           <div className="reign-row">
-            {emperors.map((e) => {
-              if (e.ruleStart == null || e.ruleEnd == null) return null;
-              const left = pct(e.ruleStart);
-              const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
+            <svg className="reign-bust-guides" viewBox="0 0 1200 82" aria-hidden="true">
+              {busts.map(({ emperor, center, anchor }) => Math.abs(center - anchor) > 2 ? (
+                <line key={emperor.name} x1={center} y1="73" x2={anchor} y2="82" />
+              ) : null)}
+            </svg>
+            {busts.map(({ emperor: e, file, center }) => {
               const dim = Boolean(
                 (highlight.emperor && highlight.emperor !== e.name) ||
-                  (highlight.dynastyOrder &&
-                    highlight.dynastyOrder !== e.dynastyOrder),
+                  (highlight.dynastyOrder && highlight.dynastyOrder !== e.dynastyOrder),
               );
-              const file = BUST_FILES[e.name];
               const bustTip = (
                 <>
                   <div className="viz-tip-title">{e.name}</div>
@@ -295,34 +321,13 @@ export default function Timeline({
                   key={`bust-${e.name}`}
                   type="button"
                   className={`reign reign-bust-slot${dim ? " dim" : ""}`}
-                  style={{ left: `${left}%`, width: `${width}%` }}
-                  onClick={() => {
-                    onEmperor(highlight.emperor === e.name ? null : e.name);
-                    onYear(nearestYear(e.ruleStart!, stepperYears));
-                  }}
+                  style={{ left: `${center / REIGN_TRACK_WIDTH * 100}%`, width: BUST_WIDTH }}
+                  aria-label={e.name}
+                  aria-pressed={highlight.emperor === e.name}
+                  onClick={() => onEmperor(e.name)}
+                  {...hoverProps(bustTip, true, true)}
                 >
-                  {file && (
-                    <img
-                      className="reign-bust"
-                      src={asset(`images/busts/${file}.png`)}
-                      alt=""
-                      {...hoverProps(bustTip, true)}
-                    />
-                  )}
-                  {e.ruleEnd! - e.ruleStart! >= 2 && (
-                    <span
-                      className="reign-name"
-                      style={
-                        e.name === "Vespasian"
-                          ? { marginLeft: -8 }
-                          : e.name === "Titus"
-                            ? { marginLeft: 10 }
-                            : undefined
-                      }
-                    >
-                      {e.name}
-                    </span>
-                  )}
+                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" />
                 </button>
               );
             })}
@@ -357,16 +362,24 @@ export default function Timeline({
                   type="button"
                   className={`reign reign-bar-slot${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
-                  onClick={() => {
-                    onEmperor(highlight.emperor === e.name ? null : e.name);
-                    onYear(nearestYear(e.ruleStart!, stepperYears));
-                  }}
+                  aria-label={e.name}
+                  aria-pressed={highlight.emperor === e.name}
+                  onClick={() => onEmperor(e.name)}
                 >
                   <span
                     className="reign-bar"
                     style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
                     {...hoverProps(reignTip)}
                   />
+                  {e.ruleEnd - e.ruleStart >= 2 && (
+                    <span className="reign-name" aria-hidden="true" style={{
+                      top: 20,
+                      marginLeft: e.name === "Vespasian" ? -8 : e.name === "Titus" ? 10 : undefined,
+                      pointerEvents: "none",
+                    }}>
+                      {e.name}
+                    </span>
+                  )}
                 </button>
               );
             })}

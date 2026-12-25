@@ -19,6 +19,9 @@ const COIN_FILES: Record<string, string> = {
   "Julius Caesar": "caesar",
   Claudius: "claudius",
   "Pompey the Great": "pompey",
+  Tiberius: "tiberius",
+  Nero: "nero",
+  Domitian: "domitian",
 };
 
 export function EmperorsArea({
@@ -28,7 +31,7 @@ export function EmperorsArea({
 }: {
   stats: Stats;
   highlight: Highlight;
-  onEmperor: (name: string | null) => void;
+  onEmperor: (name: string) => void;
 }) {
   const extra = Object.keys(stats.conquestAreasKm2).filter(
     (name) => !(COIN_EMPERORS as readonly string[]).includes(name),
@@ -75,10 +78,12 @@ export function EmperorsArea({
         const dim = Boolean(highlight.emperor && highlight.emperor !== r.name);
         const coin = COIN_FILES[r.name];
         return (
-          <div
+          <button
             key={r.name}
+            type="button"
+            aria-pressed={highlight.emperor === r.name}
             className={`bar-row${dim ? " dim" : ""}`}
-            onClick={() => onEmperor(highlight.emperor === r.name ? null : r.name)}
+            onClick={() => onEmperor(r.name)}
             onPointerEnter={(ev) => {
               if (ev.pointerType === "mouse") show(r.name, r.value, ev, false);
             }}
@@ -99,7 +104,7 @@ export function EmperorsArea({
               show(r.name, r.value, ev, true);
             }}
           >
-            <div className="bar-name">{r.label}</div>
+            <span className="bar-name">{r.label}</span>
             {coin ? (
               <img
                 className="coin-img"
@@ -107,17 +112,17 @@ export function EmperorsArea({
                 alt=""
               />
             ) : (
-              <div className="coin">{r.name.slice(0, 2)}</div>
+              <span className="coin">{r.name.slice(0, 2)}</span>
             )}
-            <div className="bar-track">
-              <div
+            <span className="bar-track">
+              <span
                 className="bar-fill"
                 style={{
                   width: `${Math.min(100, (r.value / max) * 100)}%`,
                   background: EMPEROR_COLORS[r.name] ?? "#999",
                 }}
               />
-              <div
+              <span
                 className="bar-val"
                 style={{
                   left: `${Math.min(100, (r.value / max) * 100)}%`,
@@ -128,9 +133,9 @@ export function EmperorsArea({
                 }}
               >
                 {formatMillions(r.value)}
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+          </button>
         );
       })}
       {tip && (
@@ -154,7 +159,7 @@ export function RoadsPie({
   stats: Stats;
   visible: boolean;
   highlight: Highlight;
-  onClass: (cls: string | null) => void;
+  onClass: (cls: string) => void;
 }) {
   if (!visible) return null;
   const major = stats.roadKm["Major Road"] ?? 0;
@@ -170,7 +175,7 @@ export function RoadsPie({
         ]}
         center={`${formatRoadK(total)}\nkm`}
         highlightKey={highlight.roadClass}
-        onSlice={(k) => onClass(highlight.roadClass === k ? null : k)}
+        onSlice={onClass}
         format={formatRoadK}
       />
     </div>
@@ -186,7 +191,7 @@ export function AreaPie({
   stats: Stats;
   visible: boolean;
   highlight: Highlight;
-  onGroup: (g: "Empire" | "Republic" | null) => void;
+  onGroup: (g: "Empire" | "Republic") => void;
 }) {
   if (!visible) return null;
   let republic = 0;
@@ -206,31 +211,28 @@ export function AreaPie({
         ]}
         center={`${formatAreaPie(total)}\nsqr km`}
         highlightKey={highlight.group}
-        onSlice={(k) =>
-          onGroup(highlight.group === k ? null : (k as "Empire" | "Republic"))
-        }
+        onSlice={onGroup}
         format={formatAreaPie}
       />
     </div>
   );
 }
 
-function Donut({
+function Donut<Key extends string>({
   slices,
   center,
   highlightKey,
   onSlice,
   format,
 }: {
-  slices: { key: string; label: string; value: number; color: string }[];
+  slices: { key: Key; label: string; value: number; color: string }[];
   center: string;
   highlightKey?: string | null;
-  onSlice: (key: string) => void;
+  onSlice: (key: Key) => void;
   format: (n: number) => string;
 }) {
   const total = slices.reduce((s, x) => s + x.value, 0) || 1;
   const r = 52;
-  const c = 2 * Math.PI * r;
   let offset = 0;
   const labels = slices.map((s) => {
     const frac = s.value / total;
@@ -244,31 +246,35 @@ function Donut({
     };
   });
   offset = 0;
+  const point = (fraction: number) => {
+    const angle = (fraction - 0.25) * 2 * Math.PI;
+    return `${84 + r * Math.cos(angle)} ${84 + r * Math.sin(angle)}`;
+  };
   return (
     <div className="donut-plot">
-      <svg viewBox="0 0 168 168" width="148" height="148">
+      <svg viewBox="0 0 168 168" width="148" height="148" aria-hidden="true">
         {slices.map((s) => {
           const frac = s.value / total;
-          const dash = frac * c;
-          const el = (
-            <circle
+          const start = offset;
+          offset += frac;
+          if (frac <= 0) return null;
+          // Use actual arcs so each pointer hit belongs to the painted slice,
+          // rather than overlapping full-circle elements with dashed strokes.
+          const d = frac >= 1
+            ? `M ${point(start)} A ${r} ${r} 0 1 1 ${point(start + 0.5)} A ${r} ${r} 0 1 1 ${point(start)}`
+            : `M ${point(start)} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${point(offset)}`;
+          return (
+            <path
               key={s.key}
-              cx="84"
-              cy="84"
-              r={r}
+              d={d}
               fill="none"
               stroke={s.color}
               strokeWidth="22"
-              strokeDasharray={`${dash} ${c - dash}`}
-              strokeDashoffset={-offset}
-              transform="rotate(-90 84 84)"
               opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
               style={{ cursor: "pointer" }}
               onClick={() => onSlice(s.key)}
             />
           );
-          offset += dash;
-          return el;
         })}
         <circle cx="84" cy="84" r="36" fill="#fbfbfb" />
         {center.split("\n").map((line, i) => (
@@ -290,6 +296,7 @@ function Donut({
           key={s.key}
           type="button"
           className="donut-label"
+          aria-pressed={highlightKey === s.key}
           style={{
             left: s.left,
             top: s.top,

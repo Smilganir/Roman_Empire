@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
@@ -6,8 +6,6 @@ import { asset, cityStartLabel, yearDisplay } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import { VizTooltip } from "./VizTooltip";
-
-const CityPanel = lazy(() => import("./CityPanel"));
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -17,7 +15,6 @@ export default function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [hoverEvent, setHoverEvent] = useState<MapEvent | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
-  const [openCity, setOpenCity] = useState<City | null>(null);
   const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -56,7 +53,6 @@ export default function App() {
   }, [data, year]);
 
   const empGroup = highlight.group ?? "None";
-  const roadParam = highlight.roadClass ? "Road" : "None";
   const yearStats = useMemo(() => {
     if (!data) return null;
     const conquestAreasKm2: Record<string, number> = {};
@@ -68,6 +64,17 @@ export default function App() {
     }
     return { ...data.stats, conquestAreasKm2 };
   }, [data, year]);
+
+  const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
+
+  function toggleEmperor(name: string) {
+    setHighlight((h) => ({
+      ...h,
+      emperor: h.emperor === name ? null : name,
+      group: null,
+      dynastyOrder: null,
+    }));
+  }
 
   if (error) return <div className="app-shell">{error}</div>;
   if (!data || !yearStats) return <div className="app-shell">Loading…</div>;
@@ -106,9 +113,7 @@ export default function App() {
               stepperYears={data.stepperYears}
               highlight={highlight}
               onYear={setYear}
-              onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name, group: null }))
-              }
+              onEmperor={toggleEmperor}
               onDynasty={(order) =>
                 setHighlight((h) => ({ ...h, dynastyOrder: order }))
               }
@@ -148,6 +153,11 @@ export default function App() {
                 </div>
               </div>
               <div className="event-title">{title}</div>
+              {missingConquests && (
+                <div className="event-title" role="status">
+                  {highlight.emperor}: no recorded conquests by this year.
+                </div>
+              )}
             </div>
 
             <EmpireMap
@@ -158,7 +168,6 @@ export default function App() {
               year={year}
               highlight={highlight}
               empGroup={empGroup}
-              roadParam={roadParam}
               onHoverEvent={(ev, pt) => {
                 setHoverEvent(ev);
                 if (pt) setTipPos(pt);
@@ -167,18 +176,12 @@ export default function App() {
                 setHoverCity(city);
                 if (pt) setTipPos(pt);
               }}
-              onSelectCity={(city) => {
-                setHoverCity(null);
-                setOpenCity(city);
-              }}
             />
 
             <EmperorsArea
               stats={yearStats}
               highlight={highlight}
-              onEmperor={(name) =>
-                setHighlight((h) => ({ ...h, emperor: name }))
-              }
+              onEmperor={toggleEmperor}
             />
 
             <div className="pies">
@@ -187,7 +190,7 @@ export default function App() {
                 visible={year === 117}
                 highlight={highlight}
                 onClass={(cls) => {
-                  setHighlight((h) => ({ ...h, roadClass: cls }));
+                  setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
                 }}
               />
               <AreaPie
@@ -195,7 +198,7 @@ export default function App() {
                 visible={year === 117}
                 highlight={highlight}
                 onGroup={(g) => {
-                  setHighlight((h) => ({ ...h, group: g, emperor: null }));
+                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
                 }}
               />
             </div>
@@ -249,7 +252,7 @@ export default function App() {
             </span>
             <span className="footer-sep">|</span>
             <span>
-              <b>Images:</b> Wikimedia Commons
+              <b>Images:</b> Wikimedia Commons (<a href={asset("images/coins/credits.html")} target="_blank" rel="noreferrer">coin credits</a>)
             </span>
             <span className="footer-sep">|</span>
             <span>
@@ -288,11 +291,6 @@ export default function App() {
         )}
       </div>
       </div>
-      {openCity && (
-        <Suspense fallback={<div className="city-panel city-panel-loading">Loading city…</div>}>
-          <CityPanel city={openCity} year={year} onClose={() => setOpenCity(null)} />
-        </Suspense>
-      )}
     </div>
   );
 }
