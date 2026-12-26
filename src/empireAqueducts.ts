@@ -5,6 +5,7 @@ import type { AqueductProperties } from "./city3d";
 export const AQUEDUCT_FILE = "data/empire-aqueducts.v1.geojson";
 const ROUTES = "empire-aqueduct-routes";
 const POINTS = "empire-aqueduct-points";
+const ROME_POINTS = "empire-aqueduct-points-rome";
 export const AQUEDUCT_COLOR = "#286d70";
 export interface EmpireAqueductProperties extends AqueductProperties { place: string; era: string; }
 export type EmpireAqueducts = GeoJSON.FeatureCollection<GeoJSON.LineString, EmpireAqueductProperties>;
@@ -31,22 +32,24 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
   const hidden = { visibility: "none" } as const;
   map.addLayer({ id: ROUTES, type: "line", source: ROUTES, layout: hidden,
     paint: { "line-color": AQUEDUCT_COLOR, "line-width": 3.3, "line-dasharray": [2, 1.6] } });
-  map.addLayer({ id: POINTS, type: "circle", source: POINTS, layout: hidden,
+  for (const id of [POINTS, ROME_POINTS]) map.addLayer({ id, type: "circle", source: POINTS, layout: hidden,
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4.5, 8, 4, 14, 2.7],
-      "circle-color": AQUEDUCT_COLOR, "circle-stroke-width": 1.25, "circle-stroke-color": "#fffdf3" } });
+      "circle-color": AQUEDUCT_COLOR, "circle-stroke-width": 1.25, "circle-stroke-color": "#fffdf3",
+      ...(id === ROME_POINTS ? { "circle-translate": ["interpolate", ["linear"], ["zoom"], 6, ["literal", [23, -14]], 9, ["literal", [0, 0]]], "circle-translate-anchor": "viewport" } : {}),
+    } });
 }
 
 export function updateEmpireAqueducts(map: MapLibreMap, year: number, on: boolean, rome3d: boolean) {
   const filter: FilterSpecification = ["all", ["<=", ["get", "from"], year],
     rome3d ? ["!=", ["get", "place"], "Rome"] : ["has", "place"]];
-  for (const id of [ROUTES, POINTS]) if (map.getLayer(id)) {
-    map.setFilter(id, filter);
+  for (const id of [ROUTES, POINTS, ROME_POINTS]) if (map.getLayer(id)) {
+    map.setFilter(id, id === ROUTES ? filter : ["all", filter, [id === ROME_POINTS ? "==" : "!=", ["get", "place"], "Rome"]]);
     map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   }
 }
 
 export function empireAqueductHits(map: MapLibreMap, box: [PointLike,PointLike], year: number) {
-  const layers = [POINTS, ROUTES].filter(id => map.getLayer(id));
+  const layers = [POINTS, ROME_POINTS, ROUTES].filter(id => map.getLayer(id));
   if (!layers.length) return [];
   const hits = new Map<string, EmpireAqueductProperties>();
   for (const hit of map.queryRenderedFeatures(box, { layers })) {

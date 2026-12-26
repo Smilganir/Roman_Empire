@@ -1280,3 +1280,21 @@ select {
 .aqueduct-overview-key i { display: inline-block; width: 7px; height: 7px; margin-right: 2px; background: #286d70; border-radius: 50%; }
 .aqueduct-overview-key a { color: inherit; }
 @media (max-width: 900px) { .aqueduct-overview-key { top: 62px; } }
+
+/* A single dated event group keeps Rome's city and aqueduct hit targets clear. */
+.roma-event-group {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 2px solid #fff8ef;
+  border-radius: 50%;
+  background: #9e443d;
+  color: #fff8ef;
+  font: 700 13px/1 system-ui, sans-serif;
+  box-shadow: 0 1px 3px #55362e40;
+  cursor: pointer;
+  z-index: 1;
+}
+.roma-event-group:focus-visible { outline: 2px solid #7c332c; outline-offset: 2px; }
+.empire-map[data-buildings-active="true"] .roma-event-group { display: none; }

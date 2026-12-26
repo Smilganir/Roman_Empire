@@ -64,7 +64,7 @@ export function showObliqueRelief(map: Map, show: boolean) {
 // Reference-scale landmarks; their coordinates and display dates come from the same city data.
 const MAJOR_CITIES = ["London", "Tunis", "Milan", "Rome", "Istanbul", "Alexandria", "Antakya", "Córdoba"];
 const EXTRA_CITIES = ["Athens", "Tarragona", "Lyon", "Thessaloniki", "Lebda"];
-const DETAIL_LAYERS = ["cities", "city-labels", "province-label", "legion-label", "roma-label", "roma-coin"];
+const DETAIL_LAYERS = ["cities", "city-labels", "province-label", "legion-label"];
 export function styleObliqueMapDetails(map: Map, show: boolean) {
   for (const id of DETAIL_LAYERS) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", show ? "none" : "visible");
@@ -100,9 +100,10 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
     });
   }
   // Exclude modern names that coincide with other ancient sites in the dataset.
-  const keep = ["all", filter, ["get", "obliqueLandmark"]] as unknown as FilterSpecification;
+  const keep = ["all", filter, ["get", "obliqueLandmark"], ["!=", ["get", "ancient"], "Roma"]] as unknown as FilterSpecification;
   // Keep all date-eligible city points; select labels separately to avoid clutter.
   map.setFilter("oblique-city-labels", keep);
+  map.setFilter("oblique-city-points", ["!=", ["get", "ancient"], "Roma"]);
 }
 
 export function styleOverviewRoads(map: Map, show: boolean, selected?: string | null) {
