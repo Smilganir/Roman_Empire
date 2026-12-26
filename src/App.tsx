@@ -52,6 +52,15 @@ export default function App() {
     return () => window.removeEventListener("resize", apply);
   }, []);
 
+  const mappedConquerors = useMemo(() => {
+    const firstYear = YEAR_VALUES[0];
+    return new Set(data?.provinces.features.flatMap(({ properties: p }) => (
+      p.emperor && p.areaKm2 > 0 && p.cleanYear != null && p.cleanYear <= LAST_YEAR &&
+      (p.territoryVisibleUntil == null || p.territoryVisibleUntil > Math.max(firstYear, p.cleanYear))
+        ? [p.emperor] : []
+    )));
+  }, [data]);
+
   const title = useMemo(() => {
     if (!data) return "";
     const titles = [
@@ -164,6 +173,7 @@ export default function App() {
               emperors={data.emperors}
               timeline={data.timeline}
               mapEvents={data.events}
+              mappedConquerors={mappedConquerors}
               stepperYears={stepperYears}
               highlight={highlight}
               onYear={chooseYear}

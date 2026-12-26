@@ -13,7 +13,7 @@ const REIGN_COLORS: Record<string, string> = {
   Tiberius: "#9a9da5",
   Caligula: "#b3b7b8",
   Claudius: "#d7c1a2",
-  Nero: "#d4d4d4",
+  Nero: "#d7b5a6",
   Galba: "#c4b7a6",
   Otho: "#b7a99a",
   Vitellius: "#a89888",
@@ -24,6 +24,7 @@ const REIGN_COLORS: Record<string, string> = {
   Trajan: "#b3957b",
 };
 
+const NO_MAPPED_CONQUEST = "#a8a8a8";
 const REPUBLICANS = new Set(["Pompey the Great", "Julius Caesar"]);
 const SUCCESSION_NAMES = new Set(["Galba", "Otho", "Vitellius"]);
 const SUCCESSION_START = 68.43;
@@ -138,6 +139,7 @@ interface Props {
   emperors: Emperor[];
   timeline: TimelineRow[];
   mapEvents: MapEvent[];
+  mappedConquerors: ReadonlySet<string>;
   stepperYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
@@ -150,6 +152,7 @@ export default function Timeline({
   emperors,
   timeline,
   mapEvents,
+  mappedConquerors,
   stepperYears,
   highlight,
   onYear,
@@ -158,6 +161,8 @@ export default function Timeline({
 }: Props) {
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
+  const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
+  const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : REIGN_COLORS[name] ?? "#b7b1a6";
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
 
   const tickInfo = useMemo(() => {
@@ -392,6 +397,7 @@ export default function Timeline({
                       label: "Rule End:",
                       value: formatRule(e.ruleEnd),
                     },
+                    ...(noMappedConquest(e.name) ? [{ label: "Territory:", value: "No conquest attributed on this map" }] : []),
                   ]}
                 />
               );
@@ -406,8 +412,8 @@ export default function Timeline({
                   onClick={() => onEmperor(e.name)}
                 >
                   <span
-                    className="reign-bar"
-                    style={{ background: REIGN_COLORS[e.name] ?? "#b7b1a6" }}
+                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}`}
+                    style={{ background: reignColor(e.name) }}
                     {...hoverProps(reignTip)}
                   />
                   {e.ruleEnd - e.ruleStart >= 2 && (
@@ -452,8 +458,8 @@ export default function Timeline({
             <div className="succession-row" key={name}>
               <b className={start > year ? "timeline-future" : undefined}>{name}</b> <span className={start > year ? "timeline-future" : undefined}>{label}</span>
               <div className="succession-rail" aria-hidden="true">
-                {name === "Vitellius" && <span className="rival" style={{ left: `${successionPct(69.01)}%`, width: `${successionPct(start) - successionPct(69.01)}%`, backgroundColor: REIGN_COLORS[name] }} />}
-                <span className={name === "Vespasian" ? "rival" : undefined} style={{ left: `${successionPct(start)}%`, width: `${successionPct(end) - successionPct(start)}%`, backgroundColor: REIGN_COLORS[name] }} />
+                {name === "Vitellius" && <span className="rival" style={{ left: `${successionPct(69.01)}%`, width: `${successionPct(start) - successionPct(69.01)}%`, backgroundColor: reignColor(name) }} />}
+                <span className={name === "Vespasian" ? "rival" : undefined} style={{ left: `${successionPct(start)}%`, width: `${successionPct(end) - successionPct(start)}%`, backgroundColor: reignColor(name) }} />
               </div>
               <small className={start > year ? "timeline-future" : undefined}>{detail}</small>
             </div>

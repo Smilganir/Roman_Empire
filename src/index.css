@@ -799,6 +799,10 @@ select {
   height: 14px;
 }
 
+.reign-bar.no-mapped-conquest {
+  box-shadow: inset -2px 0 #f4f3f0;
+}
+
 .reign-bar-slot.republican-bar-slot .reign-bar {
   height: 11px;
   top: 4px;
