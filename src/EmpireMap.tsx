@@ -1,3 +1,4 @@
+import CityCatalogue, { CityCatalogueMobile, cityCatalogueName } from "./CityCatalogue";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
@@ -253,6 +254,7 @@ export default function EmpireMap({
   const [cityIdentity, setCityIdentity] = useState("");
   const [venueCity, setVenueCity] = useState("");
   const identity = cityIdentity || mainScene?.name || "";
+  const identityCity = identity ? cities.find(city => city.ancient === identity) : undefined;
   const cityVenue = CITY_PILOTS[identity]?.venue;
   const modernCityCover = active3D && !!cityVenue;
   useEffect(() => {
@@ -1520,7 +1522,7 @@ export default function EmpireMap({
   }, [onHoverCity, onHoverEvent]);
 
   return (
-    <div className="empire-map" data-city-story={active3D && !!shortStory} data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
+    <div className="empire-map" data-city-story={active3D && !!(shortStory || identityCity)} data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
       <div className="empire-camera-tools">
         {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded} data-mobile={mobileMap}
@@ -1559,10 +1561,11 @@ export default function EmpireMap({
         {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
-      {active3D && identity && <div className={`city-identity${shortStory ? " has-city-story" : ""}`}>
-        <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity)}</div>
+      {active3D && identity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
+        <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : (identityCity ? cityCatalogueName(identityCity) : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity))}</div>
         {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
         {canVisitVenue && cityVenue && <button type="button" className="city-venue-action" onClick={visitVenue}>{atVenue ? "Back to city" : cityVenue.caption}</button>}
+        {identityCity && (mobileMap ? <CityCatalogueMobile key={identity} city={identityCity} /> : <CityCatalogue city={identityCity} />)}
       </div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>

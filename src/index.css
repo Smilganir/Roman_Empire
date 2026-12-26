@@ -1288,6 +1288,39 @@ select {
   border-right: 3px solid #b1863a;
   background: #fffcf2f5;
 }
+.city-identity .city-catalogue {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #dbc8a9;
+  text-align: left;
+  font: 500 11px/1.32 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.city-catalogue-caveat { margin: 3px 0; }
+.city-identity .city-catalogue .muted { color: #665748; }
+.city-catalogue-mobile {
+  border-top: 1px solid #dbc8a9;
+  margin-top: 6px;
+  text-align: left;
+  font: 550 11px/1.35 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.city-catalogue-mobile summary {
+  padding: 6px 0 2px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.city-catalogue-mobile summary:focus-visible { outline: 2px solid #8e582d; }
+.city-catalogue-mobile details[open] + .city-catalogue-teaser { display: none; }
+.city-catalogue-mobile details[open] .city-catalogue {
+  max-height: clamp(95px, 27dvh, 205px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 2px;
+  border-top: 0;
+  padding-top: 0;
+}
+
 .city-identity p {
   margin: 4px 0 0;
   font: 500 11px/1.35 system-ui, sans-serif;
@@ -1312,6 +1345,9 @@ select {
   font: 650 11px/1.25 system-ui, sans-serif;
   cursor: pointer;
   pointer-events: auto;
+}
+@media (max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .city-venue-action { min-height: 44px; }
 }
 .city-venue-action:focus-visible { outline: 2px solid #8e582d; outline-offset: 1px; }
 @media (max-width: 760px) {

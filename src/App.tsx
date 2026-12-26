@@ -1,10 +1,11 @@
+import CityCatalogue, { cityCatalogueName } from "./CityCatalogue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import comparisonManifest from "../public/data/territory-snapshots.v1.json";
@@ -333,32 +334,8 @@ export default function App() {
             )}
             {hoverCity && !hoverEvents && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>
-                <b>{hoverCity.displayName ?? hoverCity.ancient}</b>
-                <div>
-                  <span className="muted">Catalogue region: </span>
-                  <b>{hoverCity.province}</b>
-                </div>
-                <div>
-                  <span className="muted">Archaeological area estimate: </span>
-                  <b>{hoverCity.area == null ? "Not recorded" : `${hoverCity.area.toFixed(2)} km²`}</b>
-                </div>
-                <div>
-                  <span className="muted">Oxford catalogue start: </span>
-                  <b>{cityStartLabel(hoverCity.startDate) || "Not dated"}</b>
-                </div>
-                <div className="muted">Catalogue dates are not necessarily founding dates; area is not measured for the selected year.</div>
-                {hoverCity.historyNote && <div className="city-history-note">{hoverCity.historyNote}</div>}
-                {hoverCity.endDate != null && (
-                  <div><span className="muted">Oxford catalogue end: </span><b>{cityStartLabel(hoverCity.endDate)}</b></div>
-                )}
-                <div>
-                  <span className="muted">Modern Toponym: </span>
-                  <b>{hoverCity.modern}</b>
-                </div>
-                <div>
-                  <span className="muted">Modern Country: </span>
-                  <b>{hoverCity.country}</b>
-                </div>
+                <b>{cityCatalogueName(hoverCity)}</b>
+                <CityCatalogue city={hoverCity} />
               </VizTooltip>
             )}
           </div>

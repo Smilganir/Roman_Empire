@@ -122,7 +122,10 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     const tiers = [.49,.465,.44,.415,.379,.354,.329,.304,.268,.243,.218,.192];
     for(let i=0;i<tiers.length-1;i++) {
       const outer=arc(tiers[i]), inner=arc(tiers[i+1]).reverse();
-      add([[...outer,...inner,outer[0]]],height*(1-i/tiers.length),0,"landmark",(i===3||i===7)?landing:tread);
+      // Keep the cavea continuous. A small display clearance above the modern
+      // terrain keeps Ephesus's uphill treads visible without moving the bowl.
+      const terrainClearance = monument.id === "ephesus-theatre" ? 3.2 : 0;
+      add([[...outer,...inner,outer[0]]],height*(1-i/tiers.length)+terrainClearance,0,"landmark",(i===3||i===7)?landing:tread);
     }
     pad([oval(0,-d*.16,w*.177,d*.108)]);
     add([rect(0,-d*.318,w*.365,d*.079)],1.85,0,"landmark",landing);

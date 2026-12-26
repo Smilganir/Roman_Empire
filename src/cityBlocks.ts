@@ -98,5 +98,38 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   }
   candidates.sort((a, b) => b.score - a.score);
   const selected = candidates.slice(0, target);
-  return { type: "FeatureCollection", features: pilot ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature) };
+  const features = pilot ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
+  if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rings, toGrid, toLngLat, walls, roofTones));
+  return { type: "FeatureCollection", features };
+}
+
+// A few illustrative groups across the lower approach, not a widened boundary,
+// a street reconstruction, or a claim about where ancient houses stood.
+function stadiumApproachBlocks(rings: Position[][], toGrid: (p: Position) => Position,
+  toLngLat: (x: number, y: number) => Position, walls: string[], roofs: string[]) {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  const rng = visualRandom("Ephesus lower stadium approach");
+  const groups = [
+    { center:[27.34278,37.94365], rows:4, columns:5 },
+    { center:[27.34312,37.94437], rows:4, columns:6 },
+    { center:[27.34428,37.94489], rows:4, columns:5 },
+    { center:[27.34478,37.94547], rows:3, columns:4 },
+  ];
+  for (const { center, rows, columns } of groups) {
+    const [gx, gy] = toGrid(center);
+    for (let row=0; row<rows; row++) for (let col=0; col<columns; col++) {
+      const edge = row === 0 || row === rows-1 || col === 0 || col === columns-1;
+      if (rng() < (edge ? 0.38 : 0.16)) continue;
+      const x = gx + 17*(col-(columns-1)/2+(rng()-.5)*.5);
+      const y = gy + 18*(row-(rows-1)/2+(rng()-.5)*.5);
+      const hx = 4 + 2.2*rng(), hy = 3.5 + 1.8*rng();
+      if ([[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].some(([dx,dy]) => pointInRing(x+dx,y+dy,rings[0]))) continue;
+      const footprint = (a:number,b:number) => [[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];
+      const height = Math.round((5.5 + 5*rng())*10)/10;
+      const properties = { kind:"simulated", name:"Illustrative building block", height, tone:walls[Math.floor(rng()*walls.length)] };
+      features.push({ type:"Feature", geometry:{type:"Polygon",coordinates:footprint(hx,hy)}, properties });
+      if (rng() < .44) features.push({ type:"Feature", geometry:{type:"Polygon",coordinates:footprint(hx*.98,hy*.98)}, properties:{...properties,roof:true,tone:roofs[Math.floor(rng()*roofs.length)],height:height+.8,base:height} });
+    }
+  }
+  return features;
 }
