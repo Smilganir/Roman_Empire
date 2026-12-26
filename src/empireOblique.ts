@@ -83,10 +83,10 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
         "circle-color": ["case", ["get", "obliqueLandmark"], "#244c58", "#323a48"],
         "circle-radius": ["case", ["get", "obliqueLandmark"], 5.6, narrow ? 1.6 : 2.25],
         "circle-opacity": ["case", ["get", "obliqueLandmark"], 1, 0.84],
-        "circle-stroke-color": "#fffdf8",
-        "circle-stroke-width": ["case", ["get", "obliqueLandmark"], 1.8, 0.7],
+        "circle-stroke-color": ["case", ["get", "central"], "#efbf61", "#fffdf8"],
+        "circle-stroke-width": ["case", ["get", "central"], 2.2, ["get", "obliqueLandmark"], 1.8, 0.7],
       },
-      layout: { "circle-sort-key": ["case", ["get", "obliqueLandmark"], 1, 0] },
+      layout: { "circle-sort-key": ["case", ["get", "central"], 2, ["get", "obliqueLandmark"], 1, 0] },
     });
     map.addLayer({ id: "oblique-city-labels", source: "cities", type: "symbol",
       layout: {

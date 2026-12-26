@@ -1254,6 +1254,18 @@ select {
   font: 700 13px/1.25 Cinzel, Georgia, serif;
   pointer-events: none;
 }
+.city-identity.has-city-story {
+  max-width: min(235px, calc(100% - 132px));
+  padding: 8px 10px;
+  border: 1px solid #d9c6a6;
+  border-right: 3px solid #b1863a;
+  background: #fffcf2f5;
+}
+.city-identity p {
+  margin: 4px 0 0;
+  font: 500 11px/1.35 system-ui, sans-serif;
+  color: #4f3b2a;
+}
 .city3d-status { top: 56px; }
 .map-relief-credit a { color: inherit; }
 @media (min-width: 901px) {

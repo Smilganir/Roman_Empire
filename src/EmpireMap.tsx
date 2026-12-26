@@ -3,6 +3,7 @@ import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
 import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads } from "./empireOblique";
 import { cityFocusCamera } from "./cityFocus";
+import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
@@ -246,6 +247,8 @@ export default function EmpireMap({
     map.easeTo({ ...camera, zoom: Math.max(10.5, camera.zoom - 0.55) });
   };
   const [cityIdentity, setCityIdentity] = useState("");
+  const identity = cityIdentity || mainScene?.name || "";
+  const shortStory = centralCityStory(identity, year);
   const datedScene = Boolean(scenes.some(scene => CITY_MONUMENTS[scene.name]) || CITY_MONUMENTS[cityIdentity]);
   useEffect(() => onDatedScene(datedScene), [datedScene, onDatedScene]);
   const liveHighlight = useRef(highlight);
@@ -352,12 +355,17 @@ export default function EmpireMap({
     territoryPopup.current?.remove();
     map.stop();
     if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
-    const scene = await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
+    const pilot = CITY_PILOTS[city.ancient];
+    // The two pilot cameras need no geometry to start flying. Geometry only loads
+    // once the camera is at its destination, via the normal city-scene queue.
+    const scene = pilot ? null : await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
     if (request !== cityRequest.current || mapRef.current !== map ||
       !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
     focus.current = { name: city.ancient };
     setCityIdentity(city.ancient);
-    const camera = cityFocusCamera(map, cityPoint(city), scene, city.ancient);
+    const camera = pilot ? { center: pilot.center, bearing: pilot.bearing, zoom: pilot.zoom - (map.getCanvas().clientWidth < 550 ? 0.45 : 0),
+      pitch: 52, padding: { top: 74, right: 0, bottom: 0, left: 0 }, duration: 850 }
+      : cityFocusCamera(map, cityPoint(city), scene, city.ancient);
     if (camera.pitch > 60) {
       // Let elevation and the local tile frame settle at an ordinary pitch
       // before lowering the view toward the ridge. A near-horizon flight
@@ -682,7 +690,12 @@ export default function EmpireMap({
         }).sort((a, b) => a.name === primary ? -1 : b.name === primary ? 1 : a.distance - b.distance);
         visible = nearest.filter((city) => city.inView).slice(0, 8).map((city) => city.name);
         const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
-        wanted = [...visible, ...warm];
+        const activePilot = pinned ?? visible[0];
+        if (activePilot && CITY_PILOTS[activePilot]) {
+          wanted = zoom >= 13.2 && !map.isMoving() ? [activePilot] : [];
+        } else {
+          wanted = [...visible, ...warm].filter(name => !CITY_PILOTS[name]);
+        }
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
         keep = new Set([...wanted, ...retained]);
       } else {
@@ -936,6 +949,7 @@ export default function EmpireMap({
             type: "Feature",
             properties: {
               ...c,
+              central: CENTRAL_CITIES.has(c.ancient),
               label:
                 c.ancient === "Roma" || c.ancient.includes("Dummy")
                   ? ""
@@ -977,8 +991,8 @@ export default function EmpireMap({
               17.83,
               15.2,
             ],
-            "circle-stroke-color": "#d4d4d4",
-            "circle-stroke-width": 0.6,
+            "circle-stroke-color": ["case", ["all", ["get", "central"], ["!=", ["get", "roma"], 1]], "#efbf61", "#d4d4d4"],
+            "circle-stroke-width": ["case", ["all", ["get", "central"], ["!=", ["get", "roma"], 1]], 2.1, 0.6],
           },
         });
         map.addLayer({
@@ -994,7 +1008,7 @@ export default function EmpireMap({
             "text-padding": 12,
             "text-optional": true,
             "text-max-width": 7,
-            "symbol-sort-key": ["-", 0, ["coalesce", ["get", "area"], 0]],
+            "symbol-sort-key": ["-", 0, ["+", ["coalesce", ["get", "area"], 0], ["case", ["get", "central"], 30, 0]]],
           },
           paint: {
             "text-color": "#333333",
@@ -1462,7 +1476,10 @@ export default function EmpireMap({
         {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
-      {active3D && (cityIdentity || mainScene) && <div className="city-identity">{cityIdentity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[cityIdentity || mainScene.name] ?? cityLabel(cityIdentity || mainScene.name)}</div>}
+      {active3D && identity && <div className={`city-identity${shortStory ? " has-city-story" : ""}`}>
+        <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity)}</div>
+        {shortStory && <p>{shortStory}</p>}
+      </div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
