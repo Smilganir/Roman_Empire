@@ -10,6 +10,7 @@ import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import comparisonManifest from "../public/data/territory-snapshots.v1.json";
 import { VizTooltip } from "./VizTooltip";
+import { useMapTip } from "./useMapTip";
 import { AQUEDUCT_FILE } from "./empireAqueducts";
 import { CITY_MONUMENT_YEARS } from "./cityMonuments";
 import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
@@ -38,46 +39,7 @@ export default function App() {
     const view = dialog.current;
     if (panel && view && !view.open) view.showModal();
   }, [panel]);
-  const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
-  const [hoverCity, setHoverCity] = useState<City | null>(null);
-  const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
-  const [eventTipPos, setEventTipPos] = useState({ x: 0, y: 0 });
-  const eventAnchor = useRef("");
-  const eventClose = useRef<number | undefined>(undefined);
-  const cancelEventClose = () => window.clearTimeout(eventClose.current);
-  const closeEventNow = () => {
-    cancelEventClose();
-    eventAnchor.current = "";
-    setHoverEvents(null);
-  };
-  const delayEventClose = () => {
-    cancelEventClose();
-    eventClose.current = window.setTimeout(() => {
-      const card = document.querySelector(".map-event-tip");
-      if (!card?.matches(":hover, :focus-within")) closeEventNow();
-    }, 500);
-  };
-  useEffect(() => {
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Element && event.target.closest(".map-event-tip, .roma-event-group, .maplibregl-canvas")) return;
-      cancelEventClose();
-      eventAnchor.current = "";
-      setHoverEvents(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      cancelEventClose();
-      eventAnchor.current = "";
-      setHoverEvents(null);
-    };
-    window.addEventListener("pointerdown", dismiss);
-    window.addEventListener("keydown", escape);
-    return () => {
-      cancelEventClose();
-      window.removeEventListener("pointerdown", dismiss);
-      window.removeEventListener("keydown", escape);
-    };
-  }, []);
+  const mapTip = useMapTip();
 
   useEffect(() => {
     loadData()
@@ -130,8 +92,7 @@ export default function App() {
 
   function chooseYear(next: number, fromArrow = false) {
     if (fromArrow) setArrowFocus({ year: next });
-    closeEventNow();
-    setHoverCity(null);
+    mapTip.dismiss();
     setYear(next);
   }
 
@@ -279,19 +240,9 @@ export default function App() {
               citySearchSelection={citySearchSelection}
               onDatedScene={setDatedScene}
               onAqueductYears={setAqueductYears}
-              onHoverEvent={(ev, pt) => {
-                if (!ev || !pt) { delayEventClose(); return; }
-                cancelEventClose();
-                const key = ev.map(e => e.id ?? e.event).join("|");
-                if (key === eventAnchor.current) return;
-                eventAnchor.current = key;
-                setEventTipPos(pt);
-                setHoverEvents(ev);
-              }}
-              onHoverCity={(city, pt) => {
-                setHoverCity(city);
-                if (pt) setTipPos(pt);
-              }}
+              onHoverEvent={mapTip.onHoverEvent}
+              onHoverCity={mapTip.onHoverCity}
+              onDismissMapTip={mapTip.dismiss}
             />
 
             <EmperorsArea
@@ -327,15 +278,13 @@ export default function App() {
               {lateGap.failed && <span role="status"> · AD 117 outline-only fill unavailable</span>}
             </div>
 
-            {hoverEvents && (
-              <VizTooltip x={eventTipPos.x} y={eventTipPos.y} interactive={{ label: "Map events", onEnter: cancelEventClose, onLeave: delayEventClose }}>
-                <MapEventDetails key={hoverEvents.map(e => e.id ?? e.event).join("|")} events={hoverEvents} />
-              </VizTooltip>
-            )}
-            {hoverCity && !hoverEvents && (
-              <VizTooltip x={tipPos.x} y={tipPos.y}>
-                <b>{cityCatalogueName(hoverCity)}</b>
-                <CityCatalogue city={hoverCity} />
+            {mapTip.tip && (
+              <VizTooltip x={mapTip.tip.point.x} y={mapTip.tip.point.y}
+                mapHover={{ onEnter: mapTip.stay, onLeave: () => mapTip.leave() }}
+                interactive={mapTip.tip.kind === "event" ? { label: "Map events", focusClose: mapTip.tip.mode === "keyboard" } : undefined}>
+                {mapTip.tip.kind === "event" ? (
+                  <MapEventDetails key={mapTip.tip.key} events={mapTip.tip.events} onClose={() => mapTip.dismiss(true)} />
+                ) : <><b>{cityCatalogueName(mapTip.tip.city)}</b><CityCatalogue city={mapTip.tip.city} /></>}
               </VizTooltip>
             )}
           </div>
@@ -413,21 +362,26 @@ export default function App() {
   );
 }
 
-function MapEventDetails({ events }: { events: MapEvent[] }) {
+function MapEventDetails({ events, onClose }: { events: MapEvent[]; onClose: () => void }) {
   const [selected, setSelected] = useState(events.length - 1);
   const event = events[selected];
   return (
     <>
+      <div className="map-event-tip-header">
+        <span>{events.length > 1 ? `${events.length} events at this point` : event.yearLabel}</span>
+        <button type="button" className="map-event-tip-close" aria-label="Close map events" onClick={onClose}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
       {events.length > 1 && (
-        <label className="map-event-picker">
-          <span>{events.length} events at this point</span>
+        <div className="map-event-picker">
           <select aria-label="Event shown" value={selected} onChange={e => setSelected(Number(e.target.value))}>
             {events.map((entry, index) => <option key={entry.id ?? entry.event} value={index}>{entry.yearLabel}: {entry.event}</option>)}
           </select>
-        </label>
+        </div>
       )}
       <div className="map-event-entry">
-        <div>{event.yearLabel}</div>
+        {events.length > 1 && <div>{event.yearLabel}</div>}
         <b>{event.event}</b>
         {event.locationNote && <div className="map-event-location">{event.locationNote}</div>}
         {event.imageAsset && event.imageUrl && (

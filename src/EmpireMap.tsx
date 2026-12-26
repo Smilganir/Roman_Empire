@@ -1,4 +1,5 @@
 import { CENTRAL_MONUMENTS } from "./centralMonuments";
+import type { EventTipTrigger, MapTipPoint } from "./useMapTip";
 import CityCatalogue, { CityCatalogueMobile, cityCatalogueName } from "./CityCatalogue";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
@@ -174,8 +175,9 @@ interface Props {
   citySearchSelection: { city: City } | null;
   onDatedScene: (open: boolean) => void;
   onAqueductYears: (years: number[]) => void;
-  onHoverEvent: (event: MapEvent[] | null, point?: { x: number; y: number }) => void;
-  onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
+  onHoverEvent: (events: MapEvent[] | null, point?: MapTipPoint, trigger?: EventTipTrigger) => void;
+  onHoverCity: (city: City | null, point?: MapTipPoint) => void;
+  onDismissMapTip: () => void;
 }
 
 /** Frame only shapes that first become visible on this story step. Earlier
@@ -208,6 +210,7 @@ export default function EmpireMap({
   onAqueductYears,
   onHoverEvent,
   onHoverCity,
+  onDismissMapTip,
 }: Props) {
   const [scenes, setScenes] = useState<CityScene[]>([]);
   const [showReset, setShowReset] = useState(false);
@@ -293,8 +296,8 @@ export default function EmpireMap({
   const selectedRoads = highlight.allRoads ? "all" : highlight.roadClass;
   const roadHighlight = useRef(selectedRoads);
   roadHighlight.current = selectedRoads;
-  const hoverRefs = useRef({ onHoverCity, onHoverEvent });
-  hoverRefs.current = { onHoverCity, onHoverEvent };
+  const hoverRefs = useRef({ onHoverCity, onHoverEvent, onDismissMapTip });
+  hoverRefs.current = { onHoverCity, onHoverEvent, onDismissMapTip };
   const plottedCities = useRef<MappedCity[]>([]);
   const romaEventMarker = useRef<maplibregl.Marker | null>(null);
   const lastArrivalYear = useRef(year);
@@ -363,8 +366,7 @@ export default function EmpireMap({
     if (!map || !mapReady) return;
     cityRequest.current++;
     territoryPopup.current?.remove();
-    hoverRefs.current.onHoverCity(null);
-    hoverRefs.current.onHoverEvent(null);
+    hoverRefs.current.onDismissMapTip();
     map.stop();
     if (!obliqueView.current) {
       savedCamera.current = readFlatCamera(map);
@@ -432,8 +434,7 @@ export default function EmpireMap({
   async function openCity(map: Map, city: MappedCity) {
     setVenueCity("");
     const request = ++cityRequest.current;
-    hoverRefs.current.onHoverCity(null);
-    hoverRefs.current.onHoverEvent(null);
+    hoverRefs.current.onDismissMapTip();
     territoryPopup.current?.remove();
     monumentPopup.current?.remove();
     map.stop();
@@ -473,8 +474,7 @@ export default function EmpireMap({
     if (!map) return;
     cityRequest.current++;
     territoryPopup.current?.remove();
-    hoverRefs.current.onHoverCity(null);
-    hoverRefs.current.onHoverEvent(null);
+    hoverRefs.current.onDismissMapTip();
     const fromGlobe = obliqueView.current;
     const camera = fromGlobe ? savedCamera.current : lastFlat.current;
     const request = cityRequest.current;
@@ -652,8 +652,7 @@ export default function EmpireMap({
             if (visibility !== "none") map!.setLayoutProperty(layer.id, "visibility", "none");
           }
         }
-        hoverRefs.current.onHoverCity(null);
-        hoverRefs.current.onHoverEvent(null);
+        hoverRefs.current.onDismissMapTip();
       } else {
         for (const [id, visibility] of originalVisibility) {
           if (map!.getLayer(id)) {
@@ -1133,18 +1132,19 @@ export default function EmpireMap({
         const button = marker.getElement();
         button.querySelector(".roma-event-count")!.textContent = String(romeEvents.length);
         button.setAttribute("aria-label", `${romeEvents.length} ${romeEvents.length === 1 ? "event" : "events"} at Rome`);
-        const showEvents = () => {
+        button.setAttribute("aria-haspopup", "dialog");
+        const showEvents = (trigger?: EventTipTrigger) => {
           const r = button.getBoundingClientRect();
           hoverRefs.current.onHoverCity(null);
-          hoverRefs.current.onHoverEvent(romeEvents, { x: r.left + r.width / 2, y: r.top });
+          hoverRefs.current.onHoverEvent(romeEvents, { x: r.left + r.width / 2, y: r.top + r.height / 2 }, trigger);
         };
-        button.onmouseenter = showEvents;
-        button.onmouseleave = () => hoverRefs.current.onHoverEvent(null);
-        button.onfocus = showEvents;
-        button.onblur = () => hoverRefs.current.onHoverEvent(null);
+        button.onpointerenter = e => { if (e.pointerType === "mouse") showEvents(); };
+        button.onpointerleave = e => { if (e.pointerType === "mouse") hoverRefs.current.onHoverEvent(null); };
         button.onmousemove = e => e.stopPropagation();
-        button.onclick = e => { e.stopPropagation(); showEvents(); };
-        button.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); hoverRefs.current.onHoverEvent(null); } };
+        button.onclick = e => {
+          e.stopPropagation();
+          showEvents({ activated: true, keyboardOpener: e.detail === 0 ? button as HTMLButtonElement : undefined });
+        };
       } else {
         romaEventMarker.current?.remove();
         romaEventMarker.current = null;
@@ -1298,9 +1298,8 @@ export default function EmpireMap({
     if (!map) return;
     const hitLayers = () => CITY_HIT_LAYERS.filter(id => map.getLayer(id));
     const onMove = (e: MapMouseEvent, eventOnly = false) => {
-      if (sceneVisible.current) {
-        onHoverEvent(null);
-        onHoverCity(null);
+      if (sceneVisible.current || (!eventOnly && map.isMoving())) {
+        onDismissMapTip();
         return;
       }
       const hits = map.queryRenderedFeatures(e.point, {
@@ -1317,7 +1316,7 @@ export default function EmpireMap({
       const city = eventOnly ? undefined : hits.find(h => CITY_HIT_LAYERS.includes(h.layer.id)
         && plottedCities.current.some(city => city.ancient === h.properties.ancient));
       if (eventsAtPoint.size && (!obliqueView.current || !city)) {
-        onHoverEvent([...eventsAtPoint.values()].sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0)), point);
+        onHoverEvent([...eventsAtPoint.values()].sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0)), point, eventOnly ? { activated: true } : undefined);
         onHoverCity(null);
         return;
       }
@@ -1464,8 +1463,7 @@ export default function EmpireMap({
           ? hits.find(hit => hit.layer.id === LATE_GAP_LAYER)?.properties as LateGapProperties | undefined
           : undefined;
         if (sourceGap) {
-          onHoverEvent(null);
-          onHoverCity(null);
+          onDismissMapTip();
           const card = document.createElement("div");
           const heading = document.createElement("strong");
           heading.textContent = sourceGap.name;
@@ -1492,8 +1490,7 @@ export default function EmpireMap({
         }
         if (province && (missingAttribution || isMainlandIberia(province.name))) {
           const pityuses = province.name.startsWith("Pityuses · ");
-          onHoverEvent(null);
-          onHoverCity(null);
+          onDismissMapTip();
           const card = document.createElement("div");
           const heading = document.createElement("strong");
           heading.textContent = pityuses ? "Ibiza (Ebusus)" : missingAttribution
@@ -1529,7 +1526,8 @@ export default function EmpireMap({
     };
     const clearTip = () => { onHoverCity(null); onHoverEvent(null); };
     map.on("mouseout", clearTip);
-    map.on("movestart", clearTip);
+    const dismissTip = () => onDismissMapTip();
+    map.on("movestart", dismissTip);
     map.on("mousemove", onMove);
     map.on("click", onClick);
     const onEnterCity = () => { map.getCanvas().style.cursor = "pointer"; };
@@ -1540,7 +1538,7 @@ export default function EmpireMap({
     }
     return () => {
       map.off("mouseout", clearTip);
-      map.off("movestart", clearTip);
+      map.off("movestart", dismissTip);
       map.off("mousemove", onMove);
       map.off("click", onClick);
       for (const id of CITY_HIT_LAYERS) {
@@ -1548,7 +1546,7 @@ export default function EmpireMap({
         map.off("mouseleave", id, onLeaveCity);
       }
     };
-  }, [onHoverCity, onHoverEvent]);
+  }, [onHoverCity, onHoverEvent, onDismissMapTip]);
 
   return (
     <div className="empire-map" data-city-story={active3D && !!(shortStory || identityCity)} data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
@@ -1575,12 +1573,12 @@ export default function EmpireMap({
             <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
             <LayerSwitch label="Cities" checked={citiesVisible} onChange={() => {
               cityRequest.current++;
-              hoverRefs.current.onHoverCity(null);
+              hoverRefs.current.onDismissMapTip();
               setCitiesVisible(on => !on);
             }} />
             <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
             <LayerSwitch label="Events" checked={eventsVisible} onChange={() => {
-              hoverRefs.current.onHoverEvent(null);
+              hoverRefs.current.onDismissMapTip();
               setEventsVisible(on => !on);
             }} />
             {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}

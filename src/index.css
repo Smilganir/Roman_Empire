@@ -898,8 +898,14 @@ select {
 .succession-rail > span { position: absolute; height: 100%; }
 .succession-rail > .rival { background-image: repeating-linear-gradient(135deg, #ffffffa0 0 3px, transparent 3px 6px); }
 .city-history-note { margin-top: 4px; }
-/* Event cards alone admit interaction so credits and grouped events are usable. */
-.viz-tip.map-event-tip { pointer-events: auto; width: min(280px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; }
+/* A map tooltip remains readable while the pointer crosses from its marker. */
+.viz-tip.map-hover-tip { pointer-events: auto; }
+.viz-tip.map-event-tip { padding-top: 4px; width: min(280px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; }
+.map-event-tip-header { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 6px; }
+.map-event-tip-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; margin-right: -6px; padding: 0; border: 0; background: transparent; color: #4c3f34; cursor: pointer; }
+.map-event-tip-close span { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #d8cfc5; border-radius: 4px; background: #faf7f2; font: 23px/1 system-ui, sans-serif; }
+.map-event-tip-close:hover span { background: #f1ebe3; }
+.map-event-tip-close:focus-visible span { border-color: #74502a; }
 .map-event-picker { display: grid; gap: 3px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #ddd; }
 .map-event-picker select { width: 100%; min-width: 0; max-width: 100%; font: inherit; }
 .map-event-figure a { color: #63462f; text-decoration: underline; }
