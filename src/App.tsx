@@ -18,6 +18,7 @@ export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<number>(LAST_YEAR);
+  const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
   const [highlight, setHighlight] = useState<Highlight>({});
   const lateGap = useLateGap(year);
   const [datedScene, setDatedScene] = useState(false);
@@ -87,7 +88,8 @@ export default function App() {
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
-  function chooseYear(next: number) {
+  function chooseYear(next: number, fromArrow = false) {
+    if (fromArrow) setArrowFocus({ year: next });
     setHoverEvents(null);
     setHoverCity(null);
     setYear(next);
@@ -169,6 +171,7 @@ export default function App() {
           <div className="timeline-wrap">
             <Timeline
               year={year}
+              arrowFocus={arrowFocus}
               emperors={data.emperors}
               timeline={data.timeline}
               mapEvents={data.events}
@@ -193,7 +196,7 @@ export default function App() {
                   disabled={year === stepperYears[0]}
                   onClick={() => {
                     const i = stepperYears.indexOf(year);
-                    if (i > 0) chooseYear(stepperYears[i - 1]);
+                    if (i > 0) chooseYear(stepperYears[i - 1], true);
                   }}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
@@ -206,7 +209,7 @@ export default function App() {
                   disabled={year === stepperYears[stepperYears.length - 1]}
                   onClick={() => {
                     const i = stepperYears.indexOf(year);
-                    if (i >= 0 && i < stepperYears.length - 1) chooseYear(stepperYears[i + 1]);
+                    if (i >= 0 && i < stepperYears.length - 1) chooseYear(stepperYears[i + 1], true);
                   }}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>

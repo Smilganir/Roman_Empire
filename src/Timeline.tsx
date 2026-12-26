@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { EMPEROR_COLORS, EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
 import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
@@ -118,6 +118,7 @@ interface TipState {
 
 interface Props {
   year: number;
+  arrowFocus: { year: number } | null;
   emperors: Emperor[];
   timeline: TimelineRow[];
   mapEvents: MapEvent[];
@@ -131,6 +132,7 @@ interface Props {
 
 export default function Timeline({
   year,
+  arrowFocus,
   emperors,
   timeline,
   mapEvents,
@@ -141,6 +143,8 @@ export default function Timeline({
   onEmperor,
   onDynasty,
 }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
   const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
@@ -216,14 +220,22 @@ export default function Timeline({
   }
 
   const cursorX = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    const board = boardRef.current;
+    if (!arrowFocus || !scroll || !board) return;
+    const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(arrowFocus.year) / 100;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroll.scrollTo({ left: board.offsetLeft + x - scroll.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
+  }, [arrowFocus]);
   const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
   const successionStyle = year < SUCCESSION_END
     ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
 
   return (
     <div className="timeline">
-      <div className="timeline-scroll">
-        <div className="timeline-board">
+      <div ref={scrollRef} className="timeline-scroll" data-following={!!arrowFocus}>
+        <div className="timeline-scroll-rail"><div className="timeline-board" ref={boardRef}>
           <div className="timeline-layers" style={year < RULE_MAX
             ? { "--timeline-cut": `${cursorX}px` } as CSSProperties : undefined}>
           <div
@@ -426,7 +438,7 @@ export default function Timeline({
           </div>
           </div>
           <span className="axis-pin" style={{ left: cursorX }} title={String(year)} />
-        </div>
+        </div></div>
       </div>
       {showSuccession && (
         <section id="succession-panel" className="succession-panel" style={successionStyle} aria-label="Roman succession, June 68 to December 69 AD">

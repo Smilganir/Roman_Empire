@@ -157,6 +157,22 @@ interface Props {
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
 }
 
+/** Frame only shapes that first become visible on this story step. Earlier
+ * territory, undated outlines and expired reconstructions are not the target. */
+function boundsForNewTerritory(provinces: Props["provinces"], year: number) {
+  const bounds = new maplibregl.LngLatBounds();
+  for (const { geometry, properties } of provinces.features) {
+    const from = properties.cleanYear;
+    if (from == null || from <= year - 1 || !isTerritoryVisible(from, properties.territoryVisibleUntil, year)) continue;
+    const polygons = geometry.type === "Polygon" ? [geometry.coordinates]
+      : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+    for (const polygon of polygons) for (const vertex of polygon[0] ?? []) {
+      bounds.extend([vertex[0], vertex[1]]);
+    }
+  }
+  return bounds.isEmpty() ? null : bounds;
+}
+
 export default function EmpireMap({
   provinces,
   roads,
@@ -178,6 +194,8 @@ export default function EmpireMap({
   const [oblique, setOblique] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [polygonsVisible, setPolygonsVisible] = useState(true);
+  const [eventsVisible, setEventsVisible] = useState(true);
+  const [layersExpanded, setLayersExpanded] = useState(true);
   const [roadsVisible, setRoadsVisible] = useState(true);
   const [mountainsVisible, setMountainsVisible] = useState(true);
   const [citiesVisible, setCitiesVisible] = useState(true);
@@ -721,6 +739,20 @@ export default function EmpireMap({
     };
   }, []);
 
+  const lastFramedStoryYear = useRef(year);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || lastFramedStoryYear.current === year) return;
+    lastFramedStoryYear.current = year;
+    if (!window.matchMedia("(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)").matches || active3D || obliqueView.current || focus.current) return;
+    const bounds = boundsForNewTerritory(provinces, year);
+    if (!bounds) return;
+    const h = map.getCanvas().clientHeight;
+    const padding = { top: Math.min(layersExpanded ? 174 : 60, Math.round(h * 0.36)), right: 23, bottom: 36, left: 23 };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.fitBounds(bounds, { padding, maxZoom: 6.4, bearing: 0, pitch: 0, linear: true, duration: reduced ? 0 : 480 });
+  }, [provinces, year, mapReady, active3D, layersExpanded]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -967,7 +999,7 @@ export default function EmpireMap({
       // Group closely spaced Roman events only. Keep the original feature and its coordinates.
       const atRome = (e: MapEvent) => !!roma && Math.hypot((e.lon! - roma.lon) * 0.744, e.lat! - roma.lat) < 0.08;
       const romeEvents = datedEvents.filter(atRome).sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0));
-      if (roma && romeEvents.length) {
+      if (eventsVisible && !active3D && !sceneVisible.current && roma && romeEvents.length) {
         if (!romaEventMarker.current) {
           const button = document.createElement("button");
           button.type = "button";
@@ -1077,10 +1109,10 @@ export default function EmpireMap({
         roadDim ? 0.15 : 0.81,
       ]);
       const focused = active3D || sceneVisible.current;
-      if (focused || lastArrivalYear.current !== year) clearEventPulses();
+      if (focused || !eventsVisible || lastArrivalYear.current !== year) clearEventPulses();
       if (lastArrivalYear.current !== year) {
         lastArrivalYear.current = year;
-        if (!focused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (eventsVisible && !focused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const seen = seenEvents.current ??= readSeenEvents();
           const arrivals = datedEvents.filter(event => event.eventYear === year);
           let romePulse = false;
@@ -1117,6 +1149,7 @@ export default function EmpireMap({
       };
       const showPolygons = polygonsVisible && !focused;
       setVisible("territory-context", !polygonsVisible && !focused);
+      setVisible("events", eventsVisible && !focused);
       for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
       for (const id of ["province-label", "legion-label"]) setVisible(id, showPolygons && !obliqueView.current);
       setVisible("group-fill", showPolygons && showGroup);
@@ -1133,7 +1166,7 @@ export default function EmpireMap({
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
     return () => { map.off("load", apply); };
-  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, citiesVisible, oblique]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, citiesVisible, eventsVisible, oblique]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1381,18 +1414,29 @@ export default function EmpireMap({
     <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
       <div className="empire-camera-tools">
-        {mapReady && !active3D && <div className="map-layer-stack" role="group" aria-label="Map layers">
-          <LayerSwitch label="3D" checked={oblique} onChange={toggleOblique} />
-          <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
-          <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
-          <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
-          <LayerSwitch label="Cities" checked={citiesVisible} onChange={() => {
-            cityRequest.current++;
-            hoverRefs.current.onHoverCity(null);
-            setCitiesVisible(on => !on);
-          }} />
-          <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
-          {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
+        {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded}>
+          <div id="map-layer-switches" className="map-layer-stack" role="group" aria-label="Map layers" hidden={!layersExpanded}>
+            <LayerSwitch label="3D" checked={oblique} onChange={toggleOblique} />
+            <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
+            <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
+            <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
+            <LayerSwitch label="Cities" checked={citiesVisible} onChange={() => {
+              cityRequest.current++;
+              hoverRefs.current.onHoverCity(null);
+              setCitiesVisible(on => !on);
+            }} />
+            <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
+            <LayerSwitch label="Events" checked={eventsVisible} onChange={() => {
+              hoverRefs.current.onHoverEvent(null);
+              setEventsVisible(on => !on);
+            }} />
+            {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
+          </div>
+          <button type="button" className="map-layer-collapse" aria-expanded={layersExpanded}
+            aria-controls="map-layer-switches" aria-label={layersExpanded ? "Collapse map layers" : "Expand map layers"}
+            title={layersExpanded ? "Collapse map layers" : "Expand map layers"} onClick={() => setLayersExpanded(on => !on)}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d={layersExpanded ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+          </button>
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
         {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
