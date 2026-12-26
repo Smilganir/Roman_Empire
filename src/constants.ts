@@ -82,7 +82,7 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Augustus: "#a0a18f",
   Trajan: "#b3957b",
   "Pompey the Great": "#b4a1a3",
-  Domitian: "#b8957b",
+  Domitian: "#83748C",
   Titus: "#c8133b",
   Nero: "#d7b5a6",
   Claudius: "#d7c1a2",
@@ -105,10 +105,13 @@ export const GROUP_COLORS = {
   Empire: "#854747",
 };
 
+export const ROAD_INK = "#473C36";
 export const ROAD_COLORS = {
-  "Major Road": "#343434",
-  "Minor Road": "#999999",
+  "Major Road": ROAD_INK,
+  "Minor Road": "#B8B0AA",
 };
+export const ROAD_BASE_OPACITY = { "Major Road": 0.8, "Minor Road": 0.25 } as const;
+export const ROAD_FLAT_WIDTH = { "Major Road": 1.5, "Minor Road": 0.65 } as const;
 
 export const COIN_EMPERORS = [
   "Rome",

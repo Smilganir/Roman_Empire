@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap, LineLayerSpecification } from "maplibre-gl";
+import { ROAD_BASE_OPACITY, ROAD_INK } from "./constants";
 
 const DEM = "city-relief-elevation";
 const RELIEF = "city-relief-shading";
@@ -31,7 +32,7 @@ export function styleCityRoadHighlight(map: MapLibreMap, selected?: string | nul
   for (const kind of ROAD_CLASSES) {
     const id = `city-${roadId(kind)}-base`;
     if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", selected === "all" ? (kind === "Major Road" ? 0.94 : 0.79)
-      : selected && selected !== kind ? 0.1 : kind === "Major Road" ? 0.68 : 0.44);
+      : selected && selected !== kind ? 0.1 : ROAD_BASE_OPACITY[kind]);
   }
 }
 
@@ -69,8 +70,8 @@ export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighligh
       const layer: LineLayerSpecification = {
         id, type: "line", source: "roads", filter: ["==", ["get", "class"], kind],
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": major ? "#785a40" : "#a17a51",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, major ? 1.4 : 1, 14, major ? 2.3 : 1.6, 17, major ? 3.8 : 2.6],
+        paint: { "line-color": ROAD_INK,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 10, major ? 1.55 : 0.8, 14, major ? 2.45 : 1.3, 17, major ? 3.95 : 2.15],
         },
       };
       // Render the road as a draped vector line in the same map as the monuments.

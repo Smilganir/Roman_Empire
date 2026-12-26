@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
+import { EMPEROR_COLORS, EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
 import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
 
@@ -19,7 +19,7 @@ const REIGN_COLORS: Record<string, string> = {
   Vitellius: "#a89888",
   Vespasian: "#acb0b1",
   Titus: "#9b938f",
-  Domitian: "#b7afab",
+  Domitian: EMPEROR_COLORS.Domitian,
   Nerva: "#cdc4c0",
   Trajan: "#b3957b",
 };
