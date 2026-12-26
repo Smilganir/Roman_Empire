@@ -2,7 +2,9 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome";
+  form: "temple" | "temple-portico" | "colonnade" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome";
+  /** For a schematic column row, when a source gives a count. */
+  posts?: number;
   /** Clockwise from grid north, for the long direction of the plan. */
   bearing?: number;
   locationSource: string;
@@ -11,6 +13,8 @@ export type MonumentMassing = {
 export type CityMonument = {
   id: string;
   title: string;
+  /** Short map label; the popup keeps the full monument name. */
+  mapLabel?: string;
   from: number;
   /** Exclusive end of the represented phase. */
   until?: number;

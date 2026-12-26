@@ -21,7 +21,26 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       properties:{name:monument.title,monumentId:monument.id,from:monument.from,height:top-base,base,kind,stone,later:false,approximate:true}});
   };
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
-  if (form === "temple") {
+  if (form === "temple-portico") {
+    const stone = "#ecdcb6", lower = "#d8be95", roof = "#b26747";
+    add([rect(0,0,w*.49,d*.49)],height*.16,0,"landmark",lower);
+    for (let i=0;i<3;i++) add([rect(0,d*(.412-i*.028),w*.38,d*.079)],height*(.067+i*.033),0,"landmark",stone);
+    add([rect(0,-d*.065,w*.275,d*.34)],height*.73,height*.16,"landmark",lower);
+    const r = Math.min(.82,w*.026);
+    for (const x of [-w*.392,w*.392]) for(let i=0;i<7;i++) add([oval(x,d*(i-3)*.108,r,r,8)],height*.74,height*.16,"landmark",stone);
+    for (let i=0;i<8;i++) add([oval(w*(i-3.5)*.11,d*.392,r,r,8)],height*.74,height*.16,"landmark",stone);
+    add([rect(0,0,w*.447,d*.453)],height*.81,height*.73,"landmark",stone);
+    for(let i=0;i<3;i++) add([rect(0,0,w*(.45-i*.135),d*.46)],height*(.865+i*.067),height*(.805+i*.06),"landmark",roof);
+  } else if (form === "colonnade") {
+    const stone = "#eee0c2", lower = "#ceb991";
+    add([rect(0,0,w*.49,d*.49)],.7,0,"landmark",lower);
+    add([rect(-w*.35,0,w*.10,d*.45)],height*.8,.7,"landmark",lower);
+    const posts=monument.mass.posts ?? 19;
+    const r=Math.min(.67,w*.044);
+    for(let i=0;i<posts;i++) add([oval(w*.33,d*(i/(posts-1)-.5)*.9,r,r,6)],height*.82,.7,"landmark",stone);
+    add([rect(0,0,w*.48,d*.48)],height*.91,height*.8,"landmark",stone);
+    add([rect(0,0,w*.32,d*.475)],height,height*.9,"landmark","#ae6849");
+  } else if (form === "temple") {
     add([rect(0,0,w/2,d/2)], 2.1);
     add([rect(0,0,w*0.27,d*0.36)], height*0.78, 2.1);
     for (const x of [-w*0.39,w*0.39]) for (let i=0;i<9;i++) {

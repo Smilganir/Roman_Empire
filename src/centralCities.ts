@@ -45,19 +45,25 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     ],
   },
   Ephesus: {
-    center: [27.34184, 37.94013], zoom: 16.28, bearing: -39,
+    center: [27.34248, 37.93879], zoom: 15.76, bearing: -28,
+    compact: { center: [27.34246, 37.93846], zoom: 15.44, bearing: -27 },
     stories: [
       { from: -Infinity, text: "A Hellenistic theatre stood on the slope above Ephesus before its Roman rebuilding.", source: ephesusTheatre },
+      { from: -3, text: "The gate at the Commercial Agora was dedicated in 3 BC. The marketplace itself was older.", source: "https://patrimonium.huma-num.fr/documents/apcd101896" },
+      { from: 11, text: "The long Basilica Stoa lined the north side of the State Agora from AD 11.", source: "https://www.turkisharchaeonews.net/object/state-agora-ephesus" },
       { from: 85, text: "An inscription dates a Roman phase of the Great Theatre’s stage building to AD 85.", source: ephesusTheatre },
+      { from: 90, text: "The Temple of the Sebastoi was dedicated to the Flavian imperial family in AD 89–90.", source: "https://brill.com/display/title/511" },
       { from: 117, text: "The Great Theatre already had a Roman stage building. An inscription dates work on the Library of Celsus to around AD 117.", source: "https://www.livius.org/pictures/turkey/selcuk-ephesus/ephesus-library-of-celsus/ephesus-library-of-celsus-latin-inscription/" },
     ],
   },
   "Lepcis Magna": {
-    center: [14.29115, 32.63811], zoom: 16.3, bearing: -39,
+    center: [14.29344, 32.63860], zoom: 15.79, bearing: -29,
+    compact: { center: [14.29404, 32.63880], zoom: 15.06, bearing: -36 },
     stories: [
       { from: -8, text: "The market was dedicated to Augustus in 8 BC. The two pavilion forms are schematic.", source: "https://inslib.kcl.ac.uk/irt2009/IRT319.html" },
       { from: 2, text: "The market was dedicated in 8 BC. The theatre’s surviving inscription dates its dedication to AD 1–2.", source: "https://inslib.kcl.ac.uk/irt2009/IRT321.html" },
-      { from: 110, text: "The market and theatre were already in use when an arch was dedicated to Trajan in AD 110.", source: "https://inslib.kcl.ac.uk/irt2009/IRT353.html" },
+      { from: 62, text: "A dedication to Nero dates the portico on the west quay to AD 61–62. The famous Severan harbour came later.", source: "https://ora.ox.ac.uk/objects/uuid:3869afc8-ec12-48a2-8512-95deb184ab7e/files/rns064651f" },
+      { from: 110, text: "An arch was dedicated to Trajan in AD 110. The Old Forum and the portico on the west quay were already in use.", source: "https://ora.ox.ac.uk/objects/uuid:3869afc8-ec12-48a2-8512-95deb184ab7e/files/rns064651f" },
     ],
   },
 };

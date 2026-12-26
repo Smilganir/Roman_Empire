@@ -113,7 +113,7 @@ function addTimelineData(scene: CityScene) {
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
     scene.landmarks.features.push(...features);
-    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
+    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
   }
   // Leave space around the sources' footprints even before the monuments'
   // timeline dates, so simulated structures cannot stand in for future sites.
@@ -253,9 +253,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   addLayer({
     id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 11.7,
     paint: {
-      "fill-extrusion-color": ["case", ["has","warmth"], ["match",["get","warmth"],0,"#bf9e76",1,"#ae8964",2,"#c5ab84","#b08e70"],
+      "fill-extrusion-color": ["case", ["has","tone"], ["to-color",["get","tone"]],
         ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"]],
       "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-opacity": 0.88,
     },
   });
@@ -338,7 +339,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-variable-anchor": ["top", "bottom", "left", "right"],
       "text-radial-offset": 0.6,
       "text-max-width": 7,
-      "text-padding": scene.name === "Hierosolyma" ? 3 : 10,
+      "text-padding": scene.name === "Hierosolyma" ? 3 : scene.streets ? 4 : 10,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,

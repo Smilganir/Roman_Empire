@@ -55,7 +55,10 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // settlement. Size the grid to the actual drawing area, not its metadata.
   const spacing = Math.max(pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
-  const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
+  const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
+  // Illustrative facade and tile palette, separate from historical map colors.
+  const walls = ["#e4cfa9", "#ddd0b9", "#eddbb3", "#cba783", "#dfb890", "#d4c3a2", "#e5c39d", "#b8997d"];
+  const roofTones = ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f"];
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
@@ -75,13 +78,23 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       // Retain more blocks in the center, with street breaks and lower density toward the edge.
       const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
-      candidates.push({ score, feature: {
-        type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] },
-        properties: { height: pilot ? Math.round(height * (0.72+(row*31+column*17 & 3)*0.07)*10)/10 : height,
-          ...(pilot ? {warmth: (row*11+column*13)&3} : {}), kind: "simulated", name: "Illustrative building block" },
-      } });
+      const variant = pilot ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
+      const houseHeight = pilot ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
+      const properties = { height: houseHeight, ...(pilot ? {tone: walls[(variant >>> 7) & 7]} : {}), kind: "simulated", name: "Illustrative building block" };
+      // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
+      let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
+      if (pilot && (variant >>> 13) % 10 < 4) {
+        const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+        roofs = pieces;
+        const shape = (hx: number, hy: number): Position[][] => [[[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy],[-hx,-hy]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];
+        const cap = (hx: number, hy: number, base: number, top: number) => pieces.push({ type:"Feature", geometry:{type:"Polygon",coordinates:shape(hx,hy)}, properties:{...properties, roof:true, tone:roofTones[(variant >>> 18) % roofTones.length], height:top, base} });
+        cap(halfLength*.985,halfWidth*.985,houseHeight,houseHeight+0.75);
+        if ((variant >>> 25) % 3 === 0) cap(halfLength*.91,halfWidth*.49,houseHeight+0.75,houseHeight+1.85);
+      }
+      candidates.push({ score, roofs, feature: { type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] }, properties } });
     }
   }
   candidates.sort((a, b) => b.score - a.score);
-  return { type: "FeatureCollection", features: candidates.slice(0, target).map(({ feature }) => feature) };
+  const selected = candidates.slice(0, target);
+  return { type: "FeatureCollection", features: pilot ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature) };
 }
