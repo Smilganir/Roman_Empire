@@ -370,11 +370,24 @@ select {
   gap: 8px;
   color: #555;
   font-size: 12px;
-  padding: 4px 12px 8px;
+  padding: 12px 12px 6px;
+  text-align: center;
 }
 
 .footer-sep {
   color: #888;
+}
+
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer a:has(img, svg) {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
 }
 
 .footer a img {
