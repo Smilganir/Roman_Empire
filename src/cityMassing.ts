@@ -44,7 +44,7 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       if(i<=1||i>=31||i===15||i===16||i===17)continue;
       add([oval(Math.cos(a)*w*0.465,Math.sin(a)*d*0.465,0.65,0.65,8)],height);
     }
-  } else if (form === "theatre") {
+  } else if ((form === "theatre" || form === "theatre-no-stage")) {
     const arc = (r: number) => Array.from({length:25},(_,j)=>[Math.cos(j*Math.PI/24)*w*r,Math.sin(j*Math.PI/24)*d*r*1.65-d*.18]);
     for (let i=0;i<4;i++) {
       const r=0.48-i*0.068;
@@ -53,7 +53,7 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       add([[...outer,...inner,outer[0]]],height*(4-i)/4);
     }
     pad([oval(0,-d*.18,w*.21,d*.10)]);
-    add([rect(0,-d*.32,w*.33,d*.074)],height*.68);
+    if (form === "theatre") add([rect(0,-d*.32,w*.33,d*.074)],height*.68);
   } else if (form === "hippodrome") {
     // An elongated race track with a curved southern end and straight northern
     // starting gates. Deliberately omit the spina from the Herodian phase.

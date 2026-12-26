@@ -21,8 +21,17 @@ export interface CityScene {
   labels: GeoJSON.FeatureCollection;
   walls: GeoJSON.FeatureCollection;
   boundary: GeoJSON.FeatureCollection;
+  aqueducts?: GeoJSON.FeatureCollection<GeoJSON.LineString, AqueductProperties>;
   hasLater: boolean;
   hasOsmBuildings: boolean;
+}
+
+export interface AqueductProperties {
+  name: string;
+  from: number;
+  dateNote: string;
+  dateSource: string;
+  geometrySource: string;
 }
 
 export interface CityIndexEntry {
@@ -57,6 +66,10 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   const scene = await res.json() as CityScene;
   scene.buildings = buildIllustrativeBlocks(scene);
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
+  if (name === "Roma") {
+    const routes = await fetch(asset("data/city-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
+    if (routes?.type === "FeatureCollection") scene.aqueducts = routes;
+  }
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
   return scene;
@@ -76,6 +89,7 @@ function addTimelineData(scene: CityScene) {
   scene.landmarks.features = scene.landmarks.features.flatMap(annotate);
   scene.labels.features = scene.labels.features.flatMap(annotate);
   for (const entry of entries) {
+    if (entry.site) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false}});
     if (!entry.mass) continue;
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
@@ -105,12 +119,13 @@ function addTimelineData(scene: CityScene) {
 function filtersForYear(name: string, year: number) {
   const entries = CITY_MONUMENTS[name];
   if (!entries) return null;
-  const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year)).map(entry => entry.id);
+  const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year, entry.until)).map(entry => entry.id);
   const allowed: FilterSpecification = ["in", ["get", "monumentId"], ["literal", active]];
   return {
     landmarks: ["all", ["==", ["get", "kind"], "landmark"], allowed] as FilterSpecification,
     track: ["all", ["==", ["get", "kind"], "track"], allowed] as FilterSpecification,
     open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], allowed] as FilterSpecification,
+    outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     activeKey: active.join("|"),
   };
@@ -118,6 +133,10 @@ function filtersForYear(name: string, year: number) {
 
 const chronologicalFilterVersions = new WeakMap<MapLibreMap, Map<string, string>>();
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
+  for (const base of aqueductLayerIds) {
+    const id = sceneId(base, name);
+    if (map.getLayer(id)) map.setFilter(id, aqueductFilter(year));
+  }
   const filters = filtersForYear(name, year);
   if (!filters) return;
   let versions = chronologicalFilterVersions.get(map);
@@ -127,6 +146,7 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
+    "city3d-outline-fill": filters.outline, "city3d-outline": filters.outline,
     "city3d-track": filters.track, "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
     "city3d-labels": filters.labels, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
@@ -134,8 +154,10 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
 }
 
-const sceneLayerIds = ["city3d-track", "city3d-simulated", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels"];
-const sceneSourceIds = ["city3d-buildings", "city3d-landmarks", "city3d-labels"];
+const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label"];
+const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -172,6 +194,13 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   add("city3d-landmarks", scene.landmarks);
+  if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
+    addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
+      paint: { "fill-color": "#b98b5b", "fill-opacity": 0.36 } });
+    addLayer({ id: id("city3d-outline"), type: "line", source: id("city3d-landmarks"), filter: byYear.outline,
+      paint: { "line-color": "#875235", "line-width": 2.6, "line-dasharray": [2, 1.2] } });
+  }
+
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "track")) addLayer({
     id: id("city3d-track"), type: "fill", source: id("city3d-landmarks"), filter: byYear.track,
     paint: { "fill-color": "#c69359", "fill-outline-color": "#986e44", "fill-opacity": 0.83 },
@@ -229,6 +258,31 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
       "text-halo-width": 1.6,
     },
   });
+  if (scene.aqueducts?.features.length) {
+    add("city3d-aqueducts", scene.aqueducts);
+    add("city3d-aqueduct-anchors", {
+      type: "FeatureCollection", features: scene.aqueducts.features.map(route => {
+        const path = route.geometry.coordinates;
+        // Select an actual point on the route near its spatial middle, regardless of vertex density.
+        const middle = [(path[0][0] + path[path.length - 1][0]) / 2, (path[0][1] + path[path.length - 1][1]) / 2];
+        const distance = ([x, y]: GeoJSON.Position) => (x - middle[0]) ** 2 + (y - middle[1]) ** 2;
+        const coordinates = path.reduce((best, p) => distance(p) < distance(best) ? p : best);
+        return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
+      }),
+    });
+    addLayer({
+      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
+      paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
+    });
+    addLayer({
+      id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
+      layout: {
+        "text-field": ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]],
+        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.55, "text-padding": 4,
+      },
+      paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
+    });
+  }
   setMonumentYear(map, scene.name, year);
 }
 // Reuse the basemap's mapped modern water for every reconstruction. This is an

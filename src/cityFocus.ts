@@ -14,7 +14,8 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
       if (Number.isFinite(positions[0]) && Number.isFinite(positions[1])) points.push(new LngLat(positions[0], positions[1]));
     } else positions.forEach(collect);
   };
-  const focusFeatures = name === "Caesarea Maritima" ? scene?.landmarks.features : scene?.boundary.features;
+  const focusSites = name === "Caesarea Maritima" || name === "Sparta";
+  const focusFeatures = focusSites ? [...(scene?.landmarks.features ?? []), ...(scene?.labels.features ?? [])] : scene?.boundary.features;
   for (const { geometry } of focusFeatures ?? []) {
     if (geometry && "coordinates" in geometry) collect(geometry.coordinates);
   }
@@ -38,7 +39,8 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   t.setBearing(0);
   t.setPitch(PITCH);
   const w = t.width, h = t.height;
-  const left = 20, right = w - 20, top = w < 550 ? 70 : 90, bottom = h - 48;
+  const edge = focusSites ? 48 : 20;
+  const left = edge, right = w - edge, top = w < 550 ? 70 : 90, bottom = h - 48;
   const screenCenter = new Point(w / 2, (top + bottom) / 2);
   const limits = (get: (p: LngLat) => { x: number; y: number }) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
