@@ -249,10 +249,10 @@ export default function App() {
               />
             </div>
 
-            <section className="portrait-map-details" aria-label="Map background and selected year">
+            <section className="landscape-map-details" aria-label="Map background and selected year">
               <h2>Roman Empire</h2>
               {yearContext}
-              <div className="portrait-map-details-actions">
+              <div className="landscape-map-details-actions">
                 <button type="button" aria-haspopup="dialog" onClick={() => setPanel("info")}>About this map</button>
                 <button type="button" aria-haspopup="dialog" onClick={() => setPanel("video")}>Watch explanatory video</button>
               </div>

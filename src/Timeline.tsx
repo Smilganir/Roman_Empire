@@ -149,7 +149,6 @@ export default function Timeline({
   const boardRef = useRef<HTMLDivElement>(null);
   const axisRef = useRef<HTMLDivElement>(null);
   const [canFollow, setCanFollow] = useState(false);
-  const portraitPositioned = useRef(false);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
   const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
@@ -248,14 +247,6 @@ export default function Timeline({
     measure();
     return () => { size.disconnect(); mobile.removeEventListener("change", measure); };
   }, []);
-  useLayoutEffect(() => {
-    const scroll = scrollRef.current;
-    const board = boardRef.current;
-    if (portraitPositioned.current || !scroll || !board || !window.matchMedia("(max-width: 600px) and (orientation: portrait)").matches) return;
-    // Start on the currently selected reign; later swipes remain user-controlled.
-    portraitPositioned.current = true;
-    scroll.scrollLeft = Math.max(0, board.offsetLeft + cursorX - scroll.clientWidth / 2);
-  }, [cursorX]);
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const board = boardRef.current;
