@@ -4,6 +4,7 @@ import { buildIllustrativeBlocks } from "./cityBlocks";
 import { cityWaterMask } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { monumentGeometry } from "./cityMassing";
+import { ensureTreeSprite, loadPilotLandscape, nearestStreet, streetCollection, treeCollection } from "./cityLandscapeDraft";
 
 export interface CityScene {
   name: string;
@@ -18,6 +19,8 @@ export interface CityScene {
   landmarks: GeoJSON.FeatureCollection;
   buildings: GeoJSON.FeatureCollection;
   osmBuildings: GeoJSON.FeatureCollection;
+  streets?: GeoJSON.FeatureCollection<GeoJSON.LineString>;
+  trees?: GeoJSON.FeatureCollection<GeoJSON.Point>;
   labels: GeoJSON.FeatureCollection;
   walls: GeoJSON.FeatureCollection;
   boundary: GeoJSON.FeatureCollection;
@@ -61,11 +64,18 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     });
   const entry = (await cityIndex)[name];
   if (!entry) return null;
-  const res = await fetch(asset(`data/cities3d/${entry.file}`));
+  const [res, pilot] = await Promise.all([
+    fetch(asset(`data/cities3d/${entry.file}`)),
+    loadPilotLandscape(name).catch(() => undefined),
+  ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
-  scene.buildings = buildIllustrativeBlocks(scene);
+  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p)});
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
+  if (pilot) {
+    scene.streets = streetCollection(pilot);
+    scene.trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
+  }
   if (name === "Roma") {
     const routes = await fetch(asset("data/city-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") scene.aqueducts = routes;
@@ -192,8 +202,8 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels", "city3d-city-boundary"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -217,22 +227,47 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
   }
 }
 
-export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number) {
+export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
   };
   // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
+  if (scene.streets?.features.length) {
+    add("city3d-streets", scene.streets);
+    const layout = { "line-join": "round" as const, "line-cap": "round" as const,
+      visibility: streetsVisible ? "visible" as const : "none" as const };
+    addLayer({ id: id("city3d-street-edge"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
+      paint: {"line-color":"#ac8b64","line-opacity":0.9,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,2.4,16,["+",2,["*",0.65,["get","width"]]],18,["+",4,["get","width"]]]} });
+    addLayer({ id: id("city3d-street-paving"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
+      paint: {"line-color":"#e4cdaa","line-opacity":0.96,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,1.4,16,["*",0.65,["get","width"]],18,["+",1,["get","width"]]]} });
+    addLayer({ id:id("city3d-street-names"), type:"symbol", source:id("city3d-streets"), minzoom:14.75,
+      layout:{visibility:layout.visibility,"symbol-placement":"line","symbol-spacing":520,"text-field":["get","name"],
+        "text-size":10,"text-font":["Noto Sans Bold"],"text-offset":[0,0.9],"text-padding":4,"text-optional":true},
+      paint:{"text-color":"#6e5137","text-halo-color":"#fbedd7","text-halo-width":1.2} });
+  }
   add("city3d-buildings", scene.buildings);
   addLayer({
     id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 11.7,
     paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"],
+      "fill-extrusion-color": ["case", ["has","warmth"], ["match",["get","warmth"],0,"#bf9e76",1,"#ae8964",2,"#c5ab84","#b08e70"],
+        ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"]],
       "fill-extrusion-height": ["get", "height"],
       "fill-extrusion-opacity": 0.88,
     },
   });
+  if (scene.trees?.features.length) {
+    const sprite = ensureTreeSprite(map);
+    if (sprite) {
+      add("city3d-trees", scene.trees);
+      addLayer({ id:id("city3d-trees"), type:"symbol", source:id("city3d-trees"),minzoom:14.2,
+        layout:{"icon-image":sprite,"icon-anchor":"bottom","icon-pitch-alignment":"viewport","icon-allow-overlap":true,
+          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
+    }
+  }
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   add("city3d-landmarks", scene.landmarks);

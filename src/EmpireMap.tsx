@@ -210,6 +210,8 @@ export default function EmpireMap({
     return () => query.removeEventListener("change", update);
   }, []);
   const [roadsVisible, setRoadsVisible] = useState(true);
+  const cityRoadsVisible = useRef(roadsVisible);
+  cityRoadsVisible.current = roadsVisible;
   const [mountainsVisible, setMountainsVisible] = useState(true);
   const [citiesVisible, setCitiesVisible] = useState(true);
   const citiesVisibility = useRef(citiesVisible);
@@ -605,7 +607,7 @@ export default function EmpireMap({
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
-          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } }, selectedYear.current);
+          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
           mounted.set(name, scene);
         } catch {
           layers.removeSceneLayers(map!, name);
@@ -1187,6 +1189,9 @@ export default function EmpireMap({
       for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
       for (const id of ["province-label", "legion-label"]) setVisible(id, showPolygons && !obliqueView.current);
       setVisible("group-fill", showPolygons && showGroup);
+      for (const layer of map.getStyle().layers ?? []) {
+        if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
+      }
       for (const id of ["major-roads", "minor-roads"]) setVisible(id, roadsVisible && !focused);
       for (const id of CITY_HIT_LAYERS) {
         if (focused && citiesVisible) continue;
@@ -1494,6 +1499,7 @@ export default function EmpireMap({
       {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
+        {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Trees and house rows: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
       </div>}

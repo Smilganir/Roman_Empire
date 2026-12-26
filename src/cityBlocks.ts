@@ -1,5 +1,6 @@
 import type { CityScene } from "./city3d";
 
+
 type Position = GeoJSON.Position;
 
 export function pointInRing(x: number, y: number, ring: Position[]) {
@@ -22,7 +23,7 @@ function visualRandom(name: string) {
   };
 }
 
-export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollection {
+export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number }): GeoJSON.FeatureCollection {
   const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
   const area = scene.areaKm2;
   if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
@@ -32,7 +33,7 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
   const density = 260 + 25 * Math.log2(1 + area / 0.25);
   const target = Math.min(8000, Math.round(area * density));
   const rng = visualRandom(scene.name);
-  const angle = rng() * Math.PI;
+  const angle = pilot ? pilot.rotation * Math.PI / 180 : rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
   const [lon, lat] = scene.center;
   const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
@@ -52,13 +53,14 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
   const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
-  const spacing = Math.max(13, Math.sqrt(Math.max(1, drawableArea) / target) * 0.64);
+  const spacing = Math.max(pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
-      if (row % 5 === 0 || column % 6 === 0) continue;
+      if (pilot ? (row % 5 === 0 || column % 7 === 0 || ((row+2) % 11 === 0 && column % 3 === 0))
+                : row % 5 === 0 || column % 6 === 0) continue;
       const x = (column + (rng() - 0.5) * 0.18) * spacing;
       const y = (row + (rng() - 0.5) * 0.18) * spacing;
       const halfLength = Math.min(35, spacing * (0.46 + rng() * 0.26)) / 2;
@@ -66,6 +68,8 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
       const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],
         [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
       if (!corners.every(([px, py]) => pointInRing(px, py, rim) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
+      const center = toLngLat(x,y);
+      if (pilot && pilot.streetDistance(center as [number, number]) < Math.max(halfLength,halfWidth) + 9) continue;
       const footprint = corners.map(([px, py]) => toLngLat(px, py));
       footprint.push(footprint[0]);
       // Retain more blocks in the center, with street breaks and lower density toward the edge.
@@ -73,7 +77,8 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
       candidates.push({ score, feature: {
         type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] },
-        properties: { height, kind: "simulated", name: "Illustrative building block" },
+        properties: { height: pilot ? Math.round(height * (0.72+(row*31+column*17 & 3)*0.07)*10)/10 : height,
+          ...(pilot ? {warmth: (row*11+column*13)&3} : {}), kind: "simulated", name: "Illustrative building block" },
       } });
     }
   }
