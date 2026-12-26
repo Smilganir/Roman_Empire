@@ -73,6 +73,12 @@ export default function App() {
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
+  function chooseYear(next: number) {
+    setHoverEvents(null);
+    setHoverCity(null);
+    setYear(next);
+  }
+
   const roadClass = highlight.allRoads ? null : highlight.roadClass;
   useEffect(() => {
     if (!roadClass) return;
@@ -160,7 +166,7 @@ export default function App() {
               mapEvents={data.events}
               stepperYears={stepperYears}
               highlight={highlight}
-              onYear={setYear}
+              onYear={chooseYear}
               onEmperor={toggleEmperor}
               onDynasty={(order) =>
                 setHighlight((h) => ({ ...h, dynastyOrder: order }))
@@ -179,7 +185,7 @@ export default function App() {
                     disabled={year === stepperYears[0]}
                     onClick={() => {
                       const i = stepperYears.indexOf(year);
-                      if (i > 0) setYear(stepperYears[i - 1]);
+                      if (i > 0) chooseYear(stepperYears[i - 1]);
                     }}
                   >
                     ‹
@@ -192,7 +198,7 @@ export default function App() {
                     onClick={() => {
                       const i = stepperYears.indexOf(year);
                       if (i >= 0 && i < stepperYears.length - 1) {
-                        setYear(stepperYears[i + 1]);
+                        chooseYear(stepperYears[i + 1]);
                       }
                     }}
                   >
@@ -215,7 +221,7 @@ export default function App() {
                 ready={!!outline}
                 failed={failed}
                 onToggle={() => setShowComparison((value) => !value)}
-                onYear={setYear}
+                onYear={chooseYear}
               />
             </div>
 
