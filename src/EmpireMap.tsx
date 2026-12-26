@@ -1021,7 +1021,12 @@ export default function EmpireMap({
             });
             card.append(inspect);
           }
-          monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "230px", offset: 8 })
+          // Keep source links and the close control clear of the city footer on phones.
+          const viewport = map.getCanvas();
+          const vertical = e.point.y > viewport.clientHeight * 0.46 ? "bottom" : "top";
+          const horizontal = e.point.x < 120 ? "-left" : e.point.x > viewport.clientWidth - 120 ? "-right" : "";
+          const anchor = viewport.clientWidth <= 550 ? `${vertical}${horizontal}` as maplibregl.PositionAnchor : undefined;
+          monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", anchor, closeOnClick: false, closeOnMove: true, maxWidth: "225px", offset: 8 })
             .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
           return;
         }
