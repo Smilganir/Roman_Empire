@@ -128,49 +128,63 @@ select {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  pointer-events: auto;
+  gap: 4px;
 }
 
 .year-label {
+  min-width: 6.5ch;
   color: var(--bordo);
   font-weight: 700;
   font-size: 20px;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-.year-stepper {
-  display: flex;
-  align-items: center;
-  height: 22px;
-  border: 1px solid #d0d0d0;
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 2px;
-}
-
-.year-stepper button {
-  width: 18px;
-  height: 20px;
+.year-nav-arrow {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: #666;
+  color: #534b3c;
   cursor: pointer;
-  line-height: 1;
-  padding: 0;
-  font-size: 16px;
+  pointer-events: auto;
 }
 
-.year-stepper button:disabled {
-  opacity: 0.7;
-  cursor: default;
+.year-nav-arrow::before {
+  position: absolute;
+  inset: 4px 2px;
+  border: 1px solid #cbc3b4;
+  background: #f9f7f1;
+  box-shadow: 0 1px 2px #4d413927;
+  content: "";
 }
 
-.year-track {
-  width: 28px;
-  height: 4px;
-  background: #d8d8d8;
-  border-radius: 2px;
+.year-nav-prev::before { border-radius: 18px 5px 5px 18px; }
+.year-nav-next::before { border-radius: 5px 18px 18px 5px; }
+
+.year-nav-arrow svg {
+  position: relative;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+
+@media (hover: hover) {
+  .year-nav-arrow:enabled:hover::before { background: #eee8dc; }
+}
+.year-nav-arrow:enabled:active::before { background: #e8e0d1; }
+.year-nav-arrow:focus-visible { outline: 2px solid var(--bordo); outline-offset: -2px; border-radius: 5px; }
+.year-nav-arrow:disabled { opacity: 0.43; cursor: default; pointer-events: none; }
 
 .event-title {
   margin-top: 6px;
@@ -783,6 +797,10 @@ select {
   right: 0;
   top: 2px;
   height: 14px;
+}
+
+.reign-bar.no-mapped-conquest {
+  box-shadow: inset -2px 0 #f4f3f0;
 }
 
 .reign-bar-slot.republican-bar-slot .reign-bar {
