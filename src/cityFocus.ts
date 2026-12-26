@@ -18,6 +18,11 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   for (const { geometry } of focusFeatures ?? []) {
     if (geometry && "coordinates" in geometry) collect(geometry.coordinates);
   }
+  if (name === "Hierosolyma") {
+    for (const { geometry } of scene?.labels.features ?? []) {
+      if (geometry.type === "Point") collect(geometry.coordinates);
+    }
+  }
   // Frame the actual monuments in the foreground and look along the rising ground.
   // Padding reserves the upper part of the map for the ridge without offsetting
   // the camera's elevation anchor away from the site.
@@ -38,7 +43,8 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   t.setBearing(0);
   t.setPitch(PITCH);
   const w = t.width, h = t.height;
-  const left = 20, right = w - 20, top = w < 550 ? 70 : 90, bottom = h - 48;
+  const edge = name === "Hierosolyma" ? 53 : 20;
+  const left = edge, right = w - edge, top = w < 550 ? 70 : 90, bottom = h - 48;
   const screenCenter = new Point(w / 2, (top + bottom) / 2);
   const limits = (get: (p: LngLat) => { x: number; y: number }) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

@@ -76,6 +76,7 @@ function addTimelineData(scene: CityScene) {
   scene.landmarks.features = scene.landmarks.features.flatMap(annotate);
   scene.labels.features = scene.labels.features.flatMap(annotate);
   for (const entry of entries) {
+    if (entry.site) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
     if (!entry.mass) continue;
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
@@ -105,13 +106,16 @@ function addTimelineData(scene: CityScene) {
 function filtersForYear(name: string, year: number) {
   const entries = CITY_MONUMENTS[name];
   if (!entries) return null;
-  const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year)).map(entry => entry.id);
+  const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year, entry.until)).map(entry => entry.id);
   const allowed: FilterSpecification = ["in", ["get", "monumentId"], ["literal", active]];
   return {
     landmarks: ["all", ["==", ["get", "kind"], "landmark"], allowed] as FilterSpecification,
     track: ["all", ["==", ["get", "kind"], "track"], allowed] as FilterSpecification,
     open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], allowed] as FilterSpecification,
+    outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
+    gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
+    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]]] as FilterSpecification,
     activeKey: active.join("|"),
   };
 }
@@ -127,14 +131,15 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
+    "city3d-outline-fill": filters.outline, "city3d-outline": filters.outline,
     "city3d-track": filters.track, "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
-    "city3d-labels": filters.labels, "city3d-landmark-points": filters.labels,
+    "city3d-labels": filters.regularLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
   if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
 }
 
-const sceneLayerIds = ["city3d-track", "city3d-simulated", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels"];
+const sceneLayerIds = ["city3d-track", "city3d-simulated", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
 const sceneSourceIds = ["city3d-buildings", "city3d-landmarks", "city3d-labels"];
 
 function sceneId(base: string, name: string) {
@@ -172,6 +177,13 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   add("city3d-landmarks", scene.landmarks);
+  if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
+    addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
+      paint: { "fill-color": "#b98b5b", "fill-opacity": 0.36 } });
+    addLayer({ id: id("city3d-outline"), type: "line", source: id("city3d-landmarks"), filter: byYear.outline,
+      paint: { "line-color": "#875235", "line-width": 2.6, "line-dasharray": [2, 1.2] } });
+  }
+
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "track")) addLayer({
     id: id("city3d-track"), type: "fill", source: id("city3d-landmarks"), filter: byYear.track,
     paint: { "fill-color": "#c69359", "fill-outline-color": "#986e44", "fill-opacity": 0.83 },
@@ -205,11 +217,21 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
       "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
     },
   });
+  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
+    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
+    layout: {
+      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
+      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
+      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
+      "text-max-width": 8, "text-padding": 1,
+    },
+    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
+  });
   addLayer({
     id: id("city3d-labels"),
     type: "symbol",
     source: id("city3d-labels"),
-    filter: byYear.labels,
+    filter: byYear.regularLabels,
     layout: {
       "text-field": ["get", "name"],
       "text-font": ["Noto Sans Bold"],
@@ -217,7 +239,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
       "text-variable-anchor": ["top", "bottom", "left", "right"],
       "text-radial-offset": 0.6,
       "text-max-width": 7,
-      "text-padding": 10,
+      "text-padding": scene.name === "Hierosolyma" ? 3 : 10,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
