@@ -1252,7 +1252,7 @@
       },
       "newValue": {
         "year": -64,
-        "title": "Pompey the Great creates the province of Syria"
+        "title": "Pompey establishes the province of Syria"
       },
       "source": "https://en.wikipedia.org/wiki/Syria_(Roman_province)",
       "note": "Shares 64 BC with Cilicia."
@@ -1818,7 +1818,7 @@
       "oldValue": null,
       "newValue": {
         "year": 6,
-        "title": "Augustus makes Iudaea a Roman province"
+        "title": "Judaea comes under direct Roman rule"
       },
       "source": "https://en.wikipedia.org/wiki/Judaea_(Roman_province)",
       "note": "Iudaea became a province in 6 AD."
@@ -11199,7 +11199,7 @@
       },
       "newValue": {
         "year": -30,
-        "title": "Octavian takes Egypt after defeating Antony and Cleopatra at Actium"
+        "title": "Octavian takes Alexandria and annexes Egypt"
       },
       "source": "https://kids.britannica.com/scholars/article/Battle-of-Actium/3612",
       "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
@@ -11247,7 +11247,7 @@
       },
       "newValue": {
         "year": 69,
-        "title": "Otho and Vitellius hold power in turn. Troops acclaim Vespasian in July; the Senate recognises him in December"
+        "title": "Year of the Four Emperors: the Senate recognises Vespasian"
       },
       "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
       "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
@@ -11366,7 +11366,7 @@
       },
       "newValue": {
         "year": 106,
-        "title": "Rome annexes the Nabataean kingdom, forming the province of Arabia"
+        "title": "Rome annexes the Nabataean kingdom and forms the province of Arabia"
       },
       "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
       "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
@@ -11411,7 +11411,7 @@
       },
       "newValue": {
         "year": 117,
-        "title": "The timeline closes at Trajan’s death. Hadrian withdrew from several recent eastern acquisitions"
+        "title": "Trajan dies at Selinus; Hadrian succeeds him"
       },
       "source": "https://www.iranicaonline.org/articles/trajan/",
       "note": "Historical wording and chronology only. Province geometry and attribution are unchanged."
@@ -11571,6 +11571,156 @@
       "newValue": "https://www.livius.org/articles/misc/list-of-roman-emperors",
       "source": "https://www.livius.org/articles/misc/list-of-roman-emperors",
       "note": "Show supported office dates and describe the scope of the chapter."
+    },
+    {
+      "id": "event.central.add.syria",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "central-syria",
+        "event": "Pompey establishes the province of Syria",
+        "eventYear": -64,
+        "yearLabel": "64 BC",
+        "lon": 36.169629,
+        "lat": 36.210172,
+        "locationNote": "Antioch, the province’s capital.",
+        "imageAsset": "images/event-syria.webp",
+        "imageCaption": "Marble portrait of Pompey",
+        "imageAuthor": "Gunnar Bach Pedersen",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Pompejus.JPG",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://en.wikipedia.org/wiki/Syria_(Roman_province)",
+      "note": "Pins an existing timeline event using the named city as the map location."
+    },
+    {
+      "id": "event.central.add.egypt",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "central-egypt",
+        "event": "Octavian takes Alexandria and annexes Egypt",
+        "eventYear": -30,
+        "yearLabel": "30 BC",
+        "lon": 29.903728,
+        "lat": 31.195024,
+        "locationNote": "Alexandria, the Ptolemaic capital.",
+        "imageAsset": "images/event-egypt.webp",
+        "imageCaption": "Aegypto Capta denarius celebrating the conquest of Egypt",
+        "imageAuthor": "Telo",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Denario_Aegypto_capta.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://kids.britannica.com/scholars/article/Battle-of-Actium/3612",
+      "note": "Pins an existing timeline event using the named city as the map location."
+    },
+    {
+      "id": "event.central.add.judaea",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "central-judaea",
+        "event": "Judaea comes under direct Roman rule",
+        "eventYear": 6,
+        "yearLabel": "6 AD",
+        "lon": 34.892078,
+        "lat": 32.500908,
+        "locationNote": "Caesarea Maritima, the governors’ seat.",
+        "imageAsset": "images/event-judaea.webp",
+        "imageCaption": "Bronze coin of Marcus Ambibulus, an early Roman governor of Judaea",
+        "imageAuthor": "Reinhard Saczewski / Münzkabinett Berlin",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Prokuratoren-_M._Ambibulus_-_M%C3%BCnzkabinett,_Berlin_-_5471851.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://en.wikipedia.org/wiki/Judaea_(Roman_province)",
+      "note": "Pins an existing timeline event using the named city as the map location."
+    },
+    {
+      "id": "event.central.add.vespasian",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "central-vespasian",
+        "event": "Year of the Four Emperors: the Senate recognises Vespasian",
+        "eventYear": 69,
+        "yearLabel": "69 AD",
+        "lon": 12.485098,
+        "lat": 41.892777,
+        "locationNote": "Rome, where the Senate recognised his rule in December. Troops had proclaimed him emperor in July.",
+        "imageAsset": "images/event-vespasian.webp",
+        "imageCaption": "Silver denarius with a portrait of Vespasian",
+        "imageAuthor": "Bibliothèque nationale de France",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Monnaie._Denarius,_Vespasien,_%C3%89ph%C3%A8se_-_btv1b10446680n_(1_of_2).jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.ebsco.com/research-starters/history/year-four-emperors/",
+      "note": "Pins an existing timeline event using the named city as the map location."
+    },
+    {
+      "id": "event.central.add.arabia",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "central-arabia",
+        "event": "Rome annexes the Nabataean kingdom and forms the province of Arabia",
+        "eventYear": 106,
+        "yearLabel": "106 AD",
+        "lon": 35.442275,
+        "lat": 30.328981,
+        "locationNote": "Petra, the former Nabataean capital. The pin does not mark a battle.",
+        "imageAsset": "images/event-arabia.webp",
+        "imageCaption": "Al-Khazneh (the Treasury) at Petra",
+        "imageAuthor": "Vyacheslav Argenberg",
+        "imageLicense": "CC BY 2.0",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Petra_Treasury_(2007-06-105).jpg",
+        "imageLicenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "cloudinaryUrl": null
+      },
+      "source": "https://kids.britannica.com/scholars/article/Trajan/73159",
+      "note": "Pins an existing timeline event using the named city as the map location."
+    },
+    {
+      "id": "event.central.add.trajan",
+      "dataset": "events",
+      "match": {},
+      "field": "add",
+      "oldValue": null,
+      "newValue": {
+        "id": "central-trajan",
+        "event": "Trajan dies at Selinus; Hadrian succeeds him",
+        "eventYear": 117,
+        "yearLabel": "117 AD",
+        "lon": 32.283277,
+        "lat": 36.258467,
+        "locationNote": "Selinus in Cilicia, near modern Gazipaşa. Hadrian withdrew from several recent eastern acquisitions.",
+        "imageAsset": "images/event-trajan.webp",
+        "imageCaption": "Marble portrait of Emperor Trajan",
+        "imageAuthor": "Børre Høstland / Nasjonalmuseet",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Paus_Trajan_(cropped).jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://www.iranicaonline.org/articles/trajan/",
+      "note": "Pins an existing timeline event using the named city as the map location."
     }
   ]
 }
