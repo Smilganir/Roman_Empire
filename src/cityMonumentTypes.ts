@@ -2,7 +2,7 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "market" | "plaza" | "theatre" | "arch" | "insula" | "hippodrome";
+  form: "temple" | "market" | "plaza" | "theatre" | "theatre-no-stage" | "arch" | "insula" | "hippodrome";
   /** Clockwise from grid north, for the long direction of the plan. */
   bearing?: number;
   locationSource: string;
@@ -12,6 +12,12 @@ export type CityMonument = {
   id: string;
   title: string;
   from: number;
+  /** Exclusive end of the represented phase. */
+  until?: number;
+  /** Mapped location evidence, separate from the phase source. */
+  locationSource?: string;
+  /** Site marker, not an exact outline or surviving height. */
+  site?: [number, number];
   dateLabel: string;
   dateNote: string;
   source: string;

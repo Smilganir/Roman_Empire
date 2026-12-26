@@ -1013,14 +1013,14 @@ export default function EmpireMap({
     const onClick = (e: MapMouseEvent) => {
       monumentPopup.current?.remove();
       if (sceneVisible.current) {
-        const layers = map.getStyle().layers.map(layer => layer.id).filter(id => /^city3d-(landmarks|track|open|labels|landmark-points):/.test(id));
+        const layers = map.getStyle().layers.map(layer => layer.id).filter(id => /^city3d-(landmarks|track|open|outline-fill|outline|labels|landmark-points):/.test(id));
         const hitBox: [maplibregl.PointLike, maplibregl.PointLike] = [
           [e.point.x - 7, e.point.y - 7], [e.point.x + 7, e.point.y + 7],
         ];
         const hit = layers.length ? map.queryRenderedFeatures(hitBox, { layers }).find(feature => feature.properties?.monumentId) : undefined;
         const name = hit?.layer.id.split(":", 2)[1];
         const detail = name && CITY_MONUMENTS[name]?.find(entry => entry.id === hit?.properties.monumentId);
-        if (name && detail && showMonumentAtYear(name, detail.from, selectedYear.current)) {
+        if (name && detail && showMonumentAtYear(name, detail.from, selectedYear.current, detail.until)) {
           const card = document.createElement("div");
           const title = document.createElement("strong");
           title.textContent = `${detail.title} · ${detail.dateLabel}`;
@@ -1032,6 +1032,14 @@ export default function EmpireMap({
           source.rel = "noreferrer";
           source.textContent = "Date source";
           card.append(title, note, source);
+          if (detail.locationSource) {
+            const location = document.createElement("a");
+            location.href = detail.locationSource;
+            location.target = "_blank";
+            location.rel = "noreferrer";
+            location.textContent = "Location source";
+            card.append(document.createTextNode(" · "), location);
+          }
           if (detail.mass) {
             const inspect = document.createElement("button");
             inspect.type = "button";
