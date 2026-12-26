@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
@@ -6,8 +6,9 @@ import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
 import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
-import { TerritoryComparison, TerritorySourceNotes, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
+import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
 import { VizTooltip } from "./VizTooltip";
+import { AQUEDUCT_FILE } from "./empireAqueducts";
 import { CITY_MONUMENT_YEARS } from "./cityMonuments";
 import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
 
@@ -31,7 +32,12 @@ export default function App() {
     const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
     return [...new Set([...data.stepperYears, ...extra, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
   }, [data, showComparison, datedScene, aqueductYears, year]);
-  const [infoOpen, setInfoOpen] = useState(false);
+  const [panel, setPanel] = useState<"info" | "video" | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const view = dialog.current;
+    if (panel && view && !view.open) view.showModal();
+  }, [panel]);
   const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
   const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
@@ -155,22 +161,12 @@ export default function App() {
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
           <div className="top-bar">
-            <button
-              className="icon-btn"
-              title="Phone Freindly Layout"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              <img src={asset("images/mobile-button.png")} alt="Phone Freindly Layout" />
+            <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setPanel("info")}>
+              <img src={asset("images/i-button.png")} alt="" />
             </button>
-            <button
-              className="icon-btn"
-              title={infoOpen ? "Explore the Viz!" : "See explanatory video "}
-              onClick={() => setInfoOpen((v) => !v)}
-            >
-              <img
-                src={asset(infoOpen ? "images/x-button.png" : "images/i-button.png")}
-                alt=""
-              />
+            <button type="button" className="icon-btn map-video-button" aria-label="Watch explanatory video" aria-haspopup="dialog" onClick={() => setPanel("video")}>
+              <img src={asset("images/timeline/white-button.png")} alt="" />
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5 16 10 6 16.5z" /></svg>
             </button>
           </div>
 
@@ -290,12 +286,8 @@ export default function App() {
 
             <SizeLegend />
             <div className="attr">
-              <div>Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
-              <div>
-                <a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Regional border notes</a>
-                {lateGap.failed ? " · AD 117 outline-only fill unavailable" : lateGap.extent ? " · AD 117 outline-only fill excluded from totals" : null}
-                {showComparison && <TerritorySourceNotes snapshot={comparisonSnapshot} />}
-              </div>
+              © <a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+              {lateGap.failed && <span role="status"> · AD 117 outline-only fill unavailable</span>}
             </div>
 
             {(hoverEvents || hoverCity) && (
@@ -372,24 +364,30 @@ export default function App() {
           </div>
         </div>
 
-        {infoOpen && (
-          <div className="overlay">
-            <button
-              className="icon-btn overlay-close"
-              title="Explore the Viz!"
-              onClick={() => setInfoOpen(false)}
-            >
-              <img src={asset("images/x-button.png")} alt="Close" />
-            </button>
-            <div className="banner">
-              ** This visualization is a simplified representation of history, some details may be inaccurate **
-            </div>
-            <iframe
-              title="Explanatory video"
-              src="https://www.youtube.com/embed/AY7hQaWZIUU?autoplay=1&showinfo=0&fs=0&modestbranding=1"
-              allow="autoplay; encrypted-media"
-            />
-          </div>
+        {panel && (
+          <dialog ref={dialog} className={`about-map-dialog ${panel === "video" ? "map-video-dialog" : ""}`} aria-labelledby="map-dialog-title" onClose={() => setPanel(null)}>
+            <header>
+              <h2 id="map-dialog-title">{panel === "info" ? "About this map" : "Explanatory video"}</h2>
+              <button type="button" className="icon-btn" aria-label="Close" onClick={() => dialog.current?.close()}>
+                <img src={asset("images/x-button.png")} alt="" />
+              </button>
+            </header>
+            {panel === "video" ? <>
+              <iframe title="Explanatory video" src="https://www.youtube.com/embed/AY7hQaWZIUU?autoplay=1&showinfo=0&fs=0&modestbranding=1" allow="autoplay; encrypted-media" />
+              <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
+            </> : <>
+              <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <h3>Borders and area</h3>
+              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
+              <p>The dashed Ancient World Mapping Center (AWMC) comparison is available near 60 BC and at AD 117. It is separate from the story colors. The extra AD 117 extent visible only from that outline is excluded from all area and road totals. A blank area does not prove Rome had no control there.</p>
+              <p><a href={asset("data/story-border-method.html")}>Regional border notes and sources</a> · <a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> · <a href={comparisonManifest.licenseUrl}>ODbL license</a> · <a href={asset("data/territory-snapshots.v1.json")}>Snapshot data and credits</a>{comparisonSnapshot && <> · <a href={asset(`data/${comparisonSnapshot.outline}`)} download>Current outline data</a></>}</p>
+              <h3>Roads and aqueducts</h3>
+              <p>Roads are an undated composite clipped to the story borders for the chosen date, not the road network in that year. White on the rings shows the difference from the AD 117 total.</p>
+              <p>Blue dots mark a selection of aqueducts. Dashed routes are approximate; select a route or dot for its date and sources. <a href={asset(AQUEDUCT_FILE)}>Aqueduct data and credits: AWMC / OSM · ODbL</a>.</p>
+              <h3>Cities and terrain</h3>
+              <p>City dot sizes use archaeological area estimates from the Oxford Roman Economy Project, not the size of the city in the selected year. Catalogue start dates are not necessarily founding dates. Terrain is modern; in 3D city views, simulated blocks are not evidence of individual ancient buildings. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen terrain credits</a>.</p>
+            </>}
+          </dialog>
         )}
       </div>
       </div>

@@ -125,6 +125,15 @@ function cityPoint(city: MappedCity) {
   return new maplibregl.LngLat(city.lon, city.lat);
 }
 
+function LayerSwitch({ label, checked, onChange, aqueduct = false, disabled = false }: {
+  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; disabled?: boolean;
+}) {
+  return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
+    <span className="map-layer-track" aria-hidden="true" />
+    <span className="map-layer-label">{aqueduct && <i aria-hidden="true" />}{label}</span>
+  </button>;
+}
+
 interface Props {
   provinces: GeoJSON.FeatureCollection<GeoJSON.Geometry, ProvinceProps>;
   roads: GeoJSON.FeatureCollection;
@@ -162,6 +171,10 @@ export default function EmpireMap({
   const [sceneStatus, setSceneStatus] = useState("");
   const [oblique, setOblique] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const [polygonsVisible, setPolygonsVisible] = useState(true);
+  const [roadsVisible, setRoadsVisible] = useState(true);
+  const [mountainsOverride, setMountainsOverride] = useState<boolean | null>(null);
+  const mountainsVisible = mountainsOverride ?? oblique;
   const [aqueductOverview, setAqueductOverview] = useState(true);
   const [empireAqueducts, setEmpireAqueducts] = useState<EmpireAqueducts>();
   const [aqueductLoadFailed, setAqueductLoadFailed] = useState(false);
@@ -239,6 +252,11 @@ export default function EmpireMap({
     if (focused && !plottedCities.current.some(city => city.ancient === focused.name)) exitCity();
   }, [year, cities]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && mapReady) showObliqueRelief(map, !active3D && mountainsVisible);
+  }, [mapReady, active3D, mountainsVisible]);
+
   function toggleOblique() {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -253,13 +271,11 @@ export default function EmpireMap({
       focus.current = null;
       map.setMinZoom(0);
       map.setProjection({ type: "globe" });
-      showObliqueRelief(map, true);
       styleObliqueMapDetails(map, true);
       styleOverviewRoads(map, true, roadHighlight.current);
       frameObliqueEmpire(map);
     } else {
       obliqueView.current = false;
-      showObliqueRelief(map, false);
       styleObliqueMapDetails(map, false);
       styleOverviewRoads(map, false, roadHighlight.current);
       map.setProjection({ type: "mercator" });
@@ -325,7 +341,6 @@ export default function EmpireMap({
     if (!fromGlobe) return restore();
     obliqueView.current = false;
     setOblique(false);
-    showObliqueRelief(map, false);
     styleObliqueMapDetails(map, false);
     styleOverviewRoads(map, false, roadHighlight.current);
     map.setProjection({ type: "mercator" });
@@ -465,7 +480,6 @@ export default function EmpireMap({
         outsideLight = undefined;
       }
       if (obliqueView.current) {
-        showObliqueRelief(map!, !show);
         styleObliqueMapDetails(map!, !show);
       }
       if (show) {
@@ -1015,14 +1029,23 @@ export default function EmpireMap({
         ["get", "dim"], roadDim ? 0.09 : 0.28,
         roadDim ? 0.15 : 0.81,
       ]);
-      updateTerritoryHatches(map, lateGap, highlight, active3D || sceneVisible.current);
+      const focused = active3D || sceneVisible.current;
+      updateTerritoryHatches(map, lateGap, highlight, focused || !polygonsVisible);
+      const setVisible = (id: string, visible: boolean) => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+      };
+      const showPolygons = polygonsVisible && !focused;
+      for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
+      for (const id of ["province-label", "legion-label"]) setVisible(id, showPolygons && !obliqueView.current);
+      setVisible("group-fill", showPolygons && showGroup);
+      for (const id of ["major-roads", "minor-roads"]) setVisible(id, roadsVisible && !focused);
       refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
     return () => { map.off("load", apply); };
-  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, oblique]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1298,19 +1321,21 @@ export default function EmpireMap({
     <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique}>
       <div className="map-canvas" ref={ref} />
       <div className="empire-camera-tools">
-        {mapReady && !active3D && <button type="button" className="map-oblique-toggle" aria-pressed={oblique} onClick={toggleOblique}>3D overview</button>}
-        {!active3D && empireAqueducts && <button type="button" className="map-oblique-toggle map-aqueduct-toggle" aria-pressed={aqueductOverview} onClick={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }}>Aqueducts</button>}
+        {mapReady && !active3D && <div className="map-layer-stack" role="group" aria-label="Map layers">
+          <LayerSwitch label="3D" checked={oblique} onChange={toggleOblique} />
+          <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
+          <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
+          <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
+          <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsOverride(!mountainsVisible)} />
+          {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
+        </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
         {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
         {showReset && !active3D && !oblique && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && (cityIdentity || mainScene) && <div className="city-identity">{cityIdentity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[cityIdentity || mainScene.name] ?? cityLabel(cityIdentity || mainScene.name)}</div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
-      {!active3D && aqueductLoadFailed && <div className="aqueduct-overview-key" role="status">Aqueduct layer unavailable</div>}
-      {!active3D && aqueductOverview && empireAqueducts && <div className="aqueduct-overview-key">
-        <i aria-hidden="true" /> Selected aqueducts · dashed routes approximate · <a href={asset(AQUEDUCT_FILE)}>AWMC / OSM · ODbL</a>
-      </div>}
-      {(oblique || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
+      {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
