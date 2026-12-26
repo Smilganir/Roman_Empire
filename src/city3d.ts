@@ -80,14 +80,23 @@ const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
 function addTimelineData(scene: CityScene) {
   const entries = CITY_MONUMENTS[scene.name];
   const byName = new Map(entries.flatMap(entry => (entry.names ?? []).map(name => [name, entry] as const)));
-  const contextReserves = scene.landmarks.features.filter(feature => feature.properties?.name === "Temple Mount platform");
+  const contextReserves = scene.landmarks.features.filter(feature => {
+    const name = feature.properties?.name;
+    return name === "Temple Mount platform" || !!byName.get(name)?.mass;
+  });
   const annotate = (feature: GeoJSON.Feature): GeoJSON.Feature[] => {
     const entry = byName.get(feature.properties?.name);
-    if (!entry) return []; // Undated landmarks are not added as if present in every era.
+    if (!entry || entry.mass) return []; // Undated or replaced by a dated form below.
     return [{ ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false } }];
   };
   scene.landmarks.features = scene.landmarks.features.flatMap(annotate);
-  scene.labels.features = scene.labels.features.flatMap(annotate);
+  const named = new Set<string>();
+  scene.labels.features = scene.labels.features.flatMap(annotate).filter(feature => {
+    const id = String(feature.properties?.monumentId);
+    if (named.has(id)) return false;
+    named.add(id);
+    return true;
+  });
   for (const entry of entries) {
     if (entry.site) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
     if (!entry.mass) continue;
@@ -116,15 +125,16 @@ function addTimelineData(scene: CityScene) {
   });
 }
 
-function filtersForYear(name: string, year: number) {
+function filtersForYear(name: string, year: number, modelReady = false) {
   const entries = CITY_MONUMENTS[name];
   if (!entries) return null;
   const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year, entry.until)).map(entry => entry.id);
   const allowed: FilterSpecification = ["in", ["get", "monumentId"], ["literal", active]];
+  const massingAllowed: FilterSpecification = modelReady ? ["all", allowed, ["!=", ["get", "monumentId"], "colosseum"]] : allowed;
   return {
-    landmarks: ["all", ["==", ["get", "kind"], "landmark"], allowed] as FilterSpecification,
+    landmarks: ["all", ["==", ["get", "kind"], "landmark"], massingAllowed] as FilterSpecification,
     track: ["all", ["==", ["get", "kind"], "track"], allowed] as FilterSpecification,
-    open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], allowed] as FilterSpecification,
+    open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], massingAllowed] as FilterSpecification,
     outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
@@ -133,18 +143,40 @@ function filtersForYear(name: string, year: number) {
   };
 }
 
+const modelLayer = "city3d-colosseum-model";
+const modelState = new WeakMap<MapLibreMap, { year: number; ready: boolean }>();
 const chronologicalFilterVersions = new WeakMap<MapLibreMap, Map<string, string>>();
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   for (const base of aqueductLayerIds) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.setFilter(id, aqueductFilter(year));
   }
-  const filters = filtersForYear(name, year);
+  if (name === "Roma") {
+    const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
+    if (hasRome && year >= 80) {
+      const current = modelState.get(map);
+      if (current) current.year = year;
+      else {
+        const request = { year, ready: false };
+        modelState.set(map, request);
+        void import("./ColosseumModel").then(({ colosseumLayer }) => {
+          if (modelState.get(map) !== request || !map.getLayer(sceneId("city3d-landmarks", "Roma"))) return;
+          map.addLayer(colosseumLayer(map, ready => {
+            if (modelState.get(map) !== request) return;
+            request.ready = ready;
+            setMonumentYear(map, name, request.year);
+          }), sceneId("city3d-landmark-points", "Roma"));
+        }).catch(() => { /* Keep dated massing as the fallback. */ });
+      }
+    } else clearColosseum(map);
+  }
+  const ready = name === "Roma" && modelState.get(map)?.ready === true;
+  const filters = filtersForYear(name, year, ready);
   if (!filters) return;
   let versions = chronologicalFilterVersions.get(map);
   if (!versions) chronologicalFilterVersions.set(map, versions = new Map());
   const standing = showMonumentAtYear(name, -Infinity, year);
-  const version = `${standing}:${filters.activeKey}`;
+  const version = `${standing}:${filters.activeKey}:${ready}`;
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
@@ -154,18 +186,26 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
   if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
+  const buried = sceneId("city3d-buried-site", name);
+  if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
 }
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels", "city3d-city-boundary"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
 }
 
+function clearColosseum(map: MapLibreMap) {
+  modelState.delete(map);
+  if (map.getLayer(modelLayer)) map.removeLayer(modelLayer);
+}
+
 export function removeSceneLayers(map: MapLibreMap, name: string) {
+  if (name === "Roma") clearColosseum(map);
   chronologicalFilterVersions.get(map)?.delete(name);
   for (const base of sceneLayerIds) {
     const id = sceneId(base, name);
@@ -196,6 +236,11 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   add("city3d-landmarks", scene.landmarks);
+  if (scene.name === "Pompeii") {
+    add("city3d-city-boundary", scene.boundary);
+    addLayer({ id: id("city3d-buried-site"), type: "line", source: id("city3d-city-boundary"),
+      layout: { visibility: "none" }, paint: { "line-color": "#8d5c36", "line-width": 2.5, "line-dasharray": [2, 1.5] } });
+  }
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
     addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
       paint: { "fill-color": "#b98b5b", "fill-opacity": 0.36 } });
@@ -220,7 +265,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
     source: id("city3d-landmarks"),
     filter: byYear.landmarks,
     paint: {
-      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", monumentColors.landmark],
+      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", ["coalesce", ["get", "stone"], monumentColors.landmark]],
       "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]],
       "fill-extrusion-opacity": 1,

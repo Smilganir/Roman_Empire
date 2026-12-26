@@ -308,7 +308,9 @@ export default function EmpireMap({
   }, [year, active3D]);
   useEffect(() => {
     const focused = focus.current;
-    if (focused && !plottedCities.current.some(city => city.ancient === focused.name)) exitCity();
+    // Stay at the Pompeii site when stepping through AD 79. Its active city
+    // marker and standing models still disappear at the eruption.
+    if (focused && focused.name !== "Pompeii" && !plottedCities.current.some(city => city.ancient === focused.name)) exitCity();
   }, [year, cities]);
 
   useEffect(() => {
@@ -363,7 +365,10 @@ export default function EmpireMap({
       !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
     focus.current = { name: city.ancient };
     setCityIdentity(city.ancient);
-    const camera = pilot ? { center: pilot.center, bearing: pilot.bearing, zoom: pilot.zoom - (map.getCanvas().clientWidth < 550 ? 0.45 : 0),
+    const narrow = map.getCanvas().clientWidth < 550;
+    const compact = narrow ? pilot?.compact : undefined;
+    const camera = pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
+      zoom: compact?.zoom ?? (pilot.zoom - (narrow ? 0.6 : 0)),
       pitch: 52, padding: { top: 74, right: 0, bottom: 0, left: 0 }, duration: 850 }
       : cityFocusCamera(map, cityPoint(city), scene, city.ancient);
     if (camera.pitch > 60) {
@@ -688,6 +693,9 @@ export default function EmpireMap({
           return [{ name: city.ancient, distance: center.distanceTo(point), inView: point.distanceTo(edge) <= radius,
             warm: x <= lonSpan * 0.55 + 0.012 && y <= latSpan * 0.55 + 0.012 }];
         }).sort((a, b) => a.name === primary ? -1 : b.name === primary ? 1 : a.distance - b.distance);
+        if (pinned === "Pompeii" && !nearest.some(city => city.name === pinned)) {
+          nearest.unshift({ name: pinned, distance: 0, inView: true, warm: true });
+        }
         visible = nearest.filter((city) => city.inView).slice(0, 8).map((city) => city.name);
         const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
         const activePilot = pinned ?? visible[0];
@@ -1268,14 +1276,16 @@ export default function EmpireMap({
             location.textContent = "Location source";
             card.append(document.createTextNode(" · "), location);
           }
-          if (detail.mass) {
+          const closer: [number, number] | undefined = detail.mass?.center ??
+            (detail.id === "colosseum" ? [12.49232, 41.89025] : undefined);
+          if (closer) {
             const inspect = document.createElement("button");
             inspect.type = "button";
             inspect.className = "monument-inspect";
             inspect.textContent = "Look closer";
             inspect.addEventListener("click", () => {
               monumentPopup.current?.remove();
-              if (detail.mass) map.easeTo({ center: detail.mass.center, zoom: 16.25, pitch: 53,
+              map.easeTo({ center: closer, zoom: detail.id === "colosseum" ? 16.45 : 16.65, pitch: 53,
                 padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 550 });
             });
             card.append(inspect);
@@ -1437,7 +1447,7 @@ export default function EmpireMap({
   }, [onHoverCity, onHoverEvent]);
 
   return (
-    <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
+    <div className="empire-map" data-city-story={active3D && !!shortStory} data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
       <div className="empire-camera-tools">
         {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded} data-mobile={mobileMap}
@@ -1478,12 +1488,13 @@ export default function EmpireMap({
       </div>
       {active3D && identity && <div className={`city-identity${shortStory ? " has-city-story" : ""}`}>
         <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity)}</div>
-        {shortStory && <p>{shortStory}</p>}
+        {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
       </div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
+        {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
       </div>}
     </div>

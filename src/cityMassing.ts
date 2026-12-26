@@ -16,9 +16,9 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
   const angle = bearing * Math.PI/180, cos = Math.cos(angle), sin = Math.sin(angle);
   const toLngLat = ([x,y]: number[]) => [lon+(x*cos+y*sin)/(111320*Math.cos(lat*Math.PI/180)),lat+(-x*sin+y*cos)/110540];
   const out: Feature[] = [];
-  const add = (rings: number[][][], top: number, base = 0, kind = "landmark") => {
+  const add = (rings: number[][][], top: number, base = 0, kind = "landmark", stone?: string) => {
     out.push({type:"Feature", geometry:{type:"Polygon",coordinates:rings.map(r => r.map(toLngLat))},
-      properties:{name:monument.title,monumentId:monument.id,from:monument.from,height:top-base,base,kind,later:false,approximate:true}});
+      properties:{name:monument.title,monumentId:monument.id,from:monument.from,height:top-base,base,kind,stone,later:false,approximate:true}});
   };
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
   if (form === "temple") {
@@ -37,6 +37,64 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       add([oval(0,y,w*0.19,w*0.19,10),oval(0,y,w*0.12,w*0.12,10).reverse()],height*0.75);
       add([oval(0,y,w*0.09,w*0.09,10)],height);
     }
+  } else if (form === "market-pavilions") {
+    const paving = "#d3b286", cap = "#f0cf9f";
+    pad([rect(0,0,w/2,d/2)]);
+    for (const x of [-0.45*w,0.45*w]) {
+      add([rect(x,0,w*0.038,d*0.47)], 1, 0, "landmark", paving);
+      for (let row=0;row<7;row++) add([oval(x,d*(row-3)*0.14,0.52,0.52,8)], height*0.55, 1, "landmark", cap);
+    }
+    for (const y of [-0.215*d,0.215*d]) {
+      const r = w*.174;
+      add([oval(0,y,r,r,8)], 1.25, 0, "landmark", paving);
+      for(let i=0;i<8;i++) {
+        const a=i*Math.PI/4;
+        add([oval(r*.82*Math.cos(a),y+r*.82*Math.sin(a),0.64,0.64,8)], height*0.75, 1.25, "landmark", cap);
+      }
+      add([oval(0,y,r*.96,r*.96,8),oval(0,y,r*.64,r*.64,8).reverse()],height, height*.75,"landmark",cap);
+    }
+  } else if (form === "theatre-stepped") {
+    const tread = "#d5b58d", landing = "#e3c69e", stage = "#eace9f";
+    const arc = (r: number) => Array.from({length:31},(_,j)=>[Math.cos(j*Math.PI/30)*w*r,Math.sin(j*Math.PI/30)*d*r*1.47-d*.15]);
+    // Open cavea with radial tiers; wider landings break the seating rows.
+    const tiers = [.49,.465,.44,.415,.379,.354,.329,.304,.268,.243,.218,.192];
+    for(let i=0;i<tiers.length-1;i++) {
+      const outer=arc(tiers[i]), inner=arc(tiers[i+1]).reverse();
+      add([[...outer,...inner,outer[0]]],height*(1-i/tiers.length),0,"landmark",(i===3||i===7)?landing:tread);
+    }
+    pad([oval(0,-d*.16,w*.177,d*.108)]);
+    add([rect(0,-d*.318,w*.365,d*.079)],1.85,0,"landmark",landing);
+    add([rect(0,-d*.365,w*.35,d*.027)],height*.52,1.85,"landmark",stage);
+    for(let i=-4;i<=4;i++) add([oval(i*w*.073,-d*.32,Math.min(1.1,w*.011),Math.min(1.1,w*.011),8)],height*.5,1.85,"landmark",landing);
+    add([rect(0,-d*.349,w*.359,d*.045)],height*.56,height*.5,"landmark",stage);
+  } else if (form === "library-facade") {
+    const stone = "#f2d5a7", masonry = "#c7a278";
+    add([rect(0,0,w*.49,d*.5)],.7,0,"landmark",masonry);
+    for(let i=0;i<4;i++) add([rect(0,-d*(.465-i*.04),w*.5,d*.035)],.9+i*.26,.65,"landmark",stone);
+    add([rect(0,d*.03,w*.455,d*.39)],height*.74,1.6,"landmark",masonry);
+    add([rect(0,-d*.36,w*.49,d*.018)],height*.48,height*.43,"landmark",stone);
+    for(const x of [-.414,-.313,-.18,-.078,.078,.18,.313,.414]) {
+      const post=oval(x*w,-d*.367,.39,.39,8);
+      add([post],height*.444,1.65,"landmark",stone);
+      add([oval(x*w,-d*.354,.36,.36,8)],height*.86,height*.48,"landmark",stone);
+    }
+    for(const x of [-.365,-.13,.13,.365]) {
+      add([rect(x*w,-d*.35,w*.095,d*.065)],height*.91,height*.856,"landmark",stone);
+      for(let i=0;i<3;i++) add([rect(x*w,-d*.346,w*(.074-i*.016),d*.054)],height*(.94+i*.025),height*(.90+i*.025),"landmark",stone);
+    }
+  } else if (form === "arch-schematic") {
+    const stone = "#eace9f";
+    for(const x of [-w*.34,w*.34]) {
+      add([rect(x,0,w*.161,d*.46)],height*.69,0,"landmark",stone);
+      add([rect(x,0,w*.168,d*.48)],1,0,"landmark",stone);
+    }
+    // The surviving inscription dates the arch; this simplified opening is a symbol, not a restoration.
+    const half=w*.19, spring=height*.59;
+    for(let i=0;i<9;i++) {
+      const dx=2*half/9, x=-half+(i+.5)*dx;
+      add([rect(x,0,dx*.501,d*.43)],height*.87,spring+height*.17*Math.sqrt(Math.max(0,1-(x/half)**2)),"landmark",stone);
+    }
+    add([rect(0,0,w*.493,d*.49)],height,height*.855,"landmark",stone);
   } else if (form === "plaza") {
     pad([oval(0,0,w/2,d/2)]);
     for(let i=0;i<32;i++) {
