@@ -6,7 +6,7 @@ import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOve
 import { cityFocusCamera } from "./cityFocus";
 import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./cityMapStyle";
-import type { CityScene } from "./city3d";
+import type { AqueductProperties, CityScene } from "./city3d";
 import {
   BLUE_TERRITORY_KEY,
   EMPEROR_COLORS,
@@ -104,6 +104,7 @@ interface Props {
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
   onDatedScene: (open: boolean) => void;
+  onAqueductYears: (years: number[]) => void;
   onHoverEvent: (event: MapEvent[] | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
 }
@@ -118,6 +119,7 @@ export default function EmpireMap({
   highlight,
   empGroup,
   onDatedScene,
+  onAqueductYears,
   onHoverEvent,
   onHoverCity,
 }: Props) {
@@ -133,6 +135,21 @@ export default function EmpireMap({
   const selectedYear = useRef(year);
   selectedYear.current = year;
   const mainScene = scenes[0];
+  const aqueductScene = mainScene?.name === "Roma" ? mainScene : undefined;
+  useEffect(() => {
+    onAqueductYears(active3D ? aqueductScene?.aqueducts?.features.map(route => route.properties.from) ?? [] : []);
+  }, [active3D, aqueductScene, onAqueductYears]);
+  const aqueductsThisYear = aqueductScene?.aqueducts?.features.filter(route => route.properties.from <= year) ?? [];
+  const frameAqueducts = () => {
+    const map = mapRef.current;
+    if (!map || !aqueductScene || !aqueductsThisYear.length) return;
+    const site = new maplibregl.LngLat(...aqueductScene.center);
+    const camera = cityFocusCamera(map, site, {
+      ...aqueductScene, boundary: { type: "FeatureCollection", features: aqueductsThisYear },
+    }, aqueductScene.name);
+    // Give the outer dashed sections and their labels room at the edges on phones.
+    map.easeTo({ ...camera, zoom: Math.max(10.5, camera.zoom - 0.55) });
+  };
   const [cityIdentity, setCityIdentity] = useState("");
   const datedScene = Boolean(scenes.some(scene => CITY_MONUMENTS[scene.name]) || CITY_MONUMENTS[cityIdentity]);
   useEffect(() => onDatedScene(datedScene), [datedScene, onDatedScene]);
@@ -1009,6 +1026,29 @@ export default function EmpireMap({
             .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
           return;
         }
+        const routes = map.getStyle().layers.map(layer => layer.id).filter(id => /^city3d-aqueduct-(line|label):/.test(id));
+        const route = routes.length ? map.queryRenderedFeatures(hitBox, { layers: routes })[0] : undefined;
+        const detailRoute = route?.properties as AqueductProperties | undefined;
+        if (detailRoute && detailRoute.from <= selectedYear.current) {
+          const card = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = `${detailRoute.name} · AD ${detailRoute.from}`;
+          const note = document.createElement("p");
+          note.textContent = detailRoute.dateNote;
+          card.append(title, note);
+          for (const [label, url] of [["Date source", detailRoute.dateSource], ["Map source", detailRoute.geometrySource]]) {
+            const source = document.createElement("a");
+            source.href = url;
+            source.target = "_blank";
+            source.rel = "noreferrer";
+            source.textContent = label;
+            if (label === "Map source") card.append(" · ");
+            card.append(source);
+          }
+          monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "240px", offset: 8 })
+            .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+          return;
+        }
       }
       cityRequest.current++;
       const hits = map.queryRenderedFeatures(e.point, {
@@ -1088,12 +1128,14 @@ export default function EmpireMap({
       <div className="empire-camera-tools">
         {mapReady && !active3D && <button type="button" className="map-oblique-toggle" aria-pressed={oblique} onClick={toggleOblique}>3D overview</button>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
+        {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
         {showReset && !active3D && !oblique && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && (cityIdentity || mainScene) && <div className="city-identity">{cityIdentity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[cityIdentity || mainScene.name] ?? cityLabel(cityIdentity || mainScene.name)}</div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
-      {(oblique || active3D) && <div className="map-relief-credit">
+      {(oblique || active3D) && <div className={active3D && aqueductsThisYear.length ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
+        {active3D && aqueductsThisYear.length > 0 && <> · Dashed aqueducts: approximate routes · <a href={asset("data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
       </div>}
     </div>
