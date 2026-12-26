@@ -1663,7 +1663,10 @@ select {
     display: grid;
     grid-template-columns: minmax(144px, max-content) minmax(0, 330px) 1fr;
     grid-template-rows: auto minmax(180px, 1fr);
-    min-height: calc(100svh - var(--landscape-timeline));
+    /* After the timeline scrolls away, the toolbar and map fill the window.
+       Let the map gain height when the mobile browser's own bars retract. */
+    min-height: 100svh;
+    min-height: 100dvh;
     column-gap: 8px;
     background: #f7f7f7;
   }
