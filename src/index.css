@@ -35,14 +35,15 @@ select {
 }
 
 .dash-fit {
+  --map-toolbar-lane: 52px;
   width: calc(1400px * var(--dash-scale, 1));
-  height: calc(1309px * var(--dash-scale, 1));
+  height: calc((1309px + var(--map-toolbar-lane)) * var(--dash-scale, 1));
 }
 
 .dash {
   position: relative;
   width: 1400px;
-  height: 1309px;
+  height: calc(1309px + var(--map-toolbar-lane));
   background: #f7f7f7;
   box-shadow: 0 0 0 1px #ddd;
   overflow: hidden;
@@ -64,8 +65,8 @@ select {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-rows: 120px 229px 924px 36px;
-  height: 1309px;
+  grid-template-rows: 120px 229px calc(924px + var(--map-toolbar-lane)) 36px;
+  height: calc(1309px + var(--map-toolbar-lane));
 }
 
 .top-bar {
@@ -100,17 +101,22 @@ select {
   position: relative;
   margin: 0 35px;
   min-height: 0;
-  height: 924px;
+  height: calc(924px + var(--map-toolbar-lane));
   background: #f4f4f4;
 }
 
-.empire-map,
 .map-canvas,
 .map-canvas.maplibregl-map {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* Keep persistent controls off the plotting surface without shrinking the map camera. */
+.empire-map {
+  position: absolute;
+  inset: var(--map-toolbar-lane) 0 0;
 }
 
 .year-block {
@@ -944,6 +950,7 @@ select {
   }
 
   .dash-fit {
+    --map-toolbar-lane: 0px;
     width: 100%;
     height: auto;
   }
@@ -1172,7 +1179,7 @@ select {
 
 .empire-camera-tools {
   position: absolute;
-  top: 12px;
+  top: calc(12px - var(--map-toolbar-lane));
   left: 12px;
   z-index: 5;
   display: flex;
@@ -1441,9 +1448,9 @@ select {
 .city-search {
   position: absolute;
   top: 10px;
-  left: 232px;
+  left: 284px;
   z-index: 7;
-  width: 252px;
+  width: 228px;
   color: #44352b;
   font: 13px/1.35 system-ui, sans-serif;
 }

@@ -1388,17 +1388,6 @@ export default function EmpireMap({
           return;
         }
       }
-      const overviewRoutes = empireAqueductHits(map, [[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], selectedYear.current);
-      if (overviewRoutes.length) {
-        const card = document.createElement("div");
-        overviewRoutes.forEach((route, i) => {
-          if (i) card.append(document.createElement("hr"));
-          aqueductDetails(card, route, `${route.place} · ${route.name} · ${route.era}`);
-        });
-        monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "250px", offset: 8 })
-          .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
-        return;
-      }
       cityRequest.current++;
       const hits = map.queryRenderedFeatures(e.point, {
         layers: [...hitLayers(), "events", "province-fill", LATE_GAP_LAYER].filter(id => map.getLayer(id)),
@@ -1406,6 +1395,21 @@ export default function EmpireMap({
       territoryPopup.current?.remove();
       const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id)
         && plottedCities.current.some(city => city.ancient === hit.properties.ancient));
+      // The city marker or its label wins over any aqueduct crossing the same spot.
+      // Aqueducts still open normally where there is no city target.
+      if (!cityHits.length) {
+        const overviewRoutes = empireAqueductHits(map, [[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], selectedYear.current);
+        if (overviewRoutes.length) {
+          const card = document.createElement("div");
+          overviewRoutes.forEach((route, i) => {
+            if (i) card.append(document.createElement("hr"));
+            aqueductDetails(card, route, `${route.place} · ${route.name} · ${route.era}`);
+          });
+          monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "250px", offset: 8 })
+            .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+          return;
+        }
+      }
       const datedEventHits = hits.filter(hit => hit.layer.id === "events"
         && isDatedBy(hit.properties.eventYear, selectedYear.current));
       const pinBodyHit = datedEventHits.some(hit => hit.geometry.type === "Point"
