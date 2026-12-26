@@ -1279,3 +1279,21 @@ select {
 }
 .roma-event-group:focus-visible { outline: 2px solid #7c332c; outline-offset: 2px; }
 .empire-map[data-buildings-active="true"] .roma-event-group { display: none; }
+
+/* Heights are symbolic, not historical buildings. Only show this key on the globe. */
+.city-area-legend {
+  position: absolute;
+  z-index: 2;
+  bottom: 36px;
+  right: 12px;
+  padding: 5px 7px 4px;
+  border: 1px solid #d9d0c2;
+  border-radius: 3px;
+  background: rgba(255, 253, 248, 0.88);
+  color: #374954;
+  font: 11px/1.2 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.city-area-legend svg { display: block; width: 106px; height: 32px; margin-top: 2px; }
+.city-area-legend svg text { fill: #374954; font-size: 9px; text-anchor: middle; }

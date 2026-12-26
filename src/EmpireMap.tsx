@@ -3,6 +3,7 @@ import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
 import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads } from "./empireOblique";
 import { cityFocusCamera } from "./cityFocus";
+import { AREA_COLUMN_LAYER, styleCityAreaColumns } from "./cityAreaColumns";
 import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
@@ -34,7 +35,7 @@ const CITY_FOCUS_PITCH = 53;
 // MapLibre's public setter merges keys instead of clearing them. An omitted original
 // style value means the documented default, so restore those keys explicitly.
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
-const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
+const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels", AREA_COLUMN_LAYER];
 const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
 
 const NO_CONQUEROR_NOTE = "Roman territory. The annexation date or who took control is uncertain.";
@@ -255,12 +256,14 @@ export default function EmpireMap({
       map.setProjection({ type: "globe" });
       showObliqueRelief(map, true);
       styleObliqueMapDetails(map, true);
+      styleCityAreaColumns(map, true, plottedCities.current);
       styleOverviewRoads(map, true, roadHighlight.current);
       frameObliqueEmpire(map);
     } else {
       obliqueView.current = false;
       showObliqueRelief(map, false);
       styleObliqueMapDetails(map, false);
+      styleCityAreaColumns(map, false, plottedCities.current);
       styleOverviewRoads(map, false, roadHighlight.current);
       map.setProjection({ type: "mercator" });
       const camera = savedCamera.current;
@@ -327,6 +330,7 @@ export default function EmpireMap({
     setOblique(false);
     showObliqueRelief(map, false);
     styleObliqueMapDetails(map, false);
+    styleCityAreaColumns(map, false, plottedCities.current);
     styleOverviewRoads(map, false, roadHighlight.current);
     map.setProjection({ type: "mercator" });
     savedCamera.current = null;
@@ -413,6 +417,7 @@ export default function EmpireMap({
       if (obliqueView.current) {
         if (!sceneVisible.current && !focus.current) {
           styleObliqueMapDetails(map, true);
+          styleCityAreaColumns(map, true, plottedCities.current);
           frameObliqueEmpire(map);
         }
         return;
@@ -467,6 +472,7 @@ export default function EmpireMap({
       if (obliqueView.current) {
         showObliqueRelief(map!, !show);
         styleObliqueMapDetails(map!, !show);
+        styleCityAreaColumns(map!, !show, plottedCities.current);
       }
       if (show) {
         for (const layer of map!.getStyle().layers ?? []) {
@@ -904,6 +910,8 @@ export default function EmpireMap({
         (map.getSource("cities") as maplibregl.GeoJSONSource).setData(cityFc);
       }
 
+      if (obliqueView.current && !sceneVisible.current) styleCityAreaColumns(map, true, plottedCities.current);
+
       const roma = plottedCities.current.find(city => city.ancient === "Roma");
       const datedEvents = events.filter(e => e.lat != null && e.lon != null && isDatedBy(e.eventYear, year));
       // Group closely spaced Roman events only. Keep the original feature and its coordinates.
@@ -976,7 +984,10 @@ export default function EmpireMap({
             },
             paint: { "text-color": "#7c332c", "text-halo-color": "#fffdf6", "text-halo-width": 1.3 },
           });
-          if (obliqueView.current && !sceneVisible.current) styleObliqueMapDetails(map, true);
+          if (obliqueView.current && !sceneVisible.current) {
+            styleObliqueMapDetails(map, true);
+            styleCityAreaColumns(map, true, plottedCities.current);
+          }
         };
         if (map.hasImage("roma-coin")) addRoma();
         else {
@@ -1252,8 +1263,11 @@ export default function EmpireMap({
       let bestDist = Infinity;
       for (const hit of cityHits) {
         const geom = hit.geometry;
-        if (geom.type !== "Point") continue;
-        const projected = map.project(geom.coordinates as [number, number]);
+        const anchor: [number, number] | null = geom.type === "Point" ? geom.coordinates as [number, number]
+          : hit.layer.id === AREA_COLUMN_LAYER && Number.isFinite(hit.properties.lon) && Number.isFinite(hit.properties.lat)
+            ? [hit.properties.lon, hit.properties.lat] : null;
+        if (!anchor) continue;
+        const projected = map.project(anchor);
         const dist = (projected.x - e.point.x) ** 2 + (projected.y - e.point.y) ** 2;
         const label = hit.layer.id.endsWith("labels") || hit.layer.id === "roma-label";
         if (label && dist > 64 && bestDist > 64) { best = hit; bestDist = 64; continue; }
@@ -1303,6 +1317,13 @@ export default function EmpireMap({
       {!active3D && aqueductLoadFailed && <div className="aqueduct-overview-key" role="status">Aqueduct layer unavailable</div>}
       {!active3D && aqueductOverview && empireAqueducts && <div className="aqueduct-overview-key">
         <i aria-hidden="true" /> Selected aqueducts · dashed routes approximate · <a href={asset(AQUEDUCT_FILE)}>AWMC / OSM · ODbL</a>
+      </div>}
+      {oblique && !active3D && <div className="city-area-legend" aria-label="City area legend. Column height is proportional to estimated archaeological area. Example values: 2, 8 and 18 square kilometers.">
+        <strong>Est. city area (km²)</strong>
+        <svg viewBox="0 0 106 29" aria-hidden="true">
+          <path d="M 9 20 V 18 H 16 V 20 Z M 44 20 V 12 H 51 V 20 Z M 82 20 V 2 H 89 V 20 Z" fill="#476c76" />
+          <text x="12.5" y="28">2</text><text x="47.5" y="28">8</text><text x="85.5" y="28">18</text>
+        </svg>
       </div>}
       {(oblique || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
