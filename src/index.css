@@ -303,6 +303,26 @@ select {
   margin: 6px auto 0;
 }
 
+.donut-center-toggle {
+  position: absolute;
+  left: 50%;
+  top: 74px;
+  transform: translate(-50%, -50%);
+  width: 62px;
+  height: 62px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.donut-center-toggle:focus-visible,
+.donut-center-toggle[aria-pressed="true"] {
+  outline: 2px solid #424242;
+  outline-offset: -3px;
+}
+
 .donut-label {
   position: absolute;
   transform: translate(-50%, -50%);

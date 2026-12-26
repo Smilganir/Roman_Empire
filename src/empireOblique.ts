@@ -111,6 +111,7 @@ export function styleOverviewRoads(map: Map, show: boolean, selected?: string | 
     if (!map.getLayer(id)) continue;
     // Keep the same ink, classification, endpoints and slice selection in both views.
     map.setPaintProperty(id, "line-width", show ? globeWidth : flatWidth);
-    map.setPaintProperty(id, "line-opacity", selected && selected !== kind ? dim : show ? globeOpacity : flatOpacity);
+    map.setPaintProperty(id, "line-opacity", selected === "all" ? (kind === "Major Road" ? 0.94 : 0.79)
+      : selected && selected !== kind ? dim : show ? globeOpacity : flatOpacity);
   }
 }

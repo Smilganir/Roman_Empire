@@ -156,11 +156,13 @@ export function RoadsPie({
   finalTotal,
   highlight,
   onClass,
+  onAllRoads,
 }: {
   stats: Stats;
   finalTotal: number;
   highlight: Highlight;
   onClass: (cls: string) => void;
+  onAllRoads: () => void;
 }) {
   const major = stats.roadKm["Major Road"] ?? 0;
   const minor = stats.roadKm["Minor Road"] ?? 0;
@@ -177,7 +179,8 @@ export function RoadsPie({
           { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
         ]}
         center={`${formatRoadK(total)}\nkm`}
-        highlightKey={highlight.roadClass}
+        highlightKey={highlight.allRoads ? null : highlight.roadClass}
+        centerToggle={{ label: "Show all roads", pressed: !!highlight.allRoads, onClick: onAllRoads }}
         onSlice={onClass}
         format={formatRoadK}
       />
@@ -226,6 +229,7 @@ function Donut<Key extends string>({
   highlightKey,
   onSlice,
   format,
+  centerToggle,
 }: {
   slices: { key: Key; label: string; value: number; color: string; inert?: boolean }[];
   center: string;
@@ -234,6 +238,7 @@ function Donut<Key extends string>({
   highlightKey?: string | null;
   onSlice: (key: Key) => void;
   format: (n: number) => string;
+  centerToggle?: { label: string; pressed: boolean; onClick: () => void };
 }) {
   const scale = finalTotal || 1;
   const current = slices.reduce((sum, slice) => sum + slice.value, 0);
@@ -293,6 +298,10 @@ function Donut<Key extends string>({
           </text>
         ))}
       </svg>
+      {centerToggle && (
+        <button type="button" className="donut-center-toggle" aria-label={centerToggle.label}
+          aria-pressed={centerToggle.pressed} onClick={centerToggle.onClick} />
+      )}
       {labels.map((s) => (
         <button
           key={s.key}

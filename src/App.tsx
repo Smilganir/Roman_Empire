@@ -73,12 +73,12 @@ export default function App() {
     return prev?.eventTitle ?? "";
   }, [data, year]);
 
-  const roadClass = highlight.roadClass;
+  const roadClass = highlight.allRoads ? null : highlight.roadClass;
   useEffect(() => {
     if (!roadClass) return;
     const clearRoadOnOutsideClick = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest("[data-road-filter]")) return;
-      setHighlight((current) => ({ ...current, roadClass: null }));
+      setHighlight((current) => current.allRoads ? current : { ...current, roadClass: null });
     };
     document.addEventListener("click", clearRoadOnOutsideClick, true);
     return () => document.removeEventListener("click", clearRoadOnOutsideClick, true);
@@ -250,8 +250,9 @@ export default function App() {
                 finalTotal={finalTotals.roadKm}
                 highlight={highlight}
                 onClass={(cls) => {
-                  setHighlight((h) => ({ ...h, roadClass: h.roadClass === cls ? null : cls }));
+                  setHighlight((h) => ({ ...h, roadClass: !h.allRoads && h.roadClass === cls ? null : cls, allRoads: false }));
                 }}
+                onAllRoads={() => setHighlight((h) => ({ ...h, allRoads: !h.allRoads }))}
               />
               <AreaPie
                 area={yearStats.territoryKm2}
