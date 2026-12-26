@@ -9,6 +9,7 @@ import type { City, Highlight, MapEvent } from "./types";
 import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
 import { VizTooltip } from "./VizTooltip";
 import { CITY_MONUMENT_YEARS } from "./cityMonuments";
+import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
 
 const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 
@@ -20,6 +21,7 @@ export default function App() {
   const [showComparison, setShowComparison] = useState(false);
   const comparisonSnapshot = showComparison ? comparisonManifest.snapshots.find((snapshot) => snapshot.year === year) : undefined;
   const { outline, failed } = useComparisonOutline(comparisonSnapshot);
+  const lateGap = useLateGap(year);
   const [datedScene, setDatedScene] = useState(false);
   const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
@@ -117,15 +119,19 @@ export default function App() {
     if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
     const territoryKm2 = { Empire: 0, Republic: 0 };
+    const territoryHatchKm2: HatchAreas = { attribution: 0, control: 0 };
     for (const { properties } of data.provinces.features) {
       const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
       if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
-      territoryKm2[territoryDisplayGroup(group)] += areaKm2;
+      const displayGroup = territoryDisplayGroup(group);
+      territoryKm2[displayGroup] += areaKm2;
+      const hatch = territoryHatch(properties, year);
+      if (displayGroup === "Republic" && hatch) territoryHatchKm2[hatch] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
     const roadKm = { "Major Road": 0, "Minor Road": 0 };
     for (const { properties } of visibleRoads.features) roadKm[properties.class] += properties.lengthKm;
-    return { ...data.stats, conquestAreasKm2, territoryKm2, roadKm, roadKmTotal: roadKm["Major Road"] + roadKm["Minor Road"] };
+    return { ...data.stats, conquestAreasKm2, territoryKm2, territoryHatchKm2, roadKm, roadKmTotal: roadKm["Major Road"] + roadKm["Minor Road"] };
   }, [data, year, visibleRoads]);
 
   const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
@@ -236,6 +242,7 @@ export default function App() {
             <EmpireMap
               provinces={data.provinces}
               comparisonOutline={outline}
+              lateGap={lateGap.extent}
               roads={visibleRoads}
               cities={data.cities}
               events={data.events}
@@ -272,6 +279,7 @@ export default function App() {
               />
               <AreaPie
                 area={yearStats.territoryKm2}
+                hatchArea={yearStats.territoryHatchKm2}
                 finalTotal={finalTotals.areaKm2}
                 highlight={highlight}
                 onGroup={(g) => {
@@ -283,7 +291,10 @@ export default function App() {
             <SizeLegend />
             <div className="attr">
               <div>Roads: undated composite within the selected borders, not the actual road network for that year. White on the rings: remaining to 117 AD. · © OpenFreeMap © OpenStreetMap</div>
-              <div><a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Regional border notes</a></div>
+              <div>
+                <a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Regional border notes</a>
+                {lateGap.failed ? " · AD 117 outline-only fill unavailable" : lateGap.extent ? " · AD 117 outline-only fill excluded from totals" : null}
+              </div>
             </div>
 
             {(hoverEvents || hoverCity) && (

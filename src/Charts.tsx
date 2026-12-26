@@ -1,6 +1,6 @@
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useId, useState, type PointerEvent } from "react";
 import {
-  BLUE_TERRITORY_LABEL,
+  REPUBLIC_DISPLAY_LABEL,
   EMPEROR_COLORS,
   GROUP_COLORS,
   ROAD_COLORS,
@@ -11,6 +11,7 @@ import {
 } from "./constants";
 import type { Highlight, Stats } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
+import { HATCH, type HatchAreas, type HatchKind } from "./territoryHatch";
 
 const COIN_FILES: Record<string, string> = {
   Rome: "rome",
@@ -45,7 +46,7 @@ export function EmperorsArea({
       (RULER_ORDER.get(a) ?? RULER_ORDER.size) - (RULER_ORDER.get(b) ?? RULER_ORDER.size)
       || a.localeCompare(b),
     )
-    .map(([name, value]) => ({ name, label: name === "Rome" ? "Rome Republic" : name, value }));
+    .map(([name, value]) => ({ name, label: name === "Rome" ? REPUBLIC_DISPLAY_LABEL : name, value }));
 
   const max = 2_000_000;
   const [tip, setTip] = useState<{
@@ -194,11 +195,13 @@ export function RoadsPie({
 
 export function AreaPie({
   area,
+  hatchArea,
   finalTotal,
   highlight,
   onGroup,
 }: {
   area: Record<"Empire" | "Republic", number>;
+  hatchArea: HatchAreas;
   finalTotal: number;
   highlight: Highlight;
   onGroup: (g: "Empire" | "Republic") => void;
@@ -206,15 +209,17 @@ export function AreaPie({
   const total = area.Empire + area.Republic;
   const slices = [
     { key: "Empire", label: "Empire", value: area.Empire, color: GROUP_COLORS.Empire },
-    { key: "Republic", label: BLUE_TERRITORY_LABEL, value: area.Republic, color: GROUP_COLORS.Republic },
+    { key: "Republic", label: REPUBLIC_DISPLAY_LABEL, value: area.Republic, color: GROUP_COLORS.Republic, hatchArea },
   ] as const;
+  const hasHatch = hatchArea.attribution > 0 || hatchArea.control > 0;
+  const explain = "Teal includes historical Republican holdings plus later land not attributed to a ruler. Close hatching marks uncertain direct control; spaced hatching marks unassigned date or ruler. The AD 117 outline-only fill is not counted.";
   return (
-    <div className="donut-card">
+    <div className="donut-card" data-territory-donut>
       <h2>Territory area</h2>
-      <div className="donut-note" title="The sum of polygon areas displayed for the selected year, Blue includes Republican territory and later land with no conquest attributed to a specific ruler.">Sum of shown polygons</div>
+      <div className="donut-note" title={explain}>Sum of shown polygons</div>
       <Donut
         finalTotal={finalTotal}
-        summary={`${formatAreaPie(total)} square km of polygons shown of ${formatAreaPie(finalTotal)} square km in 117 AD`}
+        summary={`${formatAreaPie(total)} square km of story polygons shown of ${formatAreaPie(finalTotal)} square km at AD 117. ${explain}${hasHatch ? ` Hatched area: ${hatchArea.attribution.toLocaleString("en-US", { maximumFractionDigits: 0 })} square km unassigned; ${hatchArea.control.toLocaleString("en-US", { maximumFractionDigits: 0 })} square km uncertain direct control.` : ""}`}
         slices={[...slices]}
         center={`${formatAreaPie(total)}\nsq km`}
         highlightKey={highlight.group}
@@ -235,7 +240,7 @@ function Donut<Key extends string>({
   format,
   centerToggle,
 }: {
-  slices: { key: Key; label: string; value: number; color: string; labelColor?: string; inert?: boolean }[];
+  slices: { key: Key; label: string; value: number; color: string; labelColor?: string; hatchArea?: HatchAreas; inert?: boolean }[];
   center: string;
   finalTotal: number;
   summary: string;
@@ -247,6 +252,9 @@ function Donut<Key extends string>({
   const scale = finalTotal || 1;
   const current = slices.reduce((sum, slice) => sum + slice.value, 0);
   const r = 52;
+  const patternId = useId();
+  const hatchKinds: HatchKind[] = ["attribution", "control"];
+  const hasPattern = slices.some(s => s.hatchArea);
   let offset = 0;
   // Fixed-side labels stay clear of the white remainder and don't jump when the year changes.
   const labels = slices.map((s, index) => ({ ...s,
@@ -257,9 +265,19 @@ function Donut<Key extends string>({
     const angle = (fraction - 0.25) * 2 * Math.PI;
     return `${84 + r * Math.cos(angle)} ${84 + r * Math.sin(angle)}`;
   };
+  const arc = (start: number, end: number) => end - start >= 1
+    ? `M ${point(start)} A ${r} ${r} 0 1 1 ${point(start + 0.5)} A ${r} ${r} 0 1 1 ${point(start)}`
+    : `M ${point(start)} A ${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${point(end)}`;
   return (
     <div className="donut-plot" role="group" aria-label={summary} data-current={current} data-final={finalTotal}>
       <svg viewBox="0 0 168 168" width="148" height="148" aria-hidden="true">
+        {hasPattern && <defs>{hatchKinds.map(kind => {
+          const { spacing, weight, opacity, ink } = HATCH[kind];
+          return <pattern key={kind} id={`${patternId}-${kind}`} width={spacing} height={spacing} patternUnits="userSpaceOnUse">
+            <path d={`M -1 -1 L ${spacing + 1} ${spacing + 1} M -1 ${spacing - 1} L 1 ${spacing + 1} M ${spacing - 1} -1 L ${spacing + 1} 1`}
+              stroke={ink} strokeOpacity={opacity} strokeWidth={weight} />
+          </pattern>;
+        })}</defs>}
         <circle cx="84" cy="84" r={r} fill="none" stroke="#dedbd7" strokeWidth="24" pointerEvents="none" />
         <circle cx="84" cy="84" r={r} fill="none" stroke="#fff" strokeWidth="22" pointerEvents="none" />
         {slices.map((s) => {
@@ -269,22 +287,32 @@ function Donut<Key extends string>({
           if (frac <= 0) return null;
           // Use actual arcs so each pointer hit belongs to the painted slice,
           // rather than overlapping full-circle elements with dashed strokes.
-          const d = frac >= 1
-            ? `M ${point(start)} A ${r} ${r} 0 1 1 ${point(start + 0.5)} A ${r} ${r} 0 1 1 ${point(start)}`
-            : `M ${point(start)} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${point(offset)}`;
+          const opacity = highlightKey && highlightKey !== s.key ? 0.3 : 1;
+          const paths = [];
+          let end = offset;
+          for (const kind of hatchKinds) {
+            const value = s.hatchArea?.[kind] ?? 0;
+            if (value <= 0) continue;
+            const begin = Math.max(start, end - value / scale);
+            paths.push(<path key={kind} data-hatch={kind} data-area={value} data-fraction={end - begin}
+              d={arc(begin, end)} fill="none" stroke={`url(#${patternId}-${kind})`}
+              strokeWidth="22" pointerEvents="none" />);
+            end = begin;
+          }
           return (
+            <g key={s.key} opacity={opacity}>
             <path
-              key={s.key}
-              d={d}
+              d={arc(start, offset)}
               data-slice={s.key}
               data-fraction={frac}
               fill="none"
               stroke={s.color}
               strokeWidth="22"
-              opacity={highlightKey && highlightKey !== s.key ? 0.3 : 1}
               style={{ cursor: s.inert ? "default" : "pointer" }}
               onClick={s.inert ? undefined : () => onSlice(s.key)}
             />
+            {paths}
+            </g>
           );
         })}
         <circle cx="84" cy="84" r="36" fill="#fbfbfb" />

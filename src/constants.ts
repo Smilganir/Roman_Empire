@@ -97,8 +97,7 @@ export type TerritoryGroup = "Empire" | "Republic";
 export function territoryDisplayGroup(group: TerritoryGroup | null): TerritoryGroup {
   return group ?? "Republic";
 }
-export const BLUE_TERRITORY_LABEL = "No ruler assigned";
-export const BLUE_TERRITORY_KEY = "Blue: no conquest attributed to a specific ruler";
+export const REPUBLIC_DISPLAY_LABEL = "Roman Republic";
 
 export const GROUP_COLORS = {
   Republic: "#809a9e",

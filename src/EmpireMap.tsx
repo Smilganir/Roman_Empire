@@ -8,7 +8,6 @@ import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./ci
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import {
-  BLUE_TERRITORY_KEY,
   EMPEROR_COLORS,
   EVENT_MARKER,
   GROUP_COLORS,
@@ -25,6 +24,7 @@ import {
   territoryDisplayGroup,
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
+import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 
 const CITY3D_ZOOM = 10.4;
 const PAN_SCAN_MS = 120;
@@ -38,7 +38,7 @@ const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "ob
 const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
 
 const NO_CONQUEROR_NOTE = "Roman territory. The annexation date or who took control is uncertain.";
-const PITYUSES_NOTE = "Ibiza had a treaty of alliance with Rome. Blue here does not indicate direct Roman rule.";
+const PITYUSES_NOTE = "Ibiza was a treaty city before becoming a Roman municipality under the Flavians. Early hatching does not claim direct administration or date its start.";
 
 function addWaterWaves(map: Map) {
   const water = map.getStyle().layers.find(layer => layer.id === "water");
@@ -129,6 +129,7 @@ interface Props {
   provinces: GeoJSON.FeatureCollection<GeoJSON.Geometry, ProvinceProps>;
   roads: GeoJSON.FeatureCollection;
   comparisonOutline: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon> | null;
+  lateGap: LateGap | null;
   cities: City[];
   events: MapEvent[];
   year: number;
@@ -144,6 +145,7 @@ export default function EmpireMap({
   provinces,
   roads,
   comparisonOutline,
+  lateGap,
   cities,
   events,
   year,
@@ -189,6 +191,8 @@ export default function EmpireMap({
   const [cityIdentity, setCityIdentity] = useState("");
   const datedScene = Boolean(scenes.some(scene => CITY_MONUMENTS[scene.name]) || CITY_MONUMENTS[cityIdentity]);
   useEffect(() => onDatedScene(datedScene), [datedScene, onDatedScene]);
+  const liveHighlight = useRef(highlight);
+  liveHighlight.current = highlight;
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
@@ -687,6 +691,7 @@ export default function EmpireMap({
             properties: {
               ...f.properties,
               displayGroup,
+              territoryHatch: territoryHatch(f.properties, year) ?? "",
               selected,
               white,
               color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
@@ -1010,13 +1015,14 @@ export default function EmpireMap({
         ["get", "dim"], roadDim ? 0.09 : 0.28,
         roadDim ? 0.15 : 0.81,
       ]);
+      updateTerritoryHatches(map, lateGap, highlight, active3D || sceneVisible.current);
       refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
     return () => { map.off("load", apply); };
-  }, [provinces, roads, cities, events, year, highlight, empGroup]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1174,7 +1180,7 @@ export default function EmpireMap({
       }
       cityRequest.current++;
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: [...hitLayers(), "events", "province-fill"].filter(id => map.getLayer(id)),
+        layers: [...hitLayers(), "events", "province-fill", LATE_GAP_LAYER].filter(id => map.getLayer(id)),
       });
       territoryPopup.current?.remove();
       const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id)
@@ -1197,13 +1203,38 @@ export default function EmpireMap({
           ? hits.find((hit) => hit.layer.id === "province-fill")?.properties as ProvinceProps | undefined
           : undefined;
         const missingAttribution = province?.group == null && !!province?.sourceScope;
+        const sourceGap = !province && !datedEventHits.length && !sceneVisible.current &&
+          !liveHighlight.current.emperor && liveHighlight.current.group !== "Empire"
+          ? hits.find(hit => hit.layer.id === LATE_GAP_LAYER)?.properties as LateGapProperties | undefined
+          : undefined;
+        if (sourceGap) {
+          onHoverEvent(null);
+          onHoverCity(null);
+          const card = document.createElement("div");
+          const heading = document.createElement("strong");
+          heading.textContent = sourceGap.name;
+          const note = document.createElement("p");
+          note.textContent = sourceGap.kind === "control"
+            ? "The AWMC outline includes the island, but Roman objects show contact and trade, not direct occupation. Excluded from story-map totals."
+            : "Reconstructed AD 117 extent only. No province, ruler or acquisition date is assigned; not included in story-map totals.";
+          const methods = document.createElement("a");
+          methods.href = asset("data/story-border-method.html");
+          methods.target = "_blank";
+          methods.rel = "noreferrer";
+          methods.textContent = "Regional border notes";
+          card.append(heading, note, methods);
+          territoryPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true,
+            maxWidth: "220px", offset: 8,
+          }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+          return;
+        }
         if (province && (missingAttribution || isMainlandIberia(province.name))) {
           const pityuses = province.name.startsWith("Pityuses · ");
           onHoverEvent(null);
           onHoverCity(null);
           const card = document.createElement("div");
           const heading = document.createElement("strong");
-          heading.textContent = pityuses ? "Ibiza and Formentera" : missingAttribution
+          heading.textContent = pityuses ? "Ibiza (Ebusus)" : missingAttribution
             ? province.displayLabel ?? province.name : "Hispania";
           const text = document.createElement("p");
           text.textContent = pityuses ? PITYUSES_NOTE : missingAttribution ? NO_CONQUEROR_NOTE : IBERIA_NOTE;
@@ -1260,7 +1291,6 @@ export default function EmpireMap({
   return (
     <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique}>
       <div className="map-canvas" ref={ref} />
-      {!active3D && !oblique && !highlight.emperor && <div className="blue-territory-key"><i aria-hidden="true" style={{ background: EMPEROR_COLORS.Rome }} />{BLUE_TERRITORY_KEY}</div>}
       <div className="empire-camera-tools">
         {mapReady && !active3D && <button type="button" className="map-oblique-toggle" aria-pressed={oblique} onClick={toggleOblique}>3D overview</button>}
         {!active3D && empireAqueducts && <button type="button" className="map-oblique-toggle map-aqueduct-toggle" aria-pressed={aqueductOverview} onClick={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }}>Aqueducts</button>}
