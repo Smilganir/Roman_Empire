@@ -10,6 +10,7 @@ import type { CityScene } from "./city3d";
 import {
   BLUE_TERRITORY_KEY,
   EMPEROR_COLORS,
+  EVENT_MARKER,
   GROUP_COLORS,
   MAP_BOUNDS,
   MAP_VIEW_BOUNDS,
@@ -69,6 +70,31 @@ function addWaterWaves(map: Map) {
     "source-layer": water["source-layer"], filter: water.filter,
     paint: { "fill-pattern": image, "fill-opacity": 0.5 },
   }, map.getLayer("waterway") ? "waterway" : undefined);
+}
+
+function addEventPinImage(map: Map) {
+  if (map.hasImage("event-pin")) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = 36;
+  canvas.height = 48;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.scale(2, 2);
+  const pin = new Path2D("M9 23 C7.6 21.3 1.7 14 1.7 9.1 A7.3 7.3 0 0 1 16.3 9.1 C16.3 14 10.4 21.3 9 23 Z");
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = "#fff8f1";
+  ctx.stroke(pin);
+  ctx.fillStyle = EVENT_MARKER.fill;
+  ctx.fill(pin);
+  ctx.lineWidth = 1.15;
+  ctx.strokeStyle = EVENT_MARKER.edge;
+  ctx.stroke(pin);
+  ctx.beginPath();
+  ctx.arc(9, 8.9, 2.2, 0, Math.PI * 2);
+  ctx.fillStyle = EVENT_MARKER.edge;
+  ctx.fill();
+  map.addImage("event-pin", ctx.getImageData(0, 0, 36, 48), { pixelRatio: 2 });
 }
 
 function isMainlandIberia(name: unknown): boolean {
@@ -878,15 +904,19 @@ export default function EmpireMap({
       }
 
       if (!map.getLayer("events")) {
+        addEventPinImage(map);
         map.addLayer({
           id: "events",
-          type: "circle",
+          type: "symbol",
           source: "events",
-          paint: {
-            "circle-color": "#e15759",
-            "circle-radius": 5,
-            "circle-stroke-color": "#fff",
-            "circle-stroke-width": 1.5,
+          layout: {
+            "icon-image": "event-pin",
+            "icon-anchor": "bottom",
+            "icon-size": ["interpolate", ["linear"], ["zoom"], 3, 0.67, 8, 0.87],
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
+            "icon-pitch-alignment": "viewport",
+            "icon-rotation-alignment": "viewport",
           },
         });
       } else {

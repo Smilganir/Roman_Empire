@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
-import { YEAR_VALUES, asset } from "./constants";
-import type { Emperor, Highlight, TimelineRow } from "./types";
+import { EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
+import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
 
 const RULE_MIN = -79;
@@ -136,6 +136,7 @@ interface Props {
   year: number;
   emperors: Emperor[];
   timeline: TimelineRow[];
+  mapEvents: MapEvent[];
   stepperYears: number[];
   highlight: Highlight;
   onYear: (year: number) => void;
@@ -147,6 +148,7 @@ export default function Timeline({
   year,
   emperors,
   timeline,
+  mapEvents,
   stepperYears,
   highlight,
   onYear,
@@ -168,6 +170,19 @@ export default function Timeline({
     }
     return map;
   }, [timeline]);
+
+  const mappedYears = useMemo(() => {
+    const byYear = new Map<number, Set<string>>();
+    for (const event of mapEvents) {
+      const y = event.eventYear;
+      if (y == null || !Number.isFinite(y) || y < RULE_MIN || y > RULE_MAX || event.lat == null || event.lon == null) continue;
+      const titles = byYear.get(y) ?? new Set<string>();
+      titles.add(event.event);
+      byYear.set(y, titles);
+    }
+    return byYear;
+  }, [mapEvents]);
+  const axisYears = useMemo(() => [...new Set([...YEAR_VALUES, ...mappedYears.keys()])].sort((a, b) => a - b), [mappedYears]);
 
   useEffect(() => {
     if (!tip?.sticky) return;
@@ -224,21 +239,25 @@ export default function Timeline({
             }}
           >
             <div className="axis-line" />
-            {YEAR_VALUES.map((y) => {
+            {axisYears.map((y) => {
               const info = tickInfo.get(y);
-              const node = info ? (
+              const mapped = mappedYears.get(y);
+              const titles = new Set([...(mapped ?? []), ...(info?.titles ?? [])]);
+              const node = info || mapped ? (
                 <>
-                  <div className="viz-tip-title">{info.date}</div>
-                  {[...info.titles].map((title) => <div className="viz-tip-body" key={title}>{title}</div>)}
+                  <div className="viz-tip-title">{info?.date || `${Math.abs(y)} ${y < 0 ? "BC" : "AD"}`}</div>
+                  {[...(titles ?? [])].map((title) => <div className="viz-tip-body" key={title}>{title}</div>)}
                 </>
               ) : null;
               return (
                 <span
                   key={y}
-                  className="axis-tick"
+                  className={`axis-tick${mapped ? " axis-tick-mapped" : ""}`}
                   style={{ left: `${pct(y)}%` }}
                   {...(node ? hoverProps(node) : {})}
-                />
+                >
+                  {mapped && <i className="axis-map-event" style={{ backgroundColor: EVENT_MARKER.fill, borderColor: EVENT_MARKER.edge }} aria-hidden="true" />}
+                </span>
               );
             })}
             {AXIS_MARKS.map((m) => {

@@ -619,6 +619,19 @@ select {
   background: #b7bcbc;
 }
 
+.axis-tick-mapped { z-index: 2; }
+.axis-map-event {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border: 1px solid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff8f1;
+  pointer-events: none;
+}
+
 .axis-bronze {
   position: absolute;
   top: 60px;
