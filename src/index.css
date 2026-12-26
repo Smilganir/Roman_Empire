@@ -1373,3 +1373,20 @@ select {
 @media (prefers-reduced-motion: reduce) { .map-event-arrival { display: none; } }
 .roma-event-group:focus-visible { outline: 2px solid #7c332c; outline-offset: 2px; }
 .empire-map[data-buildings-active="true"] .roma-event-group { display: none; }
+
+/* On mobile the trigger stays at the map's top-left; the drawer opens below it. */
+.map-layer-panel[data-mobile="false"] .map-layer-collapse { order: 1; }
+.map-layer-panel[data-mobile="true"] {
+  --map-switch-width: 116px;
+  display: grid;
+  gap: 5px;
+}
+.map-layer-panel[data-mobile="true"] .map-layer-stack { grid-template-columns: var(--map-switch-width); }
+.map-layer-panel[data-mobile="true"] .map-layer-switch { min-height: 40px; }
+.map-layer-panel[data-mobile="true"] .map-layer-collapse { width: 44px; height: 44px; border-radius: 50%; }
+.empire-camera-tools:has(.map-layer-panel[data-mobile="true"]) .map-reset {
+  position: absolute;
+  top: 0;
+  left: 50px;
+  min-height: 44px;
+}

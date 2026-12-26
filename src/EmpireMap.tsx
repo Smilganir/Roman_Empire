@@ -26,6 +26,7 @@ import {
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 
+const MOBILE_MAP_QUERY = "(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
 const CITY3D_ZOOM = 10.4;
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
@@ -195,7 +196,18 @@ export default function EmpireMap({
   const [mapReady, setMapReady] = useState(false);
   const [polygonsVisible, setPolygonsVisible] = useState(true);
   const [eventsVisible, setEventsVisible] = useState(true);
-  const [layersExpanded, setLayersExpanded] = useState(true);
+  const [mobileMap, setMobileMap] = useState(() => window.matchMedia(MOBILE_MAP_QUERY).matches);
+  const [desktopLayersOpen, setDesktopLayersOpen] = useState(true);
+  const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
+  const layersExpanded = mobileMap ? mobileLayersOpen : desktopLayersOpen;
+  const setLayersExpanded = mobileMap ? setMobileLayersOpen : setDesktopLayersOpen;
+  const layerButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const query = window.matchMedia(MOBILE_MAP_QUERY);
+    const update = () => setMobileMap(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const [roadsVisible, setRoadsVisible] = useState(true);
   const [mountainsVisible, setMountainsVisible] = useState(true);
   const [citiesVisible, setCitiesVisible] = useState(true);
@@ -744,7 +756,7 @@ export default function EmpireMap({
     const map = mapRef.current;
     if (!map || !mapReady || lastFramedStoryYear.current === year) return;
     lastFramedStoryYear.current = year;
-    if (!window.matchMedia("(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)").matches || active3D || obliqueView.current || focus.current) return;
+    if (!window.matchMedia(MOBILE_MAP_QUERY).matches || active3D || obliqueView.current || focus.current) return;
     const bounds = boundsForNewTerritory(provinces, year);
     if (!bounds) return;
     const h = map.getCanvas().clientHeight;
@@ -1414,7 +1426,20 @@ export default function EmpireMap({
     <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
       <div className="empire-camera-tools">
-        {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded}>
+        {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded} data-mobile={mobileMap}
+          onKeyDown={event => {
+            if (event.key !== "Escape" || !layersExpanded) return;
+            event.stopPropagation();
+            setLayersExpanded(false);
+            layerButton.current?.focus();
+          }}>
+          <button ref={layerButton} type="button" className="map-layer-collapse" aria-expanded={layersExpanded}
+            aria-controls="map-layer-switches" aria-label={layersExpanded ? "Collapse map layers" : "Expand map layers"}
+            title={layersExpanded ? "Collapse map layers" : "Expand map layers"} onClick={() => setLayersExpanded(on => !on)}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d={mobileMap
+              ? (layersExpanded ? "m5 5 10 10M15 5 5 15" : "M3 5h14M3 10h14M3 15h14")
+              : (layersExpanded ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6")} /></svg>
+          </button>
           <div id="map-layer-switches" className="map-layer-stack" role="group" aria-label="Map layers" hidden={!layersExpanded}>
             <LayerSwitch label="3D" checked={oblique} onChange={toggleOblique} />
             <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
@@ -1432,11 +1457,6 @@ export default function EmpireMap({
             }} />
             {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
           </div>
-          <button type="button" className="map-layer-collapse" aria-expanded={layersExpanded}
-            aria-controls="map-layer-switches" aria-label={layersExpanded ? "Collapse map layers" : "Expand map layers"}
-            title={layersExpanded ? "Collapse map layers" : "Expand map layers"} onClick={() => setLayersExpanded(on => !on)}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d={layersExpanded ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
-          </button>
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
         {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
