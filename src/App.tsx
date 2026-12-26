@@ -40,6 +40,43 @@ export default function App() {
   const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
   const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
+  const [eventTipPos, setEventTipPos] = useState({ x: 0, y: 0 });
+  const eventAnchor = useRef("");
+  const eventClose = useRef<number | undefined>(undefined);
+  const cancelEventClose = () => window.clearTimeout(eventClose.current);
+  const closeEventNow = () => {
+    cancelEventClose();
+    eventAnchor.current = "";
+    setHoverEvents(null);
+  };
+  const delayEventClose = () => {
+    cancelEventClose();
+    eventClose.current = window.setTimeout(() => {
+      const card = document.querySelector(".map-event-tip");
+      if (!card?.matches(":hover, :focus-within")) closeEventNow();
+    }, 500);
+  };
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest(".map-event-tip, .roma-event-group, .maplibregl-canvas")) return;
+      cancelEventClose();
+      eventAnchor.current = "";
+      setHoverEvents(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      cancelEventClose();
+      eventAnchor.current = "";
+      setHoverEvents(null);
+    };
+    window.addEventListener("pointerdown", dismiss);
+    window.addEventListener("keydown", escape);
+    return () => {
+      cancelEventClose();
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", escape);
+    };
+  }, []);
 
   useEffect(() => {
     loadData()
@@ -92,7 +129,7 @@ export default function App() {
 
   function chooseYear(next: number, fromArrow = false) {
     if (fromArrow) setArrowFocus({ year: next });
-    setHoverEvents(null);
+    closeEventNow();
     setHoverCity(null);
     setYear(next);
   }
@@ -242,8 +279,13 @@ export default function App() {
               onDatedScene={setDatedScene}
               onAqueductYears={setAqueductYears}
               onHoverEvent={(ev, pt) => {
+                if (!ev || !pt) { delayEventClose(); return; }
+                cancelEventClose();
+                const key = ev.map(e => e.id ?? e.event).join("|");
+                if (key === eventAnchor.current) return;
+                eventAnchor.current = key;
+                setEventTipPos(pt);
                 setHoverEvents(ev);
-                if (pt) setTipPos(pt);
               }}
               onHoverCity={(city, pt) => {
                 setHoverCity(city);
@@ -284,45 +326,39 @@ export default function App() {
               {lateGap.failed && <span role="status"> · AD 117 outline-only fill unavailable</span>}
             </div>
 
-            {(hoverEvents || hoverCity) && (
+            {hoverEvents && (
+              <VizTooltip x={eventTipPos.x} y={eventTipPos.y} interactive={{ label: "Map events", onEnter: cancelEventClose, onLeave: delayEventClose }}>
+                <MapEventDetails key={hoverEvents.map(e => e.id ?? e.event).join("|")} events={hoverEvents} />
+              </VizTooltip>
+            )}
+            {hoverCity && !hoverEvents && (
               <VizTooltip x={tipPos.x} y={tipPos.y}>
-                {hoverEvents?.map((event) => (
-                  <div className="map-event-entry" key={event.id ?? event.event}>
-                    <div>{event.yearLabel}</div>
-                    <b>{event.event}</b>
-                    {event.cloudinaryUrl && <img src={event.cloudinaryUrl} alt="" />}
-                  </div>
-                ))}
-                {hoverCity && (
-                  <>
-                    <b>{hoverCity.displayName ?? hoverCity.ancient}</b>
-                    <div>
-                      <span className="muted">Catalogue region: </span>
-                      <b>{hoverCity.province}</b>
-                    </div>
-                    <div>
-                      <span className="muted">Archaeological area estimate: </span>
-                      <b>{hoverCity.area == null ? "Not recorded" : `${hoverCity.area.toFixed(2)} km²`}</b>
-                    </div>
-                    <div>
-                      <span className="muted">Oxford catalogue start: </span>
-                      <b>{cityStartLabel(hoverCity.startDate) || "Not dated"}</b>
-                    </div>
-                    <div className="muted">Catalogue dates are not necessarily founding dates; area is not measured for the selected year.</div>
-                    {hoverCity.historyNote && <div className="city-history-note">{hoverCity.historyNote}</div>}
-                    {hoverCity.endDate != null && (
-                      <div><span className="muted">Oxford catalogue end: </span><b>{cityStartLabel(hoverCity.endDate)}</b></div>
-                    )}
-                    <div>
-                      <span className="muted">Modern Toponym: </span>
-                      <b>{hoverCity.modern}</b>
-                    </div>
-                    <div>
-                      <span className="muted">Modern Country: </span>
-                      <b>{hoverCity.country}</b>
-                    </div>
-                  </>
+                <b>{hoverCity.displayName ?? hoverCity.ancient}</b>
+                <div>
+                  <span className="muted">Catalogue region: </span>
+                  <b>{hoverCity.province}</b>
+                </div>
+                <div>
+                  <span className="muted">Archaeological area estimate: </span>
+                  <b>{hoverCity.area == null ? "Not recorded" : `${hoverCity.area.toFixed(2)} km²`}</b>
+                </div>
+                <div>
+                  <span className="muted">Oxford catalogue start: </span>
+                  <b>{cityStartLabel(hoverCity.startDate) || "Not dated"}</b>
+                </div>
+                <div className="muted">Catalogue dates are not necessarily founding dates; area is not measured for the selected year.</div>
+                {hoverCity.historyNote && <div className="city-history-note">{hoverCity.historyNote}</div>}
+                {hoverCity.endDate != null && (
+                  <div><span className="muted">Oxford catalogue end: </span><b>{cityStartLabel(hoverCity.endDate)}</b></div>
                 )}
+                <div>
+                  <span className="muted">Modern Toponym: </span>
+                  <b>{hoverCity.modern}</b>
+                </div>
+                <div>
+                  <span className="muted">Modern Country: </span>
+                  <b>{hoverCity.country}</b>
+                </div>
               </VizTooltip>
             )}
           </div>
@@ -371,6 +407,16 @@ export default function App() {
               <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
             </> : <>
               <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <h3>Event image credits</h3>
+              <ul>
+                {data.events.filter(event => event.imageAsset && event.imageUrl).map(event => (
+                  <li key={event.id}>
+                    <a href={event.imageUrl!}>{event.imageCaption}</a> · {event.imageAuthor} · {event.imageLicenseUrl
+                      ? <a href={event.imageLicenseUrl}>{event.imageLicense}</a>
+                      : event.imageLicense}. Resized and converted to WebP.
+                  </li>
+                ))}
+              </ul>
               <h3>Borders and area</h3>
               <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
               <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>
@@ -387,5 +433,38 @@ export default function App() {
       </div>
       </div>
     </div>
+  );
+}
+
+function MapEventDetails({ events }: { events: MapEvent[] }) {
+  const [selected, setSelected] = useState(events.length - 1);
+  const event = events[selected];
+  return (
+    <>
+      {events.length > 1 && (
+        <label className="map-event-picker">
+          <span>{events.length} events at this point</span>
+          <select aria-label="Event shown" value={selected} onChange={e => setSelected(Number(e.target.value))}>
+            {events.map((entry, index) => <option key={entry.id ?? entry.event} value={index}>{entry.yearLabel}: {entry.event}</option>)}
+          </select>
+        </label>
+      )}
+      <div className="map-event-entry">
+        <div>{event.yearLabel}</div>
+        <b>{event.event}</b>
+        {event.locationNote && <div className="map-event-location">{event.locationNote}</div>}
+        {event.imageAsset && event.imageUrl && (
+          <figure className="map-event-figure" key={event.imageAsset}>
+            <img src={asset(event.imageAsset)} alt={event.imageCaption ?? ""} />
+            <figcaption>
+              {event.imageCaption} · {event.imageAuthor}<br />
+              Source: <a href={event.imageUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a> · {event.imageLicenseUrl
+                ? <a href={event.imageLicenseUrl} target="_blank" rel="noreferrer">{event.imageLicense}</a>
+                : event.imageLicense}
+            </figcaption>
+          </figure>
+        )}
+      </div>
+    </>
   );
 }

@@ -6,11 +6,13 @@ export function VizTooltip({
   y,
   children,
   wide,
+  interactive,
 }: {
   x: number;
   y: number;
   children: ReactNode;
   wide?: boolean;
+  interactive?: { label: string; onEnter: () => void; onLeave: () => void };
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -34,19 +36,26 @@ export function VizTooltip({
     place();
     const frame = requestAnimationFrame(place);
     void document.fonts?.ready.then(place);
-    return () => cancelAnimationFrame(frame);
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [x, y, children]);
 
   return createPortal(
     <div
       ref={ref}
-      className={`viz-tip${wide ? " wide" : ""}`}
+      className={`viz-tip${wide ? " wide" : ""}${interactive ? " map-event-tip" : ""}`}
       style={{
         left: pos?.left ?? 8,
         top: pos?.top ?? 8,
         visibility: pos ? "visible" : "hidden",
       }}
-      role="tooltip"
+      role={interactive ? "dialog" : "tooltip"}
+      aria-label={interactive?.label}
+      onPointerEnter={interactive?.onEnter}
+      onPointerLeave={interactive?.onLeave}
+      onFocus={interactive?.onEnter}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) interactive?.onLeave(); }}
     >
       {children}
     </div>,
