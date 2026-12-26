@@ -123,7 +123,7 @@ function readFlatCamera(map: Map): FlatCamera {
     padding: map.getPadding(), minZoom: map.getMinZoom() };
 }
 
-function isMappedCity(city: City, year: number): city is MappedCity {
+export function isMappedCity(city: City, year: number): city is MappedCity {
   const { lon, lat, startDate, endDate } = city;
   return lon != null && lat != null &&
     lon > MAP_BOUNDS.minLon && lon < MAP_BOUNDS.maxLon &&
@@ -153,6 +153,7 @@ interface Props {
   year: number;
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
+  citySearchSelection: { city: City } | null;
   onDatedScene: (open: boolean) => void;
   onAqueductYears: (years: number[]) => void;
   onHoverEvent: (event: MapEvent[] | null, point?: { x: number; y: number }) => void;
@@ -184,6 +185,7 @@ export default function EmpireMap({
   year,
   highlight,
   empGroup,
+  citySearchSelection,
   onDatedScene,
   onAqueductYears,
   onHoverEvent,
@@ -393,12 +395,22 @@ export default function EmpireMap({
       pitch: 48, bearing: cityVenue.bearing, padding: {top:112,bottom:42,left:0,right:0}, duration: 660 }, { cityFocus: identity });
   }
 
+  const consumedSearchSelection = useRef<typeof citySearchSelection>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !citySearchSelection || citySearchSelection === consumedSearchSelection.current) return;
+    consumedSearchSelection.current = citySearchSelection;
+    const city = plottedCities.current.find(candidate => candidate === citySearchSelection.city);
+    if (city) void openCity(map, city);
+  }, [mapReady, citySearchSelection]);
+
   async function openCity(map: Map, city: MappedCity) {
     setVenueCity("");
     const request = ++cityRequest.current;
     hoverRefs.current.onHoverCity(null);
     hoverRefs.current.onHoverEvent(null);
     territoryPopup.current?.remove();
+    monumentPopup.current?.remove();
     map.stop();
     if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
     const pilot = CITY_PILOTS[city.ancient];

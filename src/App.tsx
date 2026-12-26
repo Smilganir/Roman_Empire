@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
+import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
@@ -21,6 +22,7 @@ export default function App() {
   const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
   const [highlight, setHighlight] = useState<Highlight>({});
   const lateGap = useLateGap(year);
+  const [citySearchSelection, setCitySearchSelection] = useState<{ city: City } | null>(null);
   const [datedScene, setDatedScene] = useState(false);
   const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
@@ -226,6 +228,7 @@ export default function App() {
               )}
             </div>
 
+            <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })} />
             <EmpireMap
               provinces={data.provinces}
               lateGap={lateGap.extent}
@@ -235,6 +238,7 @@ export default function App() {
               year={year}
               highlight={highlight}
               empGroup={empGroup}
+              citySearchSelection={citySearchSelection}
               onDatedScene={setDatedScene}
               onAqueductYears={setAqueductYears}
               onHoverEvent={(ev, pt) => {
