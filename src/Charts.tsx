@@ -1,7 +1,6 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import {
   BLUE_TERRITORY_LABEL,
-  COIN_EMPERORS,
   EMPEROR_COLORS,
   GROUP_COLORS,
   ROAD_COLORS,
@@ -25,6 +24,12 @@ const COIN_FILES: Record<string, string> = {
   Domitian: "domitian",
 };
 
+// Display sequence follows the historical periods, not the sizes of the attributed shapes.
+const RULER_ORDER = new Map([
+  "Rome", "Pompey the Great", "Julius Caesar", "Augustus", "Tiberius", "Caligula",
+  "Claudius", "Nero", "Galba", "Otho", "Vitellius", "Vespasian", "Titus", "Domitian", "Nerva", "Trajan",
+].map((name, index) => [name, index] as const));
+
 export function EmperorsArea({
   stats,
   highlight,
@@ -34,14 +39,13 @@ export function EmperorsArea({
   highlight: Highlight;
   onEmperor: (name: string) => void;
 }) {
-  const extra = Object.keys(stats.conquestAreasKm2).filter(
-    (name) => !(COIN_EMPERORS as readonly string[]).includes(name),
-  );
-  const rows = [...COIN_EMPERORS, ...extra].map((name) => ({
-    name,
-    label: name === "Rome" ? "Rome Republic" : name,
-    value: stats.conquestAreasKm2[name] ?? 0,
-  })).filter((r) => r.value > 0);
+  const rows = Object.entries(stats.conquestAreasKm2)
+    .filter(([, value]) => value > 0)
+    .sort(([a], [b]) =>
+      (RULER_ORDER.get(a) ?? RULER_ORDER.size) - (RULER_ORDER.get(b) ?? RULER_ORDER.size)
+      || a.localeCompare(b),
+    )
+    .map(([name, value]) => ({ name, label: name === "Rome" ? "Rome Republic" : name, value }));
 
   const max = 2_000_000;
   const [tip, setTip] = useState<{
