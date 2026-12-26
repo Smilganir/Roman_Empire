@@ -31,6 +31,10 @@ import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 
 const MOBILE_MAP_QUERY = "(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
+const PORTRAIT_CAMERA_QUERY = "(max-width: 600px) and (orientation: portrait) and (pointer: coarse)";
+// Calibrated to the supplied reference framing at a 412 × 482 map pane.
+// Keep that part of the Mediterranean in frame even on shorter phones.
+const PORTRAIT_CAMERA = { center: [20.87, 38.32] as LngLatLike, zoom: 3.75, width: 412, height: 482 };
 const CITY3D_ZOOM = 10.4;
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
@@ -317,7 +321,7 @@ export default function EmpireMap({
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const cityRequest = useRef(0);
   const refreshScene = useRef<() => void>(() => {});
-  const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
+  const overview = useRef<{ center: LngLatLike; zoom: number; portrait: boolean } | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const territoryPopup = useRef<maplibregl.Popup | null>(null);
@@ -501,6 +505,13 @@ export default function EmpireMap({
     requestAnimationFrame(() => requestAnimationFrame(restore));
   }
 
+  function applyOverview(map: Map, duration: number) {
+    const home = overview.current;
+    const options = { padding: 0, duration, pitch: 0, bearing: 0 };
+    if (home?.portrait) map.easeTo({ ...options, center: home.center, zoom: home.zoom });
+    else map.fitBounds(MAP_VIEW_BOUNDS, options);
+  }
+
   function goToOverview() {
     cityRequest.current++;
     mapRef.current?.stop();
@@ -508,7 +519,7 @@ export default function EmpireMap({
     focus.current = null;
     setCityIdentity("");
     if (mapRef.current && obliqueView.current) return resetGlobe(mapRef.current);
-    mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
+    if (mapRef.current) applyOverview(mapRef.current, 500);
   }
 
   useEffect(() => {
@@ -522,6 +533,7 @@ export default function EmpireMap({
       maxPitch: 65,
     });
     mapRef.current = map;
+    const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const atOverview = () => {
       if (!overview.current || Math.abs(overview.current.zoom - map.getZoom()) > 0.0001) return false;
       if (Math.abs(map.getBearing()) > 0.01 || map.getPitch() > 0.01) return false;
@@ -540,7 +552,12 @@ export default function EmpireMap({
     const measureOverview = () => {
       const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 });
       if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
-      overview.current = { center: camera.center, zoom: camera.zoom };
+      const canvas = map.getCanvas();
+      const portrait = portraitCamera.matches && canvas.clientWidth > 0 && canvas.clientHeight > 0;
+      const scale = Math.min(canvas.clientWidth / PORTRAIT_CAMERA.width, canvas.clientHeight / PORTRAIT_CAMERA.height);
+      overview.current = portrait
+        ? { center: PORTRAIT_CAMERA.center, zoom: Math.max(camera.zoom, PORTRAIT_CAMERA.zoom + Math.log2(scale)), portrait }
+        : { center: camera.center, zoom: camera.zoom, portrait };
       // Match the full empire view to the size of this map pane. A global
       // fixed zoom floor would clip the empire on narrower screens.
       map.setMinZoom(camera.zoom);
@@ -577,11 +594,11 @@ export default function EmpireMap({
       styleModernGeography(map);
       map.resize();
       measureOverview();
-      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+      applyOverview(map, 0);
       updateResetControl();
       setMapReady(true);
     });
-    const ro = new ResizeObserver(() => {
+    const resizeMap = () => {
       const wasOverview = !overview.current || atOverview();
       map.resize();
       if (obliqueView.current) {
@@ -595,12 +612,15 @@ export default function EmpireMap({
         return;
       }
       measureOverview();
-      if (wasOverview) map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+      if (wasOverview) applyOverview(map, 0);
       updateResetControl();
-    });
+    };
+    const ro = new ResizeObserver(resizeMap);
     ro.observe(ref.current);
+    portraitCamera.addEventListener("change", resizeMap);
     return () => {
       ro.disconnect();
+      portraitCamera.removeEventListener("change", resizeMap);
       territoryPopup.current?.remove();
       monumentPopup.current?.remove();
       map.remove();
