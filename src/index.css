@@ -1690,8 +1690,15 @@ select {
     max-width: min(420px, calc(55% - 24px));
   }
   .map-exit-city, .empire-camera-tools .map-reset { min-height: 44px; }
-  .map-layer-stack { grid-template-columns: repeat(2, var(--map-switch-width)); }
-  .map-layer-switch:first-child { grid-column: 1 / -1; justify-self: start; }
+  .map-layer-panel[data-mobile="true"][data-expanded="true"] {
+    --map-switch-width: clamp(56px, calc(25vw - 19px), 116px);
+    grid-template-columns: 44px auto;
+    align-items: start;
+  }
+  .empire-camera-tools:has(.map-layer-panel[data-mobile="true"][data-expanded="true"]) .map-reset { display: none; }
+  .map-layer-panel[data-mobile="true"] .map-layer-stack { grid-template-columns: repeat(4, var(--map-switch-width)); }
+  .map-layer-panel[data-mobile="true"] .map-layer-switch:first-child { grid-column: auto; }
+  .map-layer-error { grid-column: 1 / -1; }
 
   .landscape-map-details { display: block; padding: 10px 12px; border-bottom: 1px solid #e2ddd6; color: #423a33; background: #f8f6f2; }
   .landscape-map-details h2 { margin: 0 0 4px; color: var(--bordo); font-size: 17px; }
