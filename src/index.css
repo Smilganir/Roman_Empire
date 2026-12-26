@@ -378,6 +378,12 @@ select {
   color: #888;
 }
 
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .footer a:has(img, svg) {
   display: inline-flex;
   align-items: center;
