@@ -179,8 +179,8 @@ export function RoadsPie({
         finalTotal={finalTotal}
         summary={`${formatRoadK(total)} km shown of ${formatRoadK(finalTotal)} km within the 117 AD map borders`}
         slices={[
-          { key: "Minor Road", label: "Minor", value: minor, color: ROAD_COLORS["Minor Road"] },
-          { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"] },
+          { key: "Minor Road", label: "Minor", value: minor, color: ROAD_COLORS["Minor Road"], labelColor: "#999999" },
+          { key: "Major Road", label: "Major", value: major, color: ROAD_COLORS["Major Road"], labelColor: "#343434" },
         ]}
         center={`${formatRoadK(total)}\nkm`}
         highlightKey={highlight.allRoads ? null : highlight.roadClass}
@@ -235,7 +235,7 @@ function Donut<Key extends string>({
   format,
   centerToggle,
 }: {
-  slices: { key: Key; label: string; value: number; color: string; inert?: boolean }[];
+  slices: { key: Key; label: string; value: number; color: string; labelColor?: string; inert?: boolean }[];
   center: string;
   finalTotal: number;
   summary: string;
@@ -318,7 +318,7 @@ function Donut<Key extends string>({
             top: s.top,
             width: s.inert ? 88 : undefined,
             opacity: highlightKey && highlightKey !== s.key ? 0.35 : 1,
-            color: s.color,
+            color: s.labelColor ?? s.color,
           }}
           onClick={() => onSlice(s.key)}
         >
