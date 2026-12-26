@@ -378,6 +378,7 @@ select {
   color: #888;
 }
 
+.footer-social a[href="https://ko-fi.com/nirsmilga"] img { filter: grayscale(1); }
 .footer-social {
   display: inline-flex;
   align-items: center;
@@ -1209,3 +1210,13 @@ select {
   cursor: pointer;
 }
 @media (max-width: 900px) { .monument-inspect { min-height: 44px; } }
+
+.aqueduct-overview-key {
+  position: absolute; z-index: 3; top: 54px; left: 12px;
+  max-width: min(390px, calc(100% - 24px));
+  color: #174b50; background: #fffcf0ee; border-radius: 3px;
+  font: 11px/1.25 system-ui, sans-serif; padding: 4px 6px;
+}
+.aqueduct-overview-key i { display: inline-block; width: 7px; height: 7px; margin-right: 2px; background: #286d70; border-radius: 50%; }
+.aqueduct-overview-key a { color: inherit; }
+@media (max-width: 900px) { .aqueduct-overview-key { top: 62px; } }
