@@ -24,6 +24,25 @@ export function setCityTerrain(map: MapLibreMap, show: boolean) {
   map.setTerrain({ source: TERRAIN, exaggeration: 1.55 });
 }
 
+const PILOT_COVER = "city-modern-surface-cover";
+
+export function stylePilotLandCover(map: MapLibreMap, show: boolean) {
+  if (show && !map.getLayer(PILOT_COVER) && map.getLayer(RELIEF) && map.getSource("openmaptiles")) {
+    // Reuse the basemap's existing vector tiles and leave hill shading above the colors.
+    // No vegetation, sand or ice is inferred where the cover fields are missing.
+    map.addLayer({
+      id: PILOT_COVER, type: "fill", source: "openmaptiles", "source-layer": "landcover", minzoom: 10,
+      filter: ["match", ["get", "class"], ["farmland", "ice", "wood", "rock", "grass", "wetland", "sand"], true, false],
+      paint: {
+        "fill-color": ["match", ["get", "class"], "farmland", "#b5b77d", "ice", "#eef3f2", "wood", "#7d9768", "rock", "#b7a590", "grass", "#a7b67d", "wetland", "#96ab9a", "sand", "#dbbb82", "#e7dec5"],
+        "fill-opacity": ["match", ["get", "class"], "ice", 0.8, "wood", 0.67, "sand", 0.65, "wetland", 0.51, 0.49],
+        "fill-antialias": false,
+      },
+    }, RELIEF);
+  }
+  setVisibility(map, PILOT_COVER, show);
+}
+
 function setVisibility(map: MapLibreMap, id: string, show: boolean) {
   if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", show ? "visible" : "none");
 }

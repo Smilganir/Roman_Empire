@@ -7,7 +7,8 @@ export const CENTRAL_CITIES: ReadonlySet<string> = new Set([
 ]);
 
 type Story = { from: number; text: string; source: string };
-type Pilot = { center: [number, number]; zoom: number; bearing: number; compact?: { center?: [number, number]; zoom: number; bearing?: number }; stories: Story[] };
+type Venue = { id: string; caption: string; text: string; zoom: number; narrowZoom: number; bearing: number };
+type Pilot = { venue?: Venue; center: [number, number]; zoom: number; bearing: number; compact?: { center?: [number, number]; zoom: number; bearing?: number }; stories: Story[] };
 const romeForums = "https://www.sovraintendenzaroma.it/sites/default/files/Timeline%20unica%20foro%20romano-palatino-fori%20imperiali.pdf";
 const pompeiiPark = "https://pompeiisites.org/wp-content/uploads/Pompeiweb2023.pdf";
 const templePlatform = "https://www.eisenbrauns.org/sample_chapter/Baruch_Chapter1.pdf";
@@ -45,6 +46,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     ],
   },
   Ephesus: {
+    venue: { id:"ephesus-stadium", caption:"See stadium", text:"Nero’s expansion added stone seating around the long running track. The later arena inside the curved end is not shown.", zoom:16.96, narrowZoom:16.33, bearing:36 },
     center: [27.34248, 37.93879], zoom: 15.76, bearing: -28,
     compact: { center: [27.34246, 37.93846], zoom: 15.44, bearing: -27 },
     stories: [
@@ -57,6 +59,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     ],
   },
   "Lepcis Magna": {
+    venue: { id:"lepcis-amphitheatre", caption:"See amphitheatre", text:"Dedicated in AD 56, the amphitheatre was cut into rock. Its two rounded ends meet short straight sides rather than forming an ellipse.", zoom:17.48, narrowZoom:17.12, bearing:-19 },
     center: [14.29344, 32.63860], zoom: 15.79, bearing: -29,
     compact: { center: [14.29404, 32.63880], zoom: 15.06, bearing: -36 },
     stories: [

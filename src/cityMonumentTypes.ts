@@ -2,7 +2,7 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "temple-portico" | "colonnade" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome";
+  form: "temple" | "temple-portico" | "colonnade" | "rock-cut-amphitheatre" | "long-stadium" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome";
   /** For a schematic column row, when a source gives a count. */
   posts?: number;
   /** Clockwise from grid north, for the long direction of the plan. */
@@ -20,6 +20,8 @@ export type CityMonument = {
   until?: number;
   /** Mapped location evidence, separate from the phase source. */
   locationSource?: string;
+  /** Research used for the schematic massing, when distinct from the date source. */
+  formSource?: string;
   /** Site marker, not an exact outline or surviving height. */
   site?: [number, number];
   labelSide?: "left" | "right";

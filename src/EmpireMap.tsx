@@ -5,7 +5,7 @@ import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOve
 import { cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions } from "maplibre-gl";
-import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./cityMapStyle";
+import { styleCityLandscape, styleCityRoadHighlight, stylePilotLandCover, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import {
@@ -249,8 +249,20 @@ export default function EmpireMap({
     map.easeTo({ ...camera, zoom: Math.max(10.5, camera.zoom - 0.55) });
   };
   const [cityIdentity, setCityIdentity] = useState("");
+  const [venueCity, setVenueCity] = useState("");
   const identity = cityIdentity || mainScene?.name || "";
-  const shortStory = centralCityStory(identity, year);
+  const cityVenue = CITY_PILOTS[identity]?.venue;
+  const modernCityCover = active3D && !!cityVenue;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && mapReady) stylePilotLandCover(map, modernCityCover);
+  }, [mapReady, modernCityCover]);
+  const venueMonument = cityVenue && CITY_MONUMENTS[identity]?.find(entry => entry.id === cityVenue.id);
+  const canVisitVenue = !!(venueMonument?.mass && showMonumentAtYear(identity, venueMonument.from, year, venueMonument.until));
+  const atVenue = venueCity === identity && canVisitVenue;
+  const shortStory = atVenue && venueMonument && cityVenue
+    ? { text: cityVenue.text, source: venueMonument.formSource ?? venueMonument.source }
+    : centralCityStory(identity, year);
   const datedScene = Boolean(scenes.some(scene => CITY_MONUMENTS[scene.name]) || CITY_MONUMENTS[cityIdentity]);
   useEffect(() => onDatedScene(datedScene), [datedScene, onDatedScene]);
   const liveHighlight = useRef(highlight);
@@ -316,6 +328,12 @@ export default function EmpireMap({
   }, [year, cities]);
 
   useEffect(() => {
+    if (!venueCity) return;
+    if (!active3D || venueCity !== identity) setVenueCity("");
+    else if (!canVisitVenue) returnFromVenue();
+  }, [active3D, venueCity, identity, canVisitVenue]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (map && mapReady) showObliqueRelief(map, !active3D && mountainsVisible);
   }, [mapReady, active3D, mountainsVisible]);
@@ -352,7 +370,31 @@ export default function EmpireMap({
     setOblique(obliqueView.current);
   }
 
+  function returnFromVenue() {
+    monumentPopup.current?.remove();
+    setVenueCity("");
+    const map = mapRef.current;
+    const city = plottedCities.current.find(entry => entry.ancient === identity);
+    if (map && city) void openCity(map, city);
+  }
+
+  function visitVenue() {
+    if (atVenue) return returnFromVenue();
+    const map = mapRef.current;
+    if (!map || !canVisitVenue || !cityVenue || !venueMonument?.mass) return;
+    monumentPopup.current?.remove();
+    territoryPopup.current?.remove();
+    map.stop();
+    focus.current = { name: identity };
+    setCityIdentity(identity);
+    setVenueCity(identity);
+    const narrow = map.getCanvas().clientWidth < 550;
+    map.easeTo({ center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom : cityVenue.zoom,
+      pitch: 48, bearing: cityVenue.bearing, padding: {top:112,bottom:42,left:0,right:0}, duration: 660 }, { cityFocus: identity });
+  }
+
   async function openCity(map: Map, city: MappedCity) {
+    setVenueCity("");
     const request = ++cityRequest.current;
     hoverRefs.current.onHoverCity(null);
     hoverRefs.current.onHoverEvent(null);
@@ -407,6 +449,7 @@ export default function EmpireMap({
     };
     focus.current = null;
     setCityIdentity("");
+    setVenueCity("");
     map.stop();
     setCityTerrain(map, false);
     if (!fromGlobe) return restore();
@@ -1281,9 +1324,17 @@ export default function EmpireMap({
             location.textContent = "Location source";
             card.append(document.createTextNode(" · "), location);
           }
+          if (detail.formSource) {
+            const form = document.createElement("a");
+            form.href = detail.formSource;
+            form.target = "_blank";
+            form.rel = "noreferrer";
+            form.textContent = "Reconstruction source";
+            card.append(document.createTextNode(" · "), form);
+          }
           const closer: [number, number] | undefined = detail.mass?.center ??
             (detail.id === "colosseum" ? [12.49232, 41.89025] : undefined);
-          if (closer) {
+          if (closer && !detail.formSource) {
             const inspect = document.createElement("button");
             inspect.type = "button";
             inspect.className = "monument-inspect";
@@ -1299,8 +1350,9 @@ export default function EmpireMap({
           const viewport = map.getCanvas();
           const vertical = e.point.y > viewport.clientHeight * 0.46 ? "bottom" : "top";
           const horizontal = e.point.x < 120 ? "-left" : e.point.x > viewport.clientWidth - 120 ? "-right" : "";
-          const anchor = viewport.clientWidth <= 550 ? `${vertical}${horizontal}` as maplibregl.PositionAnchor : undefined;
-          monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", anchor, closeOnClick: false, closeOnMove: true, maxWidth: "225px", offset: 8 })
+          const venueSources = !!detail.formSource && viewport.clientWidth <= 550;
+          const anchor = !venueSources && viewport.clientWidth <= 550 ? `${vertical}${horizontal}` as maplibregl.PositionAnchor : undefined;
+          monumentPopup.current = new maplibregl.Popup({ className: venueSources ? "iberia-conquest-note venue-source-popup" : "iberia-conquest-note", anchor, closeOnClick: false, closeOnMove: true, maxWidth: "225px", offset: 8 })
             .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
           return;
         }
@@ -1494,12 +1546,14 @@ export default function EmpireMap({
       {active3D && identity && <div className={`city-identity${shortStory ? " has-city-story" : ""}`}>
         <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity)}</div>
         {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
+        {canVisitVenue && cityVenue && <button type="button" className="city-venue-action" onClick={visitVenue}>{atVenue ? "Back to city" : cityVenue.caption}</button>}
       </div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
+        {modernCityCover && <> · <a href="https://openmaptiles.org/schema/#landcover">Modern land cover: OSM / OpenMapTiles</a></>}
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
-        {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Trees and house rows: illustrative</>}
+        {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
       </div>}

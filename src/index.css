@@ -1223,6 +1223,17 @@ select {
   height: 26px;
 }
 
+.venue-source-popup.maplibregl-popup {
+  inset: 50% auto auto 50%;
+  width: min(290px, calc(100% - 36px));
+  max-width: none !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 8;
+}
+.venue-source-popup .maplibregl-popup-tip { display: none; }
+.venue-source-popup .maplibregl-popup-content { padding-right: 47px; }
+.venue-source-popup .maplibregl-popup-close-button { width: 44px; height: 44px; }
+
 .map-stage:has([data-oblique="true"], [data-cities-visible="false"]) .legend-size { display: none; }
 .map-exit-city {
   min-height: 36px;
@@ -1273,6 +1284,20 @@ select {
   color: #68492e;
   pointer-events: auto;
 }
+.city-venue-action {
+  display: inline-block;
+  margin: 4px 0 0 8px;
+  min-height: 34px;
+  padding: 2px 7px;
+  border: 1px solid #bda683;
+  border-radius: 4px;
+  background: #f5ecda;
+  color: #57391f;
+  font: 650 11px/1.25 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.city-venue-action:focus-visible { outline: 2px solid #8e582d; outline-offset: 1px; }
 @media (max-width: 760px) {
   .empire-map[data-city-story="true"] .empire-camera-tools { flex-direction: column; align-items: flex-start; }
 }

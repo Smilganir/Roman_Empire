@@ -57,7 +57,9 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
-  const walls = ["#e4cfa9", "#ddd0b9", "#eddbb3", "#cba783", "#dfb890", "#d4c3a2", "#e5c39d", "#b8997d"];
+  const walls = scene.name === "Lepcis Magna"
+    ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
+    : ["#e4cfa9", "#ddd0b9", "#eddbb3", "#cba783", "#dfb890", "#d4c3a2", "#e5c39d", "#b8997d"];
   const roofTones = ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f"];
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {

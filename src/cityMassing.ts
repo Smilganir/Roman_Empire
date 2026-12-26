@@ -21,8 +21,51 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       properties:{name:monument.title,monumentId:monument.id,from:monument.from,height:top-base,base,kind,stone,later:false,approximate:true}});
   };
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
-  if (form === "temple-portico") {
-    const stone = "#ecdcb6", lower = "#d8be95", roof = "#b26747";
+  const lepcis = monument.id.startsWith("lepcis-");
+  if (form === "rock-cut-amphitheatre") {
+    // Two almost semicircular ends and a short straight, not an elliptical ring.
+    // The sandstone/limestone terraces are stepped above the arena as a diagram
+    // on modern terrain; this is not a promise to excavate or flatten that terrain.
+    const capsule = (width: number, length: number) => {
+      const radius=width*.5, straight=(length-width)*.5;
+      const cap=(direction:number)=>Array.from({length:21},(_,i)=>{
+        const a=(i+(direction<0?20:0))*Math.PI/20;
+        return [radius*Math.cos(a),direction*straight+radius*Math.sin(a)];
+      });
+      const outline=[...cap(1),...cap(-1)];
+      return [...outline,outline[0]];
+    };
+    const innerW=47.3, innerD=57.2;
+    pad([capsule(innerW,innerD)]);
+    for(let i=0;i<9;i++) {
+      const edge=(n:number)=>capsule(innerW+(w-innerW)*n/9,innerD+(d-innerD)*n/9);
+      // Short strips follow the local DEM instead of letting the lowest point of a
+      // complete ring sink the opposite seats behind the modern surface.
+      const outer=edge(i+1), inner=edge(i);
+      for(const [start,end] of [[0,7],[7,14],[14,21],[21,28],[28,35],[35,42]]) {
+        const strip=[...outer.slice(start,end+1),...inner.slice(start,end+1).reverse(),outer[start]];
+        add([strip],height*(i+1)/9,0,"landmark",i%3===2?"#e6e3d8":"#cac7bc");
+      }
+    }
+  } else if (form === "long-stadium") {
+    // The west is straight/open at the starting end. The east curve is part
+    // of the course, without a partition wall for the later spectacle arena.
+    const horseshoe = (radius:number,east:number,west:number) => [[-radius,west],[radius,west],
+      ...Array.from({length:25},(_,i)=>{const a=i*Math.PI/24;return [radius*Math.cos(a),east+radius*Math.sin(a)];})];
+    const path = (n:number) => horseshoe(19+n*2.95,d*.359,-d*.47-n*.33);
+    const track = path(0);
+    add([[...track,track[0]]],0,0,"track");
+    for(let i=0;i<5;i++) {
+      const outer=path(i+1).slice(1), inner=path(i).slice(1).reverse();
+      // Replace the duplicated west-start corner, keeping the western end open.
+      const rim=[...outer,[-(19+(i+1)*2.95),-d*.47-(i+1)*.33],[-(19+i*2.95),-d*.47-i*.33],...inner,outer[0]];
+      add([rim],height*(i+1)/5,0,"landmark",i%2?"#e4d4b1":"#c9ba9d");
+    }
+    const gateY=-d*.447, stone="#e5d2a9";
+    for(const x of [w*.245,w*.415]) add([rect(x,gateY,w*.045,2.5)],height*.87,0,"landmark",stone);
+    add([rect(w*.33,gateY,w*.13,2.5)],height,height*.69,"landmark",stone);
+  } else if (form === "temple-portico") {
+    const stone = lepcis ? "#eae8de" : "#ecdcb6", lower = lepcis ? "#bdbbb2" : "#d8be95", roof = "#b26747";
     add([rect(0,0,w*.49,d*.49)],height*.16,0,"landmark",lower);
     for (let i=0;i<3;i++) add([rect(0,d*(.412-i*.028),w*.38,d*.079)],height*(.067+i*.033),0,"landmark",stone);
     add([rect(0,-d*.065,w*.275,d*.34)],height*.73,height*.16,"landmark",lower);
@@ -32,7 +75,7 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     add([rect(0,0,w*.447,d*.453)],height*.81,height*.73,"landmark",stone);
     for(let i=0;i<3;i++) add([rect(0,0,w*(.45-i*.135),d*.46)],height*(.865+i*.067),height*(.805+i*.06),"landmark",roof);
   } else if (form === "colonnade") {
-    const stone = "#eee0c2", lower = "#ceb991";
+    const stone = lepcis ? "#e8e7dd" : "#eee0c2", lower = lepcis ? "#b8b8af" : "#ceb991";
     add([rect(0,0,w*.49,d*.49)],.7,0,"landmark",lower);
     add([rect(-w*.35,0,w*.10,d*.45)],height*.8,.7,"landmark",lower);
     const posts=monument.mass.posts ?? 19;
@@ -57,7 +100,7 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       add([oval(0,y,w*0.09,w*0.09,10)],height);
     }
   } else if (form === "market-pavilions") {
-    const paving = "#d3b286", cap = "#f0cf9f";
+    const paving = lepcis ? "#b9b6a8" : "#d3b286", cap = lepcis ? "#eae7db" : "#f0cf9f";
     pad([rect(0,0,w/2,d/2)]);
     for (const x of [-0.45*w,0.45*w]) {
       add([rect(x,0,w*0.038,d*0.47)], 1, 0, "landmark", paving);
@@ -73,7 +116,7 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       add([oval(0,y,r*.96,r*.96,8),oval(0,y,r*.64,r*.64,8).reverse()],height, height*.75,"landmark",cap);
     }
   } else if (form === "theatre-stepped") {
-    const tread = "#d5b58d", landing = "#e3c69e", stage = "#eace9f";
+    const tread = lepcis ? "#ccc9bd" : "#d5b58d", landing = lepcis ? "#e2dfd3" : "#e3c69e", stage = lepcis ? "#e9e7dc" : "#eace9f";
     const arc = (r: number) => Array.from({length:31},(_,j)=>[Math.cos(j*Math.PI/30)*w*r,Math.sin(j*Math.PI/30)*d*r*1.47-d*.15]);
     // Open cavea with radial tiers; wider landings break the seating rows.
     const tiers = [.49,.465,.44,.415,.379,.354,.329,.304,.268,.243,.218,.192];
@@ -102,7 +145,7 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       for(let i=0;i<3;i++) add([rect(x*w,-d*.346,w*(.074-i*.016),d*.054)],height*(.94+i*.025),height*(.90+i*.025),"landmark",stone);
     }
   } else if (form === "arch-schematic") {
-    const stone = "#eace9f";
+    const stone = lepcis ? "#e5e3d9" : "#eace9f";
     for(const x of [-w*.34,w*.34]) {
       add([rect(x,0,w*.161,d*.46)],height*.69,0,"landmark",stone);
       add([rect(x,0,w*.168,d*.48)],1,0,"landmark",stone);
