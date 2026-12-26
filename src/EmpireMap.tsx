@@ -1223,7 +1223,13 @@ export default function EmpireMap({
           methods.rel = "noreferrer";
           methods.textContent = "Regional border notes";
           card.append(heading, note, methods);
-          territoryPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true,
+          // Near the top of a narrow map, put the note below its pin so the
+          // Aqueducts key and map controls cannot cover the heading or close button.
+          const viewport = map.getCanvas();
+          const across = e.point.x < 117 ? "-left" : e.point.x > viewport.clientWidth - 117 ? "-right" : "";
+          const anchor = viewport.clientWidth <= 550 && e.point.y < viewport.clientHeight * 0.57
+            ? `top${across}` as maplibregl.PositionAnchor : undefined;
+          territoryPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", anchor, closeOnClick: false, closeOnMove: true,
             maxWidth: "220px", offset: 8,
           }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
           return;
