@@ -1072,14 +1072,21 @@ export default function EmpireMap({
         layers: [...hitLayers(), "events", "province-fill"].filter(id => map.getLayer(id)),
       });
       territoryPopup.current?.remove();
-      // A visible pin wins the tap even if a nearby city label shares its bounds.
-      if (!sceneVisible.current && hits.some(hit => hit.layer.id === "events")) {
+      const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id)
+        && plottedCities.current.some(city => city.ancient === hit.properties.ancient));
+      const datedEventHit = hits.some(hit => hit.layer.id === "events"
+        && isDatedBy(hit.properties.eventYear, selectedYear.current));
+      // The body of a pin beats overlapping city labels. Keep the city point at
+      // its anchor tappable even when a pin ends at the very same coordinate.
+      const onCityDot = cityHits.some(hit => !hit.layer.id.endsWith("label")
+        && !hit.layer.id.endsWith("labels") && hit.geometry.type === "Point"
+        && map.project(hit.geometry.coordinates as [number, number]).dist(e.point) <= 4);
+      if (!sceneVisible.current && datedEventHit && !onCityDot) {
         onMove(e, true);
         return;
       }
-      const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id));
       if (!cityHits.length) {
-        const province = !sceneVisible.current && !hits.some((hit) => hit.layer.id === "events")
+        const province = !sceneVisible.current && !datedEventHit
           ? hits.find((hit) => hit.layer.id === "province-fill")?.properties as ProvinceProps | undefined
           : undefined;
         const missingAttribution = province?.group == null && !!province?.sourceScope;
