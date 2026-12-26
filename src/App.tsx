@@ -157,6 +157,7 @@ export default function App() {
               year={year}
               emperors={data.emperors}
               timeline={data.timeline}
+              mapEvents={data.events}
               stepperYears={stepperYears}
               highlight={highlight}
               onYear={setYear}
