@@ -22,3 +22,9 @@ The timeline keeps its imperial story data. When a dated city loads, its year co
 | Jerusalem: Western Wall | [Coins dated AD 15–16](https://bibleinterp.arizona.edu/articles/rep358016) under part of the southwestern foundations put work there after that date; AD 17 is an approximate display threshold, not completion. The model uses a mapped surviving section for location, not an exact reconstruction. |
 
 The [Dome of the Rock](https://www.metmuseum.org/exhibitions/listings/2012/byzantium-and-islam/blog/where-in-the-world/posts/dome-of-the-rock), completed AD 691–692, is outside this dashboard’s end date of AD 117 and is not drawn as part of Roman Jerusalem.
+
+### Central-city expansion
+
+`centralMonuments.ts` records the phase source, plan/form source when different, and mapped anchor for each new landmark. An anchor may locate a site or corridor, not claim a GPS-surveyed building outline. Display dates are conservative phase thresholds unless backed by a dedication or excavation date. The map’s Oxford catalogue availability still controls selection; it is not silently rewritten to match these dates.
+
+`cityMassing.ts` builds original schematic volumes from the recorded plans and descriptions, not downloaded or scanned museum models. The harbour and relief background uses mapped modern water, land cover and elevation; it is not a Roman land-use or shoreline layer. New city house blocks use seeded shared styles and do not trace an archaeological street grid. Pre-colonial dates do not show Roman housing in Carthage, Corinth or Lyon. Capua shows the earlier and later arena as mutually exclusive phases.

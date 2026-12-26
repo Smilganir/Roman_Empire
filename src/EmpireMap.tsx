@@ -1,12 +1,13 @@
+import { CENTRAL_MONUMENTS } from "./centralMonuments";
 import CityCatalogue, { CityCatalogueMobile, cityCatalogueName } from "./CityCatalogue";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
-import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads } from "./empireOblique";
+import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
 import { cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions } from "maplibre-gl";
-import { styleCityLandscape, styleCityRoadHighlight, stylePilotLandCover, setCityTerrain } from "./cityMapStyle";
+import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import {
@@ -88,6 +89,22 @@ function addWaterWaves(map: Map) {
   }, map.getLayer("waterway") ? "waterway" : undefined);
 }
 
+const EVENT_PIN_OUTLINE = "M9 23 C7.6 21.3 1.7 14 1.7 9.1 A7.3 7.3 0 0 1 16.3 9.1 C16.3 14 10.4 21.3 9 23 Z";
+function groupedEventPin() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 18 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const [fill,stroke,width] of [["none","#fff8f1","2.6"],[EVENT_MARKER.fill,EVENT_MARKER.edge,"1.15"]]) {
+    const outline = document.createElementNS(svg.namespaceURI, "path");
+    for (const [key,value] of Object.entries({d:EVENT_PIN_OUTLINE,fill,stroke,"stroke-width":width,"stroke-linejoin":"round"})) outline.setAttribute(key,value);
+    svg.append(outline);
+  }
+  const dot = document.createElementNS(svg.namespaceURI, "circle");
+  for (const [key,value] of Object.entries({cx:"9",cy:"8.9",r:"2.2",fill:EVENT_MARKER.edge})) dot.setAttribute(key,value);
+  svg.append(dot);
+  return svg;
+}
 function addEventPinImage(map: Map) {
   if (map.hasImage("event-pin")) return;
   const canvas = document.createElement("canvas");
@@ -96,7 +113,7 @@ function addEventPinImage(map: Map) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.scale(2, 2);
-  const pin = new Path2D("M9 23 C7.6 21.3 1.7 14 1.7 9.1 A7.3 7.3 0 0 1 16.3 9.1 C16.3 14 10.4 21.3 9 23 Z");
+  const pin = new Path2D(EVENT_PIN_OUTLINE);
   ctx.lineJoin = "round";
   ctx.lineWidth = 2.6;
   ctx.strokeStyle = "#fff8f1";
@@ -253,17 +270,16 @@ export default function EmpireMap({
   };
   const [cityIdentity, setCityIdentity] = useState("");
   const [venueCity, setVenueCity] = useState("");
+  const venuePhase = useRef("");
   const identity = cityIdentity || mainScene?.name || "";
   const identityCity = identity ? cities.find(city => city.ancient === identity) : undefined;
-  const cityVenue = CITY_PILOTS[identity]?.venue;
-  const modernCityCover = active3D && !!cityVenue;
-  useEffect(() => {
-    const map = mapRef.current;
-    if (map && mapReady) stylePilotLandCover(map, modernCityCover);
-  }, [mapReady, modernCityCover]);
+  const preferredVenue = CITY_PILOTS[identity]?.venue;
+  const preferredVenueMonument = preferredVenue && CITY_MONUMENTS[identity]?.find(entry => entry.id === preferredVenue.id);
+  const cityVenue = preferredVenueMonument && !showMonumentAtYear(identity, preferredVenueMonument.from, year, preferredVenueMonument.until)
+    ? preferredVenue?.alternate ?? preferredVenue : preferredVenue;
   const venueMonument = cityVenue && CITY_MONUMENTS[identity]?.find(entry => entry.id === cityVenue.id);
   const canVisitVenue = !!(venueMonument?.mass && showMonumentAtYear(identity, venueMonument.from, year, venueMonument.until));
-  const atVenue = venueCity === identity && canVisitVenue;
+  const atVenue = venueCity === identity && canVisitVenue && venuePhase.current === cityVenue?.id;
   const shortStory = atVenue && venueMonument && cityVenue
     ? { text: cityVenue.text, source: venueMonument.formSource ?? venueMonument.source }
     : centralCityStory(identity, year);
@@ -334,13 +350,13 @@ export default function EmpireMap({
   useEffect(() => {
     if (!venueCity) return;
     if (!active3D || venueCity !== identity) setVenueCity("");
-    else if (!canVisitVenue) returnFromVenue();
-  }, [active3D, venueCity, identity, canVisitVenue]);
+    else if (!atVenue) returnFromVenue();
+  }, [active3D, venueCity, identity, atVenue]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map && mapReady) showObliqueRelief(map, !active3D && mountainsVisible);
-  }, [mapReady, active3D, mountainsVisible]);
+    if (map && mapReady) showObliqueRelief(map, !active3D && mountainsVisible, oblique);
+  }, [mapReady, active3D, mountainsVisible, oblique]);
 
   function toggleOblique() {
     const map = mapRef.current;
@@ -354,7 +370,6 @@ export default function EmpireMap({
       savedCamera.current = readFlatCamera(map);
       obliqueView.current = true;
       focus.current = null;
-      map.setMinZoom(0);
       map.setProjection({ type: "globe" });
       styleObliqueMapDetails(map, true);
       styleOverviewRoads(map, true, roadHighlight.current);
@@ -391,10 +406,14 @@ export default function EmpireMap({
     map.stop();
     focus.current = { name: identity };
     setCityIdentity(identity);
+    venuePhase.current = cityVenue.id;
     setVenueCity(identity);
     const narrow = map.getCanvas().clientWidth < 550;
+    const compactNewCity = narrow && !!CENTRAL_MONUMENTS[identity];
+    const top = compactNewCity ? Math.round(Math.min(235, map.getCanvas().clientHeight*.44)) : 112;
+    const bottom = compactNewCity ? 6 : 42;
     map.easeTo({ center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom : cityVenue.zoom,
-      pitch: 48, bearing: cityVenue.bearing, padding: {top:112,bottom:42,left:0,right:0}, duration: 660 }, { cityFocus: identity });
+      pitch: compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: {top,bottom,left:0,right:0}, duration: 660 }, { cityFocus: identity });
   }
 
   const consumedSearchSelection = useRef<typeof citySearchSelection>(null);
@@ -416,7 +435,7 @@ export default function EmpireMap({
     map.stop();
     if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
     const pilot = CITY_PILOTS[city.ancient];
-    // The two pilot cameras need no geometry to start flying. Geometry only loads
+    // Curated cameras need no geometry to start flying. Geometry only loads
     // once the camera is at its destination, via the normal city-scene queue.
     const scene = pilot ? null : await import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => null);
     if (request !== cityRequest.current || mapRef.current !== map ||
@@ -551,6 +570,7 @@ export default function EmpireMap({
         map.setPaintProperty("water", "fill-color", "#dce5e4");
         addWaterWaves(map);
       }
+      styleModernGeography(map);
       map.resize();
       measureOverview();
       map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
@@ -949,6 +969,7 @@ export default function EmpireMap({
             "line-opacity": ROAD_BASE_OPACITY["Major Road"],
           },
         });
+        styleReliefAcrossTerritory(map);
         map.addLayer({
           id: "province-label",
           type: "symbol",
@@ -1097,12 +1118,16 @@ export default function EmpireMap({
           const button = document.createElement("button");
           button.type = "button";
           button.className = "roma-event-group";
+          const count = document.createElement("span");
+          count.className = "roma-event-count";
+          count.setAttribute("aria-hidden", "true");
+          button.append(groupedEventPin(), count);
           romaEventMarker.current = new maplibregl.Marker({ element: button, offset: [-31, -26], anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat([roma.lon, roma.lat]).addTo(map);
         }
         const marker = romaEventMarker.current;
         marker.setLngLat([roma.lon, roma.lat]);
         const button = marker.getElement();
-        button.textContent = String(romeEvents.length);
+        button.querySelector(".roma-event-count")!.textContent = String(romeEvents.length);
         button.setAttribute("aria-label", `${romeEvents.length} ${romeEvents.length === 1 ? "event" : "events"} at Rome`);
         const showEvents = () => {
           const r = button.getBoundingClientRect();
@@ -1568,14 +1593,14 @@ export default function EmpireMap({
         {identityCity && (mobileMap ? <CityCatalogueMobile key={identity} city={identityCity} /> : <CityCatalogue city={identityCity} />)}
       </div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
-      {(mountainsVisible || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
-        <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
-        {modernCityCover && <> · <a href="https://openmaptiles.org/schema/#landcover">Modern land cover: OSM / OpenMapTiles</a></>}
+      <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
+        <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
+        {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
         {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
-      </div>}
+      </div>
     </div>
   );
 }

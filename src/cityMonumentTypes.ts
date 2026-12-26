@@ -2,7 +2,7 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "temple-portico" | "colonnade" | "rock-cut-amphitheatre" | "long-stadium" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome";
+  form: "temple" | "temple-portico" | "colonnade" | "rock-cut-amphitheatre" | "long-stadium" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome" | "lighthouse" | "street-porticoes" | "terrace" | "fountain-front" | "court" | "octagon" | "roofed-hall" | "hillside-bowl" | "arena-oval" | "timber-oval";
   /** For a schematic column row, when a source gives a count. */
   posts?: number;
   /** Clockwise from grid north, for the long direction of the plan. */

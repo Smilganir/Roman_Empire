@@ -1,3 +1,5 @@
+import { CENTRAL_MONUMENTS } from "./centralMonuments";
+
 // Editorial selection from the reviewed ancient-city shortlist. The marker is
 // a category, not a ranking or a second population/area scale.
 export const CENTRAL_CITIES: ReadonlySet<string> = new Set([
@@ -7,14 +9,58 @@ export const CENTRAL_CITIES: ReadonlySet<string> = new Set([
 ]);
 
 type Story = { from: number; text: string; source: string };
-type Venue = { id: string; caption: string; text: string; zoom: number; narrowZoom: number; bearing: number };
+type Venue = { id: string; alternate?: Venue; caption: string; text: string; zoom: number; narrowZoom: number; bearing: number };
 type Pilot = { venue?: Venue; center: [number, number]; zoom: number; bearing: number; compact?: { center?: [number, number]; zoom: number; bearing?: number }; stories: Story[] };
+const captions: Readonly<Record<string,string>> = {
+  "alex-pharos":"The Ptolemaic lighthouse still guarded Roman Alexandria. This is a schematic tower on today’s shoreline.",
+  "antioch-porticoes":"The Roman street had narrow porticoes and shops. This short segment shows the corridor, not its exact footprint.",
+  "carthage-byrsa":"Augustan fills supported a forum terrace. The later basilica is not shown.",
+  "corinth-peirene":"Six openings fronted older Greek water chambers. The drawing omits later apses and columns.",
+  "rhodes-stadium":"The Hellenistic stadium sat below the acropolis. Its rounded southern end follows the slope.",
+  "athens-agora":"The western gate was dedicated in 11/10 BC. The later marble paving is left out.",
+  "lyon-theatre":"The early theatre had two seating tiers. The later third tier is not shown.",
+  "london-arena":"The first amphitheatre was built in timber around AD 74. The stone rebuild came later.",
+  "capua-campanian":"Around AD 100, a larger arena began replacing the Republican one. Later decoration is omitted.",
+  "syracuse-theatre":"The Hellenistic theatre was cut into the south slope. Its later Roman stage is not shown.",
+};
+const extended = (name: string, center: [number, number], zoom: number, compactZoom: number, bearing: number,
+  anchor: string, caption: string, venueZoom: number, geographicIntro: Story, venueBearing = bearing): Pilot => {
+  const entries = CENTRAL_MONUMENTS[name];
+  const venueEntry = entries.find(entry => entry.id === anchor)!;
+  const alternate = name === "Capua" ? {id:"capua-old-arena",caption:"See the Republican arena",text:"Excavated remains mark the earlier arena. The low ellipse does not reconstruct its lost elevation.",zoom:17.65,narrowZoom:17.2,bearing:30} : undefined;
+  return { center, zoom, bearing, compact:{zoom:compactZoom},
+    venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
+    stories:[geographicIntro,...entries.filter(entry=>entry.from>=-79).sort((a,b)=>a.from-b.from)
+      .map(entry=>({from:entry.from,text:captions[entry.id] ?? `${entry.title}: ${entry.dateLabel}.`,source:entry.source}))],
+  };
+};
+const intro = (text:string,source:string): Story => ({from:-Infinity,text,source});
 const romeForums = "https://www.sovraintendenzaroma.it/sites/default/files/Timeline%20unica%20foro%20romano-palatino-fori%20imperiali.pdf";
 const pompeiiPark = "https://pompeiisites.org/wp-content/uploads/Pompeiweb2023.pdf";
 const templePlatform = "https://www.eisenbrauns.org/sample_chapter/Baruch_Chapter1.pdf";
 const ephesusTheatre = "https://www.ephesus.net/great-theatre/";
 
 export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
+  "Alexandria (Aegyptus)":extended("Alexandria (Aegyptus)",[29.8948,31.1971],13.85,13.42,-16,
+    "alex-pharos","See Pharos",17.45,intro("Alexandria stood on a low strip between the Mediterranean and Lake Mareotis. Pharos guarded the harbour entrance. Today’s shore is not the ancient waterfront.","https://www.cealex.org/valorisation/expositions/ports-dalexandrie/antiquite/"),-30),
+  "Antiochia (Syria)":extended("Antiochia (Syria)",[36.1749,36.2060],15.23,14.66,27,
+    "antioch-porticoes","See the street",17.54,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
+  Carthago:extended("Carthago",[10.32458,36.8491],15,14.50,-17,
+    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),
+  Corinthia:extended("Corinthia",[22.8788,37.9039],15.39,14.95,11,
+    "corinth-peirene","See the fountain",18.3,intro("Ancient Corinth occupied an inland terrace below Acrocorinth. The Lechaion Road led north toward the port. The Roman colony dates to 44 BC, not the start of the timeline.","https://ascsa.edu.gr/excavations/ancient-corinth/about-the-excavations-1/history-timeline"),-63),
+  Rhodus:extended("Rhodus",[28.2150,36.4421],15.05,14.53,-28,
+    "rhodes-stadium","See the stadium",16.96,intro("The city occupied the island’s northern tip. Its Hellenistic acropolis rose west of the harbours. No Colossus is shown standing in the Roman period.","https://www.hh.gr/en/destinations/acropolis-of-rhodes/"),150),
+  Athenae:extended("Athenae",[23.7252,37.9736],15.96,15.43,2,
+    "athens-agora","See the Roman Agora",17.43,intro("The new Roman marketplace developed below the north slope of the Acropolis, beside the older Greek Agora. Later versions of the Roman market and Odeion are not shown.","https://www.odap.gr/wp-content/uploads/demo_products/012_Romaiki_Agora_Athens_ENG.pdf"),-25),
+  Lugdunum:extended("Lugdunum",[4.82498,45.76545],14.82,14.28,40,
+    "lyon-theatre","See Fourvière theatre",17.42,intro("The colony occupied Fourvière hill. The Three Gauls arena was outside it on the Croix-Rousse slope. The Rhône and Saône basemap shows modern channels.","https://lugdunum.grandlyon.com/fr/content/download/542/3736/DOSSIER_RESSOURCE_Architecture%20et%20urbanisme.pdf?version=6"),61),
+  Londinium:extended("Londinium",[-.08962,51.51225],15.64,15.0,4,
+    "london-arena","See the timber arena",17.5,intro("Early Roman London grew at a Thames crossing. The first harbour sat inland of today’s north-bank frontage; the later city walls are left out.","https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/"),56),
+  Capua:extended("Capua",[14.25255,41.0844],15.77,15.35,13,
+    "capua-campanian","See the later arena",17.14,intro("Ancient Capua lay on the Campanian plain at present-day Santa Maria Capua Vetere. Its Republican amphitheatre stood just southeast of the arena that replaced it.","https://reggiadicaserta.cultura.gov.it/en/discover-the-complex/the-archaeological-circuit-of-ancient-capua/"),32),
+  Syracusae:extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
+    "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),
   Roma: {
     center: [12.4891, 41.89245], zoom: 15.65, bearing: 38,
     compact: { center: [12.48883, 41.89245], zoom: 14.28 },

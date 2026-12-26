@@ -1,9 +1,12 @@
 import "./globeShadow.css";
-import type { FilterSpecification, Map } from "maplibre-gl";
+import { LngLat, type FilterSpecification, type Map } from "maplibre-gl";
+import { MODERN_COVER } from "./cityMapStyle";
 import { ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH } from "./constants";
 
 const ELEVATION = "oblique-elevation";
 const RELIEF = "oblique-relief";
+const TINT = "overview-elevation-tone";
+const TERRITORY_RELIEF = "overview-relief-on-territory";
 // The outer corners of the story extent, including northern Britain, the
 // western coast, the temporary eastern extent and the southern Nile frontier.
 const FOOTPRINT: [number, number][] = [
@@ -22,33 +25,53 @@ export function frameObliqueEmpire(map: Map) {
   const bearing = narrow ? 3 : -5;
   const center: [number, number] = [18, narrow ? 35.5 : 36.5];
   const padding = { top: 0, bottom: h * (narrow ? 0.18 : 0.16), left: 0, right: 0 };
+  // Compute the overview from the map pane, with no dependence on the prior
+  // viewport's minimum. Reuse that same zoom as the gesture floor.
+  const view = map.transform.clone();
+  view.setMinZoom(0);
+  view.setPadding(padding);
+  view.setPitch(pitch);
+  view.setBearing(bearing);
+  view.setCenter(new LngLat(...center));
   let lo = 0.75, hi = 5;
   for (let i = 0; i < 10; i++) {
     const zoom = (lo + hi) / 2;
-    map.jumpTo({ center, zoom, pitch, bearing, padding });
+    view.setZoom(zoom);
     const fits = FOOTPRINT.every((point) => {
-      const { x, y } = map.project(point);
+      const { x, y } = view.locationToScreenPoint(new LngLat(...point));
       return x >= w * 0.025 && x <= w * 0.975 && y >= h * 0.12 && y <= h * 0.94;
     });
     if (fits) lo = zoom; else hi = zoom;
   }
+  map.setMinZoom(lo);
   map.jumpTo({ center, zoom: lo, pitch, bearing, padding });
 }
 
-export function showObliqueRelief(map: Map, show: boolean) {
+export function showObliqueRelief(map: Map, show: boolean, globe = false) {
   if (!show) {
     if (map.getLayer(RELIEF)) map.removeLayer(RELIEF);
+    if (map.getLayer(TINT)) map.removeLayer(TINT);
+    if (map.getLayer(TERRITORY_RELIEF)) map.removeLayer(TERRITORY_RELIEF);
     if (map.getSource(ELEVATION)) map.removeSource(ELEVATION);
     return;
   }
-  if (map.getLayer(RELIEF)) return;
-  map.addSource(ELEVATION, {
+  if (!map.getSource(ELEVATION)) map.addSource(ELEVATION, {
     type: "raster-dem", encoding: "terrarium", tileSize: 256, maxzoom: 12,
     tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
     attribution: "Mapzen Terrain Tiles",
   });
   const below = map.getLayer("water") ? "water" : "province-fill";
-  map.addLayer({
+  if (globe && map.getLayer(TINT)) map.removeLayer(TINT);
+  if (!globe && !map.getLayer(TINT)) map.addLayer({
+    id: TINT, type: "color-relief", source: ELEVATION,
+    paint: {
+      "color-relief-opacity": .46,
+      "color-relief-color": ["interpolate", ["linear"], ["elevation"],
+        -420, "#ece9e0", 0, "#eeeee8", 180, "#e7e9df", 550, "#d8dcd2",
+        1000, "#c7cbc1", 1900, "#b0b6b3", 3000, "#bcc4c8", 4700, "#e4e9e9"],
+    },
+  }, map.getLayer(MODERN_COVER) ? MODERN_COVER : below);
+  if (!map.getLayer(RELIEF)) map.addLayer({
     id: RELIEF, type: "hillshade", source: ELEVATION,
     paint: {
       "hillshade-illumination-anchor": "map",
@@ -59,6 +82,20 @@ export function showObliqueRelief(map: Map, show: boolean) {
       "hillshade-accent-color": "rgba(100,91,70,0.18)",
     },
   }, below);
+  styleReliefAcrossTerritory(map);
+}
+
+export function styleReliefAcrossTerritory(map: Map) {
+  if (!map.getSource(ELEVATION) || !map.getLayer("minor-roads") || map.getLayer(TERRITORY_RELIEF)) return;
+  // Keep ridges visible inside political fills, below roads and labels.
+  map.addLayer({
+    id: TERRITORY_RELIEF, type: "hillshade", source: ELEVATION, maxzoom: 10,
+    paint: {
+      "hillshade-illumination-anchor": "map", "hillshade-illumination-direction": 315,
+      "hillshade-exaggeration": .31, "hillshade-shadow-color": "rgba(62,63,59,.46)",
+      "hillshade-highlight-color": "rgba(255,255,249,.19)", "hillshade-accent-color": "rgba(80,80,78,.08)",
+    },
+  }, "minor-roads");
 }
 
 // Reference-scale landmarks; their coordinates and display dates come from the same city data.

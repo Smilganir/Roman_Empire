@@ -1,3 +1,4 @@
+import { CENTRAL_MONUMENTS } from "./centralMonuments";
 import type { CityMonument } from "./cityMonumentTypes";
 
 const romeMunicipal = "https://www.sovraintendenzaroma.it/sites/default/files/Timeline%20unica%20foro%20romano-palatino-fori%20imperiali.pdf";
@@ -8,6 +9,7 @@ const pompeiiPark = "https://pompeiisites.org/wp-content/uploads/Pompeiweb2023.p
 
 /** Dates are openings, dedications or conservative phase thresholds, not uniformly construction starts. */
 export const CITY_MONUMENTS: Record<string, readonly CityMonument[]> = {
+  ...CENTRAL_MONUMENTS,
   Roma: [
     { id:"pompey-theatre", title:"Theatre of Pompey", from:-55, dateLabel:"55 BC", dateNote:"Opened in 55 BC. The footprint and heights shown here are schematic.", source:"https://ancienttheatrearchive.com/theatre/pompey-theatre/", names:["Theatre of Pompey (site)"] },
     { id:"curia", title:"Curia Julia", from:-29, dateLabel:"29 BC", dateNote:"Augustus completed the Senate house in 29 BC. The surviving building was later rebuilt; it is not shown here as an exact Augustan reconstruction.", source:"https://www.sovraintendenzaroma.it/content/la-morte-di-cesare-i-lavori-di-augusto-e-la-curia-iulia", names:["Curia Julia (Senate House)"] },

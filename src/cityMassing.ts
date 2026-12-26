@@ -22,7 +22,84 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
   };
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
   const lepcis = monument.id.startsWith("lepcis-");
-  if (form === "rock-cut-amphitheatre") {
+  if (form === "lighthouse") {
+    const stone = "#e6dfcd", trim = "#c5b69d";
+    add([rect(0,0,w*.59,d*.58)],2.5,0,"landmark",trim);
+    add([rect(0,0,w*.49,d*.49)],height*.54,2.5,"landmark",stone);
+    add([rect(0,0,w*.53,d*.53)],height*.565,height*.535,"landmark",trim);
+    add([oval(0,0,w*.38,d*.38,8)],height*.82,height*.565,"landmark",stone);
+    add([oval(0,0,w*.40,d*.40,8)],height*.84,height*.81,"landmark",trim);
+    add([oval(0,0,w*.233,d*.233,16)],height*.956,height*.84,"landmark",stone);
+    add([oval(0,0,w*.256,d*.256,16)],height,height*.951,"landmark",trim);
+  } else if (form === "arena-oval" || form === "timber-oval") {
+    const timber = form === "timber-oval";
+    const shell = (n:number) => oval(0,0,w*(.32+n*.028),d*(.365+n*.022),36);
+    pad([shell(0)]);
+    const inner = shell(0);
+    for (let i=0;i<6;i++) {
+      // A break at the long end reads as an entrance without inventing gates.
+      const outer = shell(i+1), prior = shell(i);
+      const pieces = timber ? [[2,9],[9,18],[18,27],[27,34]] : [[0,9],[9,18],[18,27],[27,36]];
+      for (const [a,b] of pieces) add([[...outer.slice(a,b+1),...prior.slice(a,b+1).reverse(),outer[a]]],
+        height*(i+1)/6,0,"landmark",timber ? (i%2 ? "#a78054" : "#bca07a") : (i%2 ? "#cfb48c" : "#e6d2ad"));
+    }
+    if (timber) for (const [a,b] of [[2,18],[18,34]]) {
+      const narrow = oval(0,0,w*.314,d*.354,36);
+      add([[...inner.slice(a,b+1),...narrow.slice(a,b+1).reverse(),inner[a]]],1.85,0,"landmark","#795433");
+    }
+  } else if (form === "hillside-bowl") {
+    const tiers = [.49,.457,.425,.393,.36,.324,.29,.256,.224,.195];
+    const arc = (r:number) => Array.from({length:37},(_,i)=>[Math.cos(i*Math.PI/36)*w*r,Math.sin(i*Math.PI/36)*d*r*1.55-d*.14]);
+    for (let i=0;i<tiers.length-1;i++) {
+      const a=arc(tiers[i]), b=arc(tiers[i+1]);
+      // Work with the slope rather than using a long extrusion anchored on its lowest end.
+      for(let j=0;j<9;j++) {
+        const s=j*4, t=(j+1)*4;
+        add([[...a.slice(s,t+1),...b.slice(s,t+1).reverse(),a[s]]], .8+height*(.79-i*.068),0,"landmark",i%3===2?"#e2d5ba":"#c8b492");
+      }
+    }
+    pad([oval(0,-d*.177,w*.178,d*.115)]);
+    add([rect(0,-d*.32,w*.35,d*.023)],2.4,0,"landmark","#dfcca8");
+  } else if (form === "terrace") {
+    add([rect(0,0,w*.50,d*.50)],height*.50,0,"landmark","#b8a784");
+    add([rect(0,0,w*.48,d*.48)],height,height*.32,"landmark","#d9c8a6");
+  } else if (form === "octagon") {
+    const pale = "#ebe3d3";
+    add([oval(0,0,w*.62,d*.62,8)],1.2,0,"landmark","#bdac96");
+    add([oval(0,0,w*.50,d*.50,8)],height*.77,1.2,"landmark",pale);
+    for (let i=0;i<5;i++) add([oval(0,0,w*(.52-i*.103),d*(.52-i*.103),8)],height*(.81+i*.043),height*(.764+i*.043),"landmark","#cabba4");
+  } else if (form === "roofed-hall") {
+    add([rect(0,0,w*.50,d*.50)],1,0,"landmark","#c6b697");
+    add([rect(0,0,w*.37,d*.40)],height*.67,1,"landmark","#e4d4b3");
+    for(const x of [-w*.43,w*.43]) for(let i=0;i<8;i++) add([oval(x,d*(i-3.5)*.115,.49,.49,8)],height*.37,1,"landmark","#ebddbf");
+    for(const x of [-w*.4,w*.40]) add([rect(x,0,w*.09,d*.46)],height*.40,height*.36,"landmark","#ab6e50");
+    for(let i=0;i<4;i++) add([rect(0,0,w*(.38-i*.092),d*.41)],height*(.76+i*.08),height*(.665+i*.08),"landmark","#ab6b4d");
+  } else if (form === "court") {
+    // Shaded colonnades surround an open, unpaved market court.
+    add([rect(0,0,w*.48,d*.48)],0,0,"track");
+    for (const x of [-w*.455,w*.455]) {
+      for(let i=0;i<17;i++) add([oval(x,d*(i-8)*.053,.49,.49,6)],height*.83,0,"landmark","#ecdec4");
+      add([rect(x,0,w*.04,d*.44)],height,height*.82,"landmark","#b67756");
+    }
+    for (const y of [-d*.455,d*.455]) {
+      for(let i=-8;i<=8;i++) if(Math.abs(i)>1) add([oval(w*i*.054,y,.49,.49,6)],height*.83,0,"landmark","#ecdec4");
+      for(const x of [-w*.255,w*.255]) add([rect(x,y,w*.195,d*.04)],height,height*.82,"landmark","#b67756");
+      for (const x of [-w*.051,-w*.017,w*.017,w*.051]) add([oval(x,y,.78,.78,8)],height*1.137,0,"landmark","#eadeca");
+      add([rect(0,y,w*.065,d*.032)],height*1.21,height*1.12,"landmark","#dec9a6");
+    }
+  } else if (form === "street-porticoes") {
+    add([rect(0,0,w*.21,d*.50)],0,0,"track");
+    for(const side of [-1,1]) {
+      add([rect(side*w*.48,0,w*.043,d*.493)],height*.79,0,"landmark","#c8b08f");
+      for(let i=0;i<25;i++) add([oval(side*w*.24,d*(i-12)*.039,.37,.37,6)],height*.81,0,"landmark","#e4d4b5");
+      add([rect(side*w*.355,0,w*.14,d*.495)],height,height*.8,"landmark","#aa6f51");
+    }
+  } else if (form === "fountain-front") {
+    add([rect(0,-d*.135,w*.5,d*.27)],height*.71,0,"landmark","#c6b596");
+    add([rect(0,d*.175,w*.49,d*.18)],.42,0,"landmark","#8caaac");
+    for(let i=-3;i<=3;i++) add([rect(w*i*.14,0,w*.023,d*.041)],height*.77,0,"landmark","#e3d6bc");
+    add([rect(0,0,w*.49,d*.055)],height,height*.76,"landmark","#e1cfaf");
+  } else if (form === "rock-cut-amphitheatre") {
     // Two almost semicircular ends and a short straight, not an elliptical ring.
     // The sandstone/limestone terraces are stepped above the arena as a diagram
     // on modern terrain; this is not a promise to excavate or flatten that terrain.
@@ -52,18 +129,22 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     // of the course, without a partition wall for the later spectacle arena.
     const horseshoe = (radius:number,east:number,west:number) => [[-radius,west],[radius,west],
       ...Array.from({length:25},(_,i)=>{const a=i*Math.PI/24;return [radius*Math.cos(a),east+radius*Math.sin(a)];})];
-    const path = (n:number) => horseshoe(19+n*2.95,d*.359,-d*.47-n*.33);
+    const inherited = monument.id === "rhodes-stadium";
+    const path = (n:number) => horseshoe(inherited ? w*(.34+n*.03) : 19+n*2.95,d*.359,-d*.47-n*.33);
     const track = path(0);
     add([[...track,track[0]]],0,0,"track");
     for(let i=0;i<5;i++) {
       const outer=path(i+1).slice(1), inner=path(i).slice(1).reverse();
       // Replace the duplicated west-start corner, keeping the western end open.
-      const rim=[...outer,[-(19+(i+1)*2.95),-d*.47-(i+1)*.33],[-(19+i*2.95),-d*.47-i*.33],...inner,outer[0]];
+      const west = (n:number) => path(n)[0];
+      const rim=[...outer,west(i+1),west(i),...inner,outer[0]];
       add([rim],height*(i+1)/5,0,"landmark",i%2?"#e4d4b1":"#c9ba9d");
     }
-    const gateY=-d*.447, stone="#e5d2a9";
-    for(const x of [w*.245,w*.415]) add([rect(x,gateY,w*.045,2.5)],height*.87,0,"landmark",stone);
-    add([rect(w*.33,gateY,w*.13,2.5)],height,height*.69,"landmark",stone);
+    if (!inherited) {
+      const gateY=-d*.447, stone="#e5d2a9";
+      for(const x of [w*.245,w*.415]) add([rect(x,gateY,w*.045,2.5)],height*.87,0,"landmark",stone);
+      add([rect(w*.33,gateY,w*.13,2.5)],height,height*.69,"landmark",stone);
+    }
   } else if (form === "temple-portico") {
     const stone = lepcis ? "#eae8de" : "#ecdcb6", lower = lepcis ? "#bdbbb2" : "#d8be95", roof = "#b26747";
     add([rect(0,0,w*.49,d*.49)],height*.16,0,"landmark",lower);

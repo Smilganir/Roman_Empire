@@ -1,3 +1,4 @@
+import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
@@ -70,7 +71,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
-  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p)});
+  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p)}, !!CENTRAL_MONUMENTS[name]);
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   if (pilot) {
     scene.streets = streetCollection(pilot);
@@ -119,6 +120,7 @@ function addTimelineData(scene: CityScene) {
   // timeline dates, so simulated structures cannot stand in for future sites.
   const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
     const geometry = feature.geometry;
+    if (geometry.type === "Point") { const [x,y] = geometry.coordinates; return [x,y,x,y]; }
     if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") return [Infinity, Infinity, -Infinity, -Infinity];
     const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
     let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
@@ -128,7 +130,8 @@ function addTimelineData(scene: CityScene) {
     return [w,s,e,n];
   };
   const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
-  const reserves = [...scene.landmarks.features, ...contextReserves].map(bounds);
+  const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
+  const reserves = [...scene.landmarks.features, ...contextReserves, ...siteReserves].map(bounds);
   scene.buildings.features = scene.buildings.features.filter(feature => {
     const [w,s,e,n] = bounds(feature);
     return !reserves.some(([x0,y0,x1,y1]) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
@@ -186,7 +189,8 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   let versions = chronologicalFilterVersions.get(map);
   if (!versions) chronologicalFilterVersions.set(map, versions = new Map());
   const standing = showMonumentAtYear(name, -Infinity, year);
-  const version = `${standing}:${filters.activeKey}:${ready}`;
+  const housing = standing && year >= (COLONIAL_HOUSING_FROM[name] ?? -Infinity);
+  const version = `${standing}:${housing}:${filters.activeKey}:${ready}`;
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
@@ -195,7 +199,7 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
     "city3d-labels": filters.regularLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
-  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
+  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", housing ? "visible" : "none");
   const buried = sceneId("city3d-buried-site", name);
   if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
 }

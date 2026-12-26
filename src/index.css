@@ -1440,18 +1440,24 @@ select {
 
 /* A single dated event group keeps Rome's city and aqueduct hit targets clear. */
 .roma-event-group {
-  display: grid;
-  place-items: center;
-  width: 29px;
-  height: 29px;
-  border: 2px solid #fff8ef;
-  border-radius: 50%;
-  background: #9e443d;
-  color: #fff8ef;
-  font: 700 13px/1 system-ui, sans-serif;
-  box-shadow: 0 1px 3px #55362e40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 37px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #73362e;
   cursor: pointer;
   z-index: 1;
+}
+.roma-event-group svg { width: 14px; height: 19px; flex: none; }
+.roma-event-count {
+  font: 750 10px/1 system-ui, sans-serif;
+  text-shadow: -1px 0 #fff8ef, 1px 0 #fff8ef, 0 -1px #fff8ef, 0 1px #fff8ef;
 }
 .map-event-arrival { width: 18px; height: 18px; pointer-events: none; z-index: 2; }
 .map-event-arrival[data-arrival="rome"] { width: 27px; height: 27px; }

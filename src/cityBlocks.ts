@@ -23,7 +23,7 @@ function visualRandom(name: string) {
   };
 }
 
-export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number }): GeoJSON.FeatureCollection {
+export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number }, textured = false): GeoJSON.FeatureCollection {
   const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
   const area = scene.areaKm2;
   if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
@@ -31,7 +31,8 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Both area and density vary. Larger settlements use a denser grid; the
   // result is a visual approximation, not a population or building count.
   const density = 260 + 25 * Math.log2(1 + area / 0.25);
-  const target = Math.min(8000, Math.round(area * density));
+  const styled = !!pilot || textured;
+  const target = Math.min(textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1)));
   const rng = visualRandom(scene.name);
   const angle = pilot ? pilot.rotation * Math.PI / 180 : rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -80,12 +81,12 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       // Retain more blocks in the center, with street breaks and lower density toward the edge.
       const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
-      const variant = pilot ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
-      const houseHeight = pilot ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
-      const properties = { height: houseHeight, ...(pilot ? {tone: walls[(variant >>> 7) & 7]} : {}), kind: "simulated", name: "Illustrative building block" };
+      const variant = styled ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
+      const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
+      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) & 7]} : {}), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
       let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
-      if (pilot && (variant >>> 13) % 10 < 4) {
+      if (styled && (variant >>> 13) % 10 < (textured ? 2 : 4)) {
         const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
         roofs = pieces;
         const shape = (hx: number, hy: number): Position[][] => [[[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy],[-hx,-hy]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];
@@ -98,7 +99,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   }
   candidates.sort((a, b) => b.score - a.score);
   const selected = candidates.slice(0, target);
-  const features = pilot ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
+  const features = styled ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
   if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rings, toGrid, toLngLat, walls, roofTones));
   return { type: "FeatureCollection", features };
 }
