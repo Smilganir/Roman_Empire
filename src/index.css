@@ -159,10 +159,9 @@ select {
 .year-nav-arrow::before {
   position: absolute;
   inset: 4px;
-  border: 1px solid #d6d4cf;
   border-radius: 50%;
-  background: #efeeeb;
-  box-shadow: inset 2px 2px 4px #625e5738, inset -2px -2px 4px #fff, 0 2px 4px #625e5740;
+  background: url("/images/timeline/white-button.png") center / contain no-repeat;
+  opacity: 0.92;
   content: "";
 }
 
@@ -178,9 +177,9 @@ select {
 }
 
 @media (hover: hover) {
-  .year-nav-arrow:enabled:hover::before { background: #e7e5e1; }
+  .year-nav-arrow:enabled:hover::before { filter: brightness(.96); }
 }
-.year-nav-arrow:enabled:active::before { background: #dddbd6; }
+.year-nav-arrow:enabled:active::before { filter: brightness(.9); }
 .year-nav-arrow:focus-visible { outline: 2px solid var(--bordo); outline-offset: -2px; border-radius: 50%; }
 .year-nav-arrow:disabled { opacity: 0.43; cursor: default; pointer-events: none; }
 
