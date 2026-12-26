@@ -818,6 +818,14 @@ select {
 .reign-bar.has-reign-seam {
   box-shadow: inset -2px 0 #f4f3f0;
 }
+.reign-bar.has-republican-seam::after {
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 2px;
+  content: "";
+  background: #f4f3f0;
+  pointer-events: none;
+}
 
 .reign-bar-slot.republican-bar-slot .reign-bar {
   height: 11px;
