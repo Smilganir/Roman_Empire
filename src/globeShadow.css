@@ -1,0 +1,3 @@
+.empire-map[data-oblique="true"]:not([data-buildings-active="true"]) .maplibregl-canvas {
+  filter: drop-shadow(0 2px 5px rgba(43, 53, 52, .21));
+}

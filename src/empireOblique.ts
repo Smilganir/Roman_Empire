@@ -1,3 +1,4 @@
+import "./globeShadow.css";
 import type { FilterSpecification, Map } from "maplibre-gl";
 
 const ELEVATION = "oblique-elevation";
