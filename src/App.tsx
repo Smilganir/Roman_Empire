@@ -6,7 +6,7 @@ import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
 import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
-import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
+import { TerritoryComparison, TerritorySourceNotes, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
 import { VizTooltip } from "./VizTooltip";
 import { CITY_MONUMENT_YEARS } from "./cityMonuments";
 import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
@@ -294,6 +294,7 @@ export default function App() {
               <div>
                 <a className="story-method-link" href={asset("data/story-border-method.html")} target="_blank" rel="noreferrer">Regional border notes</a>
                 {lateGap.failed ? " · AD 117 outline-only fill unavailable" : lateGap.extent ? " · AD 117 outline-only fill excluded from totals" : null}
+                {showComparison && <TerritorySourceNotes snapshot={comparisonSnapshot} />}
               </div>
             </div>
 
