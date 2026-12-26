@@ -378,6 +378,7 @@ select {
   color: #888;
 }
 
+.footer-social a[href="https://ko-fi.com/nirsmilga"] img { filter: grayscale(1); }
 .footer-social {
   display: inline-flex;
   align-items: center;
