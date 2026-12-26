@@ -176,6 +176,12 @@ export default function Timeline({
     return byYear;
   }, [mapEvents]);
   const axisYears = useMemo(() => [...new Set([...YEAR_VALUES, ...mappedYears.keys()])].sort((a, b) => a - b), [mappedYears]);
+  const yearTitles = useMemo(() => {
+    const map = new Map<number, Set<string>>();
+    for (const [year, info] of tickInfo) if (info.titles.size) map.set(year, new Set(info.titles));
+    for (const [year, names] of mappedYears) map.set(year, new Set([...(map.get(year) ?? []), ...names]));
+    return [...map].sort(([a], [b]) => b - a);
+  }, [tickInfo, mappedYears]);
 
   useEffect(() => {
     if (!tip?.sticky) return;
@@ -250,19 +256,24 @@ export default function Timeline({
             {axisYears.map((y) => {
               const info = tickInfo.get(y);
               const mapped = mappedYears.get(y);
-              const titles = new Set([...(mapped ?? []), ...(info?.titles ?? [])]);
-              const node = info || mapped ? (
+              const detail = yearTitles.find(([eventYear]) => eventYear <= y);
+              const dateLabel = (value: number) => `${Math.abs(value)} ${value < 0 ? "BC" : "AD"}`;
+              const node = (
                 <>
-                  <div className="viz-tip-title">{info?.date || `${Math.abs(y)} ${y < 0 ? "BC" : "AD"}`}</div>
-                  {[...(titles ?? [])].map((title) => <div className="viz-tip-body" key={title}>{title}</div>)}
+                  <div className="viz-tip-title">{info?.date || dateLabel(y)}</div>
+                  {detail && detail[0] !== y && <div className="viz-tip-period">Most recent {detail[1].size === 1 ? "event" : "events"} ({dateLabel(detail[0])})</div>}
+                  {detail
+                    ? [...detail[1]].map(title => <div className="viz-tip-body" key={title}>{title}</div>)
+                    : <div className="viz-tip-body">No event recorded for this year.</div>}
                 </>
-              ) : null;
+              );
               return (
                 <span
                   key={y}
                   className={`axis-tick${mapped ? " axis-tick-mapped" : ""}`}
                   style={{ left: `${pct(y)}%` }}
-                  {...(node ? hoverProps(node) : {})}
+                  data-tick-year={y}
+                  {...hoverProps(node)}
                 >
                   {mapped && <i className="axis-map-event" style={{ backgroundColor: EVENT_MARKER.fill, borderColor: EVENT_MARKER.edge }} aria-hidden="true" />}
                 </span>

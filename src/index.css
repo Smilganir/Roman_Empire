@@ -892,7 +892,11 @@ select {
 .succession-rail > span { position: absolute; height: 100%; }
 .succession-rail > .rival { background-image: repeating-linear-gradient(135deg, #ffffffa0 0 3px, transparent 3px 6px); }
 .city-history-note { margin-top: 4px; }
-.map-event-entry + .map-event-entry { border-top: 1px solid #ddd; margin-top: 5px; padding-top: 5px; }
+/* Event cards alone admit interaction so credits and grouped events are usable. */
+.viz-tip.map-event-tip { pointer-events: auto; width: min(280px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; }
+.map-event-picker { display: grid; gap: 3px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #ddd; }
+.map-event-picker select { width: 100%; min-width: 0; max-width: 100%; font: inherit; }
+.map-event-figure a { color: #63462f; text-decoration: underline; }
 .map-event-location { margin-top: 3px; }
 .map-event-figure { margin: 6px 0 0; }
 .viz-tip .map-event-figure img { display: block; height: 126px; margin: 0; object-fit: contain; }
