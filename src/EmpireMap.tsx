@@ -198,6 +198,8 @@ export default function EmpireMap({
   const hoverRefs = useRef({ onHoverCity, onHoverEvent });
   hoverRefs.current = { onHoverCity, onHoverEvent };
   const plottedCities = useRef<MappedCity[]>([]);
+  const romaEventMarker = useRef<maplibregl.Marker | null>(null);
+  useEffect(() => () => { romaEventMarker.current?.remove(); romaEventMarker.current = null; }, []);
   plottedCities.current = cities.filter((city) => isMappedCity(city, year));
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const cityRequest = useRef(0);
@@ -464,7 +466,7 @@ export default function EmpireMap({
       }
       if (show) {
         for (const layer of map!.getStyle().layers ?? []) {
-          if (["city-labels", "roma-label"].includes(layer.id) || ("source" in layer && ["provinces", "events"].includes(String(layer.source)))) {
+          if (["city-labels", "roma-label", "roma-coin"].includes(layer.id) || ("source" in layer && ["provinces", "events"].includes(String(layer.source)))) {
             const visibility = (map!.getLayoutProperty(layer.id, "visibility") ?? "visible") as "visible" | "none";
             originalVisibility.set(layer.id, visibility);
             if (visibility !== "none") map!.setLayoutProperty(layer.id, "visibility", "none");
@@ -476,7 +478,7 @@ export default function EmpireMap({
         for (const [id, visibility] of originalVisibility) {
           if (map!.getLayer(id)) {
             const restored = id === "group-fill" ? (groupMode.current === "None" ? "none" : "visible")
-              : ["city-labels", "roma-label"].includes(id) ? (obliqueView.current ? "none" : "visible") : visibility;
+              : id === "city-labels" ? (obliqueView.current ? "none" : "visible") : visibility;
             map!.setLayoutProperty(id, "visibility", restored);
           }
         }
@@ -897,16 +899,46 @@ export default function EmpireMap({
         (map.getSource("cities") as maplibregl.GeoJSONSource).setData(cityFc);
       }
 
+      const roma = plottedCities.current.find(city => city.ancient === "Roma");
+      const datedEvents = events.filter(e => e.lat != null && e.lon != null && isDatedBy(e.eventYear, year));
+      // Group closely spaced Roman events only. Keep the original feature and its coordinates.
+      const atRome = (e: MapEvent) => !!roma && Math.hypot((e.lon! - roma.lon) * 0.744, e.lat! - roma.lat) < 0.08;
+      const romeEvents = datedEvents.filter(atRome).sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0));
+      if (roma && romeEvents.length) {
+        if (!romaEventMarker.current) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "roma-event-group";
+          romaEventMarker.current = new maplibregl.Marker({ element: button, offset: [-31, -26], anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat([roma.lon, roma.lat]).addTo(map);
+        }
+        const marker = romaEventMarker.current;
+        marker.setLngLat([roma.lon, roma.lat]);
+        const button = marker.getElement();
+        button.textContent = String(romeEvents.length);
+        button.setAttribute("aria-label", `${romeEvents.length} ${romeEvents.length === 1 ? "event" : "events"} at Rome`);
+        const showEvents = () => {
+          const r = button.getBoundingClientRect();
+          hoverRefs.current.onHoverCity(null);
+          hoverRefs.current.onHoverEvent(romeEvents, { x: r.left + r.width / 2, y: r.top });
+        };
+        button.onmouseenter = showEvents;
+        button.onmouseleave = () => hoverRefs.current.onHoverEvent(null);
+        button.onfocus = showEvents;
+        button.onblur = () => hoverRefs.current.onHoverEvent(null);
+        button.onmousemove = e => e.stopPropagation();
+        button.onclick = e => { e.stopPropagation(); showEvents(); };
+        button.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); hoverRefs.current.onHoverEvent(null); } };
+      } else {
+        romaEventMarker.current?.remove();
+        romaEventMarker.current = null;
+      }
       const eventFc: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",
-        features: events
-          .filter((e) => e.lat != null && e.lon != null)
-          .filter((e) => isDatedBy(e.eventYear, year))
-          .map((e) => ({
-            type: "Feature",
-            properties: { ...e },
-            geometry: { type: "Point", coordinates: [e.lon!, e.lat!] },
-          })),
+        features: datedEvents.map(e => ({
+          type: "Feature",
+          properties: { ...e, atRome: atRome(e) },
+          geometry: { type: "Point", coordinates: [e.lon!, e.lat!] },
+        })),
       };
       upsertSource(map, "events", eventFc);
       if (!map.getLayer("roma-label")) {
@@ -919,7 +951,7 @@ export default function EmpireMap({
             filter: ["==", ["get", "ancient"], "Roma"],
             layout: {
               "icon-image": "roma-coin",
-              "icon-size": 0.15,
+              "icon-size": 1.03,
               "icon-offset": [0, 0],
               "icon-allow-overlap": true,
               "icon-ignore-placement": true,
@@ -932,19 +964,19 @@ export default function EmpireMap({
             filter: ["==", ["get", "ancient"], "Roma"],
             layout: {
               "text-field": "Roma",
-              "text-size": 14,
-              "text-offset": [0, 1.35],
+              "text-size": ["interpolate", ["linear"], ["zoom"], 3, 16, 9, 19],
+              "text-offset": [0, 1.25],
               "text-font": ["Noto Sans Bold"],
               "text-allow-overlap": true,
             },
-            paint: { "text-color": "#7c332c" },
+            paint: { "text-color": "#7c332c", "text-halo-color": "#fffdf6", "text-halo-width": 1.3 },
           });
           if (obliqueView.current && !sceneVisible.current) styleObliqueMapDetails(map, true);
         };
         if (map.hasImage("roma-coin")) addRoma();
         else {
-          void map.loadImage(asset("images/coins/rome.png")).then((img) => {
-            if (!map.hasImage("roma-coin")) map.addImage("roma-coin", img.data);
+          void map.loadImage(asset("images/rome-eagle-badge.png")).then((img) => {
+            if (!map.hasImage("roma-coin")) map.addImage("roma-coin", img.data, { pixelRatio: 4 });
             addRoma();
           });
         }
@@ -956,6 +988,7 @@ export default function EmpireMap({
           id: "events",
           type: "symbol",
           source: "events",
+          filter: ["!", ["get", "atRome"]],
           layout: {
             "icon-image": "event-pin",
             "icon-anchor": "bottom",
@@ -1116,6 +1149,15 @@ export default function EmpireMap({
           aqueductDetails(card, detailRoute, `${detailRoute.name} · AD ${detailRoute.from}`);
           monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "240px", offset: 8 })
             .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+          return;
+        }
+      }
+      if (!sceneVisible.current && map.getLayer("roma-coin")) {
+        const roma = plottedCities.current.find(city => city.ancient === "Roma");
+        if (roma && map.project([roma.lon, roma.lat]).dist(e.point) < 13
+            && map.queryRenderedFeatures(e.point, { layers: ["roma-coin"] }).length) {
+          territoryPopup.current?.remove();
+          void openCity(map, roma);
           return;
         }
       }
