@@ -90,5 +90,6 @@ export interface Highlight {
   emperor?: string | null;
   group?: "Empire" | "Republic" | null;
   roadClass?: string | null;
+  allRoads?: boolean;
   dynastyOrder?: string | null;
 }

@@ -30,7 +30,8 @@ function setVisibility(map: MapLibreMap, id: string, show: boolean) {
 export function styleCityRoadHighlight(map: MapLibreMap, selected?: string | null) {
   for (const kind of ROAD_CLASSES) {
     const id = `city-${roadId(kind)}-base`;
-    if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", selected && selected !== kind ? 0.1 : kind === "Major Road" ? 0.68 : 0.44);
+    if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", selected === "all" ? (kind === "Major Road" ? 0.94 : 0.79)
+      : selected && selected !== kind ? 0.1 : kind === "Major Road" ? 0.68 : 0.44);
   }
 }
 

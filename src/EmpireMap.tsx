@@ -139,8 +139,9 @@ export default function EmpireMap({
   const groupMode = useRef(empGroup);
   groupMode.current = empGroup;
   const sceneVisible = useRef(false);
-  const roadHighlight = useRef(highlight.roadClass);
-  roadHighlight.current = highlight.roadClass;
+  const selectedRoads = highlight.allRoads ? "all" : highlight.roadClass;
+  const roadHighlight = useRef(selectedRoads);
+  roadHighlight.current = selectedRoads;
   const hoverRefs = useRef({ onHoverCity, onHoverEvent });
   hoverRefs.current = { onHoverCity, onHoverEvent };
   const plottedCities = useRef<MappedCity[]>([]);
@@ -743,7 +744,7 @@ export default function EmpireMap({
         map.setFilter("group-fill", ["==", ["get", "displayGroup"], empGroup]);
       }
 
-      const roadDim = highlight.roadClass;
+      const roadDim = highlight.allRoads ? "all" : highlight.roadClass;
       styleCityRoadHighlight(map, roadDim);
       styleOverviewRoads(map, obliqueView.current && !sceneVisible.current, roadDim);
 
