@@ -43,7 +43,10 @@ export function frameObliqueEmpire(map: Map) {
     });
     if (fits) lo = zoom; else hi = zoom;
   }
-  map.setMinZoom(lo);
+  // MapLibre's globe minimum is expressed at the equator; a centered camera
+  // uses the latitude-adjusted zoom. Normalize the fitted reference so a
+  // pinch cannot back out to a smaller globe as the center shifts north/south.
+  map.setMinZoom(lo - Math.log2(Math.cos(center[1] * Math.PI / 180)));
   map.jumpTo({ center, zoom: lo, pitch, bearing, padding });
 }
 

@@ -28,7 +28,8 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
   const entries = CENTRAL_MONUMENTS[name];
   const venueEntry = entries.find(entry => entry.id === anchor)!;
   const alternate = name === "Capua" ? {id:"capua-old-arena",caption:"See the Republican arena",text:"Excavated remains mark the earlier arena. The low ellipse does not reconstruct its lost elevation.",zoom:17.65,narrowZoom:17.2,bearing:30} : undefined;
-  return { center, zoom, bearing, compact:{zoom:compactZoom},
+  const compact = name === "Rhodus" ? {center:[28.2127,36.4405] as [number,number],zoom:14.8,bearing:-18} : {zoom:compactZoom};
+  return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
     stories:[geographicIntro,...entries.filter(entry=>entry.from>=-79).sort((a,b)=>a.from-b.from)
       .map(entry=>({from:entry.from,text:captions[entry.id] ?? `${entry.title}: ${entry.dateLabel}.`,source:entry.source}))],

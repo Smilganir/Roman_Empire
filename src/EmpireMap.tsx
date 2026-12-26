@@ -410,10 +410,14 @@ export default function EmpireMap({
     setVenueCity(identity);
     const narrow = map.getCanvas().clientWidth < 550;
     const compactNewCity = narrow && !!CENTRAL_MONUMENTS[identity];
-    const top = compactNewCity ? Math.round(Math.min(235, map.getCanvas().clientHeight*.44)) : 112;
+    const agoraMobile = compactNewCity && cityVenue.id === "athens-agora";
+    // The Agora sits against the Acropolis terrain. Give its whole courtyard
+    // room below the card on narrow screens instead of zooming into one edge.
+    const top = agoraMobile ? Math.round(map.getCanvas().clientHeight*.58)
+      : compactNewCity ? Math.round(Math.min(235, map.getCanvas().clientHeight*.44)) : 112;
     const bottom = compactNewCity ? 6 : 42;
-    map.easeTo({ center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom : cityVenue.zoom,
-      pitch: compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: {top,bottom,left:0,right:0}, duration: 660 }, { cityFocus: identity });
+    map.easeTo({ center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
+      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: {top,bottom,left:0,right:0}, duration: 660 }, { cityFocus: identity });
   }
 
   const consumedSearchSelection = useRef<typeof citySearchSelection>(null);
