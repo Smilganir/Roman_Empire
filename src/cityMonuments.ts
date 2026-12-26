@@ -1,6 +1,7 @@
 import type { CityMonument } from "./cityMonumentTypes";
 
 const romeMunicipal = "https://www.sovraintendenzaroma.it/sites/default/files/Timeline%20unica%20foro%20romano-palatino-fori%20imperiali.pdf";
+const jerusalemGates = "https://publications.iaa.org.il/cgi/viewcontent.cgi?article=1739&context=atiqot";
 const pompeiiPark = "https://pompeiisites.org/wp-content/uploads/Pompeiweb2023.pdf";
 
 /** Dates are openings, dedications or conservative phase thresholds, not uniformly construction starts. */
@@ -34,6 +35,11 @@ export const CITY_MONUMENTS: Record<string, readonly CityMonument[]> = {
     { id:"caesarea-theatre", title:"Roman Theatre", from:-10, dateLabel:"c. 10 BC", dateNote:"The Israel Nature and Parks Authority attributes the theatre’s first phase to Herod. The map uses Caesarea’s founding phase as the display date and does not show the later marble or modern restoration as ancient fabric.", source:"https://www.parks.org.il/reserve-park/%D7%92%D7%9F-%D7%9C%D7%90%D7%95%D7%9E%D7%99-%D7%A7%D7%99%D7%A1%D7%A8%D7%99%D7%94/", mass:{center:[34.891056,32.495995],span:[87,75],height:13,form:"theatre",bearing:75,locationSource:"https://vici.org/vici/11915"} },
   ],
   Hierosolyma: [
+    { id:"jerusalem-first-wall", title:"First Wall site", from:-100, until:70, dateLabel:"By c. 100 BC to AD 70", dateNote:"Approximate site of the excavated Hasmonean city wall in the Citadel's Kishle compound. The date is a late second-century BC threshold; this marker does not trace the full city wall or show today's Ottoman enclosure.", source:"https://biblical-archaeology.org/en/locations/jerusalems-hasmonean-period-city-wall/", locationSource:"https://www.openstreetmap.org/node/9366275301", site:[35.2279867,31.77516] },
+    { id:"jerusalem-precinct", title:"Temple Mount precinct", from:17, dateLabel:"Herodian expansion, early 1st c. AD threshold", dateNote:"Work began under Herod around 22 BC and continued after his death. The dashed outline uses the surviving platform as an approximate reference; AD 17 is a conservative display threshold for its later phase. After AD 70 this marks the site of the former precinct, not a standing Temple.", source:"https://www.eisenbrauns.org/sample_chapter/Baruch_Chapter1.pdf", locationSource:"https://www.openstreetmap.org/relation/5862584", names:["Temple Mount platform"] },
+    { id:"jerusalem-double-gate", title:"Double Gate site", from:17, until:70, dateLabel:"Herodian phase to AD 70", dateNote:"Approximate site of the western southern entrance. AD 17 is a display threshold, not its opening date. No later facade is shown.", source:jerusalemGates, locationSource:"https://www.openstreetmap.org/node/9351190162", site:[35.235881,31.7758378], labelSide:"left" },
+    { id:"jerusalem-triple-gate", title:"Triple Gate site", from:17, until:70, dateLabel:"Herodian phase to AD 70", dateNote:"Approximate site of the southern entrance with the excavated stairway. AD 17 is a display threshold, not its opening date.", source:jerusalemGates, locationSource:"https://www.openstreetmap.org/node/9351241949", site:[35.2365811,31.7759467], labelSide:"right" },
+    { id:"jerusalem-third-wall", title:"Third Wall findspot", from:66, until:70, dateLabel:"Late Second Temple period, before AD 70", dateNote:"Approximate excavation area for a wall fragment and tower base. The AD 66 threshold marks the revolt phase, not a known completion date.", source:"https://publications.iaa.org.il/atiqot/vol111/iss1/6/", locationSource:"https://www.openstreetmap.org/way/29881869", site:[35.22346,31.78172] },
     { id:"jerusalem-western-wall", title:"Western Wall", from:17, dateLabel:"Early 1st c. AD", dateNote:"This is a section of the Temple Mount retaining wall. Coins from AD 15–16 below foundations near its southwestern end establish that work there continued after Herod. AD 17 is a display threshold after those coins, not a recorded completion date. The surviving outline is a locational reference; the model is not a survey of the ancient wall.", source:"https://bibleinterp.arizona.edu/articles/rep358016", names:["Western Wall"] },
   ],
   Gerasa: [
@@ -48,8 +54,8 @@ export const CITY_MONUMENT_NAMES: Record<string, string> = {
   "Caesarea Maritima": "Caesarea Maritima", Hierosolyma: "Jerusalem · Hierosolyma",
 };
 
-export const CITY_MONUMENT_YEARS = [...new Set(Object.values(CITY_MONUMENTS).flatMap(entries => entries.map(monument => monument.from)))].filter(year => year >= -79 && year <= 117);
+export const CITY_MONUMENT_YEARS = [...new Set(Object.values(CITY_MONUMENTS).flatMap(entries => entries.flatMap(monument => monument.until === undefined ? [monument.from] : [monument.from, monument.until])))].filter(year => year >= -79 && year <= 117);
 export const POMPEII_ERUPTION_YEAR = 79;
-export function showMonumentAtYear(city: string, milestone: number, year: number) {
-  return year >= milestone && (city !== "Pompeii" || year < POMPEII_ERUPTION_YEAR);
+export function showMonumentAtYear(city: string, milestone: number, year: number, until = Infinity) {
+  return year >= milestone && year < until && (city !== "Pompeii" || year < POMPEII_ERUPTION_YEAR);
 }

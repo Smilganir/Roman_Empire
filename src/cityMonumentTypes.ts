@@ -12,6 +12,13 @@ export type CityMonument = {
   id: string;
   title: string;
   from: number;
+  /** Exclusive end of the represented phase. */
+  until?: number;
+  /** Mapped location evidence, separate from the phase source. */
+  locationSource?: string;
+  /** Site marker, not an exact outline or surviving height. */
+  site?: [number, number];
+  labelSide?: "left" | "right";
   dateLabel: string;
   dateNote: string;
   source: string;
