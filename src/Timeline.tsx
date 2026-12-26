@@ -367,7 +367,7 @@ export default function Timeline({
           </div>
 
           <div className="reign-row">
-            <svg className="reign-bust-guides" viewBox="0 0 1200 82" aria-hidden="true">
+            <svg className="reign-bust-guides" viewBox="0 0 1200 82" preserveAspectRatio="none" aria-hidden="true">
               {busts.map(({ emperor, center, anchor }) => Math.abs(center - anchor) > 2 ? (
                 <line key={emperor.name} x1={center} y1="73" x2={anchor} y2="82" />
               ) : null)}
@@ -475,7 +475,10 @@ export default function Timeline({
       </div>
       {showSuccession && (
         <section id="succession-panel" className="succession-panel" style={successionStyle} aria-label="Roman succession, June 68 to December 69 AD">
-          <h2>Roman succession, 68–69 AD</h2>
+          <div className="succession-heading">
+            <h2>Roman succession, 68–69 AD</h2>
+            <button type="button" className="succession-close" aria-label="Close succession details" onClick={() => setShowSuccession(false)}>×</button>
+          </div>
           <p>Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.</p>
           <div className="succession-axis" aria-hidden="true">
             {[{ year: 68.43, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: 69.97, label: "Dec 69" }].map(({ year: date, label }, index) => (
