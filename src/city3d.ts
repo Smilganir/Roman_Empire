@@ -1,9 +1,11 @@
+import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
 import { cityWaterMask } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { monumentGeometry } from "./cityMassing";
+import { ensureTreeSprite, loadPilotLandscape, nearestStreet, streetCollection, treeCollection } from "./cityLandscapeDraft";
 
 export interface CityScene {
   name: string;
@@ -18,6 +20,8 @@ export interface CityScene {
   landmarks: GeoJSON.FeatureCollection;
   buildings: GeoJSON.FeatureCollection;
   osmBuildings: GeoJSON.FeatureCollection;
+  streets?: GeoJSON.FeatureCollection<GeoJSON.LineString>;
+  trees?: GeoJSON.FeatureCollection<GeoJSON.Point>;
   labels: GeoJSON.FeatureCollection;
   walls: GeoJSON.FeatureCollection;
   boundary: GeoJSON.FeatureCollection;
@@ -61,11 +65,18 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     });
   const entry = (await cityIndex)[name];
   if (!entry) return null;
-  const res = await fetch(asset(`data/cities3d/${entry.file}`));
+  const [res, pilot] = await Promise.all([
+    fetch(asset(`data/cities3d/${entry.file}`)),
+    loadPilotLandscape(name).catch(() => undefined),
+  ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
-  scene.buildings = buildIllustrativeBlocks(scene);
+  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p)}, !!CENTRAL_MONUMENTS[name]);
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
+  if (pilot) {
+    scene.streets = streetCollection(pilot);
+    scene.trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
+  }
   if (name === "Roma") {
     const routes = await fetch(asset("data/city-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") scene.aqueducts = routes;
@@ -80,26 +91,36 @@ const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
 function addTimelineData(scene: CityScene) {
   const entries = CITY_MONUMENTS[scene.name];
   const byName = new Map(entries.flatMap(entry => (entry.names ?? []).map(name => [name, entry] as const)));
-  const contextReserves = scene.landmarks.features.filter(feature => feature.properties?.name === "Temple Mount platform");
+  const contextReserves = scene.landmarks.features.filter(feature => {
+    const name = feature.properties?.name;
+    return name === "Temple Mount platform" || !!byName.get(name)?.mass;
+  });
   const annotate = (feature: GeoJSON.Feature): GeoJSON.Feature[] => {
     const entry = byName.get(feature.properties?.name);
-    if (!entry) return []; // Undated landmarks are not added as if present in every era.
+    if (!entry || entry.mass) return []; // Undated or replaced by a dated form below.
     return [{ ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false } }];
   };
   scene.landmarks.features = scene.landmarks.features.flatMap(annotate);
-  scene.labels.features = scene.labels.features.flatMap(annotate);
+  const named = new Set<string>();
+  scene.labels.features = scene.labels.features.flatMap(annotate).filter(feature => {
+    const id = String(feature.properties?.monumentId);
+    if (named.has(id)) return false;
+    named.add(id);
+    return true;
+  });
   for (const entry of entries) {
     if (entry.site) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
     if (!entry.mass) continue;
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
     scene.landmarks.features.push(...features);
-    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
+    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
   }
   // Leave space around the sources' footprints even before the monuments'
   // timeline dates, so simulated structures cannot stand in for future sites.
   const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
     const geometry = feature.geometry;
+    if (geometry.type === "Point") { const [x,y] = geometry.coordinates; return [x,y,x,y]; }
     if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") return [Infinity, Infinity, -Infinity, -Infinity];
     const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
     let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
@@ -109,22 +130,24 @@ function addTimelineData(scene: CityScene) {
     return [w,s,e,n];
   };
   const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
-  const reserves = [...scene.landmarks.features, ...contextReserves].map(bounds);
+  const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
+  const reserves = [...scene.landmarks.features, ...contextReserves, ...siteReserves].map(bounds);
   scene.buildings.features = scene.buildings.features.filter(feature => {
     const [w,s,e,n] = bounds(feature);
     return !reserves.some(([x0,y0,x1,y1]) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
   });
 }
 
-function filtersForYear(name: string, year: number) {
+function filtersForYear(name: string, year: number, modelReady = false) {
   const entries = CITY_MONUMENTS[name];
   if (!entries) return null;
   const active = entries.filter(entry => showMonumentAtYear(name, entry.from, year, entry.until)).map(entry => entry.id);
   const allowed: FilterSpecification = ["in", ["get", "monumentId"], ["literal", active]];
+  const massingAllowed: FilterSpecification = modelReady ? ["all", allowed, ["!=", ["get", "monumentId"], "colosseum"]] : allowed;
   return {
-    landmarks: ["all", ["==", ["get", "kind"], "landmark"], allowed] as FilterSpecification,
+    landmarks: ["all", ["==", ["get", "kind"], "landmark"], massingAllowed] as FilterSpecification,
     track: ["all", ["==", ["get", "kind"], "track"], allowed] as FilterSpecification,
-    open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], allowed] as FilterSpecification,
+    open: ["all", ["in", ["get", "kind"], ["literal", ["open", "arena"]]], massingAllowed] as FilterSpecification,
     outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
@@ -133,18 +156,41 @@ function filtersForYear(name: string, year: number) {
   };
 }
 
+const modelLayer = "city3d-colosseum-model";
+const modelState = new WeakMap<MapLibreMap, { year: number; ready: boolean }>();
 const chronologicalFilterVersions = new WeakMap<MapLibreMap, Map<string, string>>();
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   for (const base of aqueductLayerIds) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.setFilter(id, aqueductFilter(year));
   }
-  const filters = filtersForYear(name, year);
+  if (name === "Roma") {
+    const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
+    if (hasRome && year >= 80) {
+      const current = modelState.get(map);
+      if (current) current.year = year;
+      else {
+        const request = { year, ready: false };
+        modelState.set(map, request);
+        void import("./ColosseumModel").then(({ colosseumLayer }) => {
+          if (modelState.get(map) !== request || !map.getLayer(sceneId("city3d-landmarks", "Roma"))) return;
+          map.addLayer(colosseumLayer(map, ready => {
+            if (modelState.get(map) !== request) return;
+            request.ready = ready;
+            setMonumentYear(map, name, request.year);
+          }), sceneId("city3d-landmark-points", "Roma"));
+        }).catch(() => { /* Keep dated massing as the fallback. */ });
+      }
+    } else clearColosseum(map);
+  }
+  const ready = name === "Roma" && modelState.get(map)?.ready === true;
+  const filters = filtersForYear(name, year, ready);
   if (!filters) return;
   let versions = chronologicalFilterVersions.get(map);
   if (!versions) chronologicalFilterVersions.set(map, versions = new Map());
   const standing = showMonumentAtYear(name, -Infinity, year);
-  const version = `${standing}:${filters.activeKey}`;
+  const housing = standing && year >= (COLONIAL_HOUSING_FROM[name] ?? -Infinity);
+  const version = `${standing}:${housing}:${filters.activeKey}:${ready}`;
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
@@ -153,19 +199,27 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
     "city3d-labels": filters.regularLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
-  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", standing ? "visible" : "none");
+  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", housing ? "visible" : "none");
+  const buried = sceneId("city3d-buried-site", name);
+  if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
 }
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
 }
 
+function clearColosseum(map: MapLibreMap) {
+  modelState.delete(map);
+  if (map.getLayer(modelLayer)) map.removeLayer(modelLayer);
+}
+
 export function removeSceneLayers(map: MapLibreMap, name: string) {
+  if (name === "Roma") clearColosseum(map);
   chronologicalFilterVersions.get(map)?.delete(name);
   for (const base of sceneLayerIds) {
     const id = sceneId(base, name);
@@ -177,25 +231,56 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
   }
 }
 
-export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number) {
+export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
   };
   // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
+  if (scene.streets?.features.length) {
+    add("city3d-streets", scene.streets);
+    const layout = { "line-join": "round" as const, "line-cap": "round" as const,
+      visibility: streetsVisible ? "visible" as const : "none" as const };
+    addLayer({ id: id("city3d-street-edge"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
+      paint: {"line-color":"#ac8b64","line-opacity":0.9,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,2.4,16,["+",2,["*",0.65,["get","width"]]],18,["+",4,["get","width"]]]} });
+    addLayer({ id: id("city3d-street-paving"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
+      paint: {"line-color":"#e4cdaa","line-opacity":0.96,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,1.4,16,["*",0.65,["get","width"]],18,["+",1,["get","width"]]]} });
+    addLayer({ id:id("city3d-street-names"), type:"symbol", source:id("city3d-streets"), minzoom:14.75,
+      layout:{visibility:layout.visibility,"symbol-placement":"line","symbol-spacing":520,"text-field":["get","name"],
+        "text-size":10,"text-font":["Noto Sans Bold"],"text-offset":[0,0.9],"text-padding":4,"text-optional":true},
+      paint:{"text-color":"#6e5137","text-halo-color":"#fbedd7","text-halo-width":1.2} });
+  }
   add("city3d-buildings", scene.buildings);
   addLayer({
     id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 11.7,
     paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"],
+      "fill-extrusion-color": ["case", ["has","tone"], ["to-color",["get","tone"]],
+        ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"]],
       "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-opacity": 0.88,
     },
   });
+  if (scene.trees?.features.length) {
+    const sprite = ensureTreeSprite(map);
+    if (sprite) {
+      add("city3d-trees", scene.trees);
+      addLayer({ id:id("city3d-trees"), type:"symbol", source:id("city3d-trees"),minzoom:14.2,
+        layout:{"icon-image":sprite,"icon-anchor":"bottom","icon-pitch-alignment":"viewport","icon-allow-overlap":true,
+          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
+    }
+  }
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   add("city3d-landmarks", scene.landmarks);
+  if (scene.name === "Pompeii") {
+    add("city3d-city-boundary", scene.boundary);
+    addLayer({ id: id("city3d-buried-site"), type: "line", source: id("city3d-city-boundary"),
+      layout: { visibility: "none" }, paint: { "line-color": "#8d5c36", "line-width": 2.5, "line-dasharray": [2, 1.5] } });
+  }
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
     addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
       paint: { "fill-color": "#b98b5b", "fill-opacity": 0.36 } });
@@ -220,7 +305,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
     source: id("city3d-landmarks"),
     filter: byYear.landmarks,
     paint: {
-      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", monumentColors.landmark],
+      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", ["coalesce", ["get", "stone"], monumentColors.landmark]],
       "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]],
       "fill-extrusion-opacity": 1,
@@ -258,7 +343,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number)
       "text-variable-anchor": ["top", "bottom", "left", "right"],
       "text-radial-offset": 0.6,
       "text-max-width": 7,
-      "text-padding": scene.name === "Hierosolyma" ? 3 : 10,
+      "text-padding": scene.name === "Hierosolyma" ? 3 : scene.streets ? 4 : 10,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,

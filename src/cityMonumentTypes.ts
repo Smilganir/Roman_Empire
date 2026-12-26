@@ -2,7 +2,9 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "market" | "plaza" | "theatre" | "theatre-no-stage" | "arch" | "insula" | "hippodrome";
+  form: "temple" | "temple-portico" | "colonnade" | "rock-cut-amphitheatre" | "long-stadium" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome" | "lighthouse" | "street-porticoes" | "terrace" | "fountain-front" | "court" | "octagon" | "roofed-hall" | "hillside-bowl" | "arena-oval" | "timber-oval";
+  /** For a schematic column row, when a source gives a count. */
+  posts?: number;
   /** Clockwise from grid north, for the long direction of the plan. */
   bearing?: number;
   locationSource: string;
@@ -11,11 +13,15 @@ export type MonumentMassing = {
 export type CityMonument = {
   id: string;
   title: string;
+  /** Short map label; the popup keeps the full monument name. */
+  mapLabel?: string;
   from: number;
   /** Exclusive end of the represented phase. */
   until?: number;
   /** Mapped location evidence, separate from the phase source. */
   locationSource?: string;
+  /** Research used for the schematic massing, when distinct from the date source. */
+  formSource?: string;
   /** Site marker, not an exact outline or surviving height. */
   site?: [number, number];
   labelSide?: "left" | "right";
