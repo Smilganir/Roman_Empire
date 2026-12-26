@@ -10639,7 +10639,12 @@
         "yearLabel": "73 BC",
         "lon": 14.256289,
         "lat": 41.081428,
-        "imageUrl": null,
+        "imageAsset": "images/event-capua-revolt.webp",
+        "imageCaption": "Spartacus in the final battle (19th-century illustration)",
+        "imageAuthor": "Nicola Sanesi",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Spartacus_by_Sanesi.jpg",
+        "imageLicenseUrl": null,
         "cloudinaryUrl": null
       },
       "source": "https://kids.britannica.com/scholars/article/Third-Servile-War/630349",
@@ -10658,7 +10663,12 @@
         "yearLabel": "44 BC",
         "lon": 12.485098,
         "lat": 41.892777,
-        "imageUrl": null,
+        "imageAsset": "images/event-rome-assassination.webp",
+        "imageCaption": "The Death of Caesar (19th-century painting)",
+        "imageAuthor": "Vincenzo Camuccini",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:The_Death_of_Caesar_by_Vincenzo_Camuccini,_1804-1805_-_Galleria_nazionale_d%27arte_moderna_-_Rome,_Italy_-_DSC05203.jpg",
+        "imageLicenseUrl": null,
         "cloudinaryUrl": null
       },
       "source": "https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/porticopompey.html",
@@ -10677,7 +10687,12 @@
         "yearLabel": "27 BC",
         "lon": 12.485098,
         "lat": 41.892777,
-        "imageUrl": null,
+        "imageAsset": "images/event-rome-augustus.webp",
+        "imageCaption": "Marble portrait of Augustus",
+        "imageAuthor": "Glyptothek Munich",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Augustus_Bevilacqua_Glyptothek_Munich_317.jpg",
+        "imageLicenseUrl": null,
         "cloudinaryUrl": null
       },
       "source": "https://www.metmuseum.org/toah/hd/roru/hd%5Froru.htm",
@@ -10696,7 +10711,12 @@
         "yearLabel": "64 AD",
         "lon": 12.485098,
         "lat": 41.892777,
-        "imageUrl": null,
+        "imageAsset": "images/event-rome-fire.webp",
+        "imageCaption": "Fire in Rome (18th-century painting)",
+        "imageAuthor": "Hubert Robert",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Robert,_Hubert_-_Incendie_%C3%A0_Rome_-.jpg",
+        "imageLicenseUrl": null,
         "cloudinaryUrl": null
       },
       "source": "https://www.pbs.org/wnet/secrets/great-fire-rome-background/1446/",
@@ -10715,7 +10735,12 @@
         "yearLabel": "Early 70s AD",
         "lon": 12.4922,
         "lat": 41.8902,
-        "imageUrl": null,
+        "imageAsset": "images/event-colosseum-building.webp",
+        "imageCaption": "Exterior of the Colosseum today",
+        "imageAuthor": "Julian Lupyan",
+        "imageLicense": "CC0",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Colosseum,_Rome.jpg",
+        "imageLicenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
         "cloudinaryUrl": null
       },
       "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
@@ -10734,7 +10759,12 @@
         "yearLabel": "80 AD",
         "lon": 12.4922,
         "lat": 41.8902,
-        "imageUrl": null,
+        "imageAsset": "images/event-colosseum-opens.webp",
+        "imageCaption": "Titus’s elephant denarius, associated with the inaugural games",
+        "imageAuthor": "CPK2",
+        "imageLicense": "CC BY 4.0",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Titus_elephant_denarius.jpg",
+        "imageLicenseUrl": "https://creativecommons.org/licenses/by/4.0",
         "cloudinaryUrl": null
       },
       "source": "https://www.turismoroma.it/en/places/flavian-amphitheatre-colosseum",
@@ -10753,7 +10783,12 @@
         "yearLabel": "70 AD",
         "lon": 35.235357,
         "lat": 31.777766,
-        "imageUrl": null,
+        "imageAsset": "images/event-jerusalem-siege.webp",
+        "imageCaption": "The Siege and Destruction of Jerusalem (19th-century painting)",
+        "imageAuthor": "David Roberts",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:David_Roberts_-_The_Siege_and_Destruction_of_Jerusalem_by_the_Romans_Under_the_Command_of_Titus,_A.D._70.jpg",
+        "imageLicenseUrl": null,
         "cloudinaryUrl": null
       },
       "source": "https://www.brepolsonline.net/content/journals/10.1484/J.LA.5.150541",
@@ -10772,7 +10807,12 @@
         "yearLabel": "79 AD",
         "lon": 14.484821,
         "lat": 40.749283,
-        "imageUrl": null,
+        "imageAsset": "images/event-pompeii-buried.webp",
+        "imageCaption": "Excavated columns in the forum at Pompeii",
+        "imageAuthor": "Jebulon",
+        "imageLicense": "CC0",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Columns_forum_Pompeii.jpg",
+        "imageLicenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
         "cloudinaryUrl": null
       },
       "source": "https://whc.unesco.org/en/list/829/",
@@ -10791,7 +10831,12 @@
         "yearLabel": "79 AD",
         "lon": 14.3473,
         "lat": 40.806,
-        "imageUrl": null,
+        "imageAsset": "images/event-herculaneum-buried.webp",
+        "imageCaption": "Excavated boathouses at Herculaneum",
+        "imageAuthor": "Matthias Kabel",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Herculaneum_Bootshaeuser.jpg",
+        "imageLicenseUrl": null,
         "cloudinaryUrl": null
       },
       "source": "https://topostext.org/place/408143UHer",
@@ -11721,6 +11766,237 @@
       },
       "source": "https://www.iranicaonline.org/articles/trajan/",
       "note": "Pins an existing timeline event using the named city as the map location."
+    },
+    {
+      "id": "event.art.rubicon",
+      "dataset": "events",
+      "match": {
+        "event": "Julius Caesar crosses the Rubicon River \nand begins a civil war against Pompey the Great"
+      },
+      "field": "image",
+      "oldValue": "https://upload.wikimedia.org/wikipedia/commons/0/03/PM_110509_Liebig_Chromos.jpg",
+      "newValue": {
+        "id": "event-rubicon",
+        "imageAsset": "images/event-rubicon.webp",
+        "imageCaption": "Caesar crossing the Rubicon (19th-century illustration)",
+        "imageAuthor": "Jacob Abbott",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Crossing_the_Rubicon.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Crossing_the_Rubicon.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.pharsalus",
+      "dataset": "events",
+      "match": {
+        "event": "Julius Caesar defeats Pompey \nin the Great at the Battle of Pharsalus"
+      },
+      "field": "image",
+      "oldValue": "https://cdn2.picryl.com/photo/1750/12/31/the-head-of-pompey-delivered-to-caesar-176e0a-small.jpg",
+      "newValue": {
+        "id": "event-pharsalus",
+        "imageAsset": "images/event-pharsalus.webp",
+        "imageCaption": "The Battle of Pharsalus (medieval manuscript illustration)",
+        "imageAuthor": "Niccolò da Bologna",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Niccol%C3%B2_da_Bologna_01.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Niccol%C3%B2_da_Bologna_01.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.britain",
+      "dataset": "events",
+      "match": {
+        "event": "Claudius conquers Britain"
+      },
+      "field": "image",
+      "oldValue": "https://www.wondriumdaily.com/wp-content/uploads/2022/01/the-Romans_QBS_Thumb.jpg",
+      "newValue": {
+        "id": "event-britain",
+        "imageAsset": "images/event-britain.webp",
+        "imageCaption": "A Claudius coin celebrating victory in Britain (17th-century engraving)",
+        "imageAuthor": "John Speed",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Aureus_of_Claudius.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Aureus_of_Claudius.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.gallic",
+      "dataset": "events",
+      "match": {
+        "event": "Julius Caesar begins \nhis conquest of Gaul"
+      },
+      "field": "image",
+      "oldValue": "https://upload.wikimedia.org/wikipedia/commons/7/78/1944.20_-_Caesar_in_the_Gallic_Wars_from_The_Story_of_Caesar.jpg",
+      "newValue": {
+        "id": "event-gallic",
+        "imageAsset": "images/event-gallic.webp",
+        "imageCaption": "Caesar in the Gallic Wars (17th-century tapestry)",
+        "imageAuthor": "Cleveland Museum of Art",
+        "imageLicense": "CC0",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:1944.20_-_Caesar_in_the_Gallic_Wars_from_The_Story_of_Caesar.jpg",
+        "imageLicenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:1944.20_-_Caesar_in_the_Gallic_Wars_from_The_Story_of_Caesar.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.masada",
+      "dataset": "events",
+      "match": {
+        "event": "Masada, the last stronghold of the\n Jewish Revolt, falls to the Romans"
+      },
+      "field": "image",
+      "oldValue": "https://imperiumromanum.pl/wp-content/uploads/2017/08/masady_oblezenie.jpg",
+      "newValue": {
+        "id": "event-masada",
+        "imageAsset": "images/event-masada.webp",
+        "imageCaption": "Masada above the Dead Sea (1858 drawing)",
+        "imageAuthor": "Edward Lear",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Masada_(or_Sebbeh)_on_the_Dead_Sea,_Edward_Lear,_1858.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Masada_(or_Sebbeh)_on_the_Dead_Sea,_Edward_Lear,_1858.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.jugurthine",
+      "dataset": "events",
+      "match": {
+        "event": "Gaius Marius conquers Numidia"
+      },
+      "field": "image",
+      "oldValue": "https://cdn2.picryl.com/photo/2016/01/22/mario-vincitore-dei-cimbri-2cd5f8-1024.jpg",
+      "newValue": {
+        "id": "event-jugurthine",
+        "imageAsset": "images/event-jugurthine.webp",
+        "imageCaption": "The capture of Jugurtha (18th-century engraving)",
+        "imageAuthor": "Manuel Salvador Carmona, after Mariano Salvador Maella",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Jugurtha_captured.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Jugurtha_captured.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.vesuvius",
+      "dataset": "events",
+      "match": {
+        "event": "Vesuvius erupts and destroys \nthe cities of Pompeii and Herculaneum"
+      },
+      "field": "image",
+      "oldValue": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Mount_Vesuvius%3B_a_volcanic_eruption_at_the_foot_of_the_mount_Wellcome_V0025260.jpg",
+      "newValue": {
+        "id": "event-vesuvius",
+        "imageAsset": "images/event-vesuvius.webp",
+        "imageCaption": "The 1760–61 eruption of Vesuvius (1776 etching)",
+        "imageAuthor": "Pietro Fabris / Wellcome Collection",
+        "imageLicense": "CC BY 4.0",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Vesuvius;_a_volcanic_eruption_at_the_foot_of_the_mount_Wellcome_V0025260.jpg",
+        "imageLicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Vesuvius;_a_volcanic_eruption_at_the_foot_of_the_mount_Wellcome_V0025260.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.mithridatic",
+      "dataset": "events",
+      "match": {
+        "event": "Mithridatic Wars begins, \nto be ended by Pompey in 15 Years"
+      },
+      "field": "image",
+      "oldValue": "https://www.worldhistory.org/uploads/images/1125.jpg",
+      "newValue": {
+        "id": "event-mithridatic",
+        "imageAsset": "images/event-mithridatic.webp",
+        "imageCaption": "Asia Minor in 63 BC, at the close of the wars (1911 map)",
+        "imageAuthor": "William R. Shepherd",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Shepherd,_Historical_Atlas_(1911),_Asia_Minor_63_BC.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Shepherd,_Historical_Atlas_(1911),_Asia_Minor_63_BC.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.actium",
+      "dataset": "events",
+      "match": {
+        "event": "Octavian defeats Mark Antony \nat the Battle of Actium"
+      },
+      "field": "image",
+      "oldValue": "https://thegreatromanarmy.weebly.com/uploads/2/8/1/3/28138473/6254307_orig.jpg",
+      "newValue": {
+        "id": "event-actium",
+        "imageAsset": "images/event-actium.webp",
+        "imageCaption": "The Battle of Actium (17th-century painting)",
+        "imageAuthor": "Laureys a Castro",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Castro_Battle_of_Actium.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Castro_Battle_of_Actium.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.philippi",
+      "dataset": "events",
+      "match": {
+        "event": "Mark Antony and Octavian defeat the assassins\n of Julius Caesar at the Battle of Philippi"
+      },
+      "field": "image",
+      "oldValue": "https://factsanddetails.com/archives/003/201812/5c0a0d3b6031a.jpg",
+      "newValue": {
+        "id": "event-philippi",
+        "imageAsset": "images/event-philippi.webp",
+        "imageCaption": "Brutus and his companions after Philippi (later illustration)",
+        "imageAuthor": "William Rainey",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:Brutus_and_his_companions_after_the_battle_of_Philippi.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Brutus_and_his_companions_after_the_battle_of_Philippi.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "event.art.dacia",
+      "dataset": "events",
+      "match": {
+        "event": "Trajan begins his conquest of Dacia"
+      },
+      "field": "image",
+      "oldValue": "https://imperiumromanum.pl/wp-content/uploads/2015/01/przeprawa-przez-dunaj-wojna-z-dakami-101-102.jpg",
+      "newValue": {
+        "id": "event-dacia",
+        "imageAsset": "images/event-dacia.webp",
+        "imageCaption": "A scene from the Dacian Wars on Trajan’s Column",
+        "imageAuthor": "Conrad Cichorius, plate XXXII",
+        "imageLicense": "Public domain",
+        "imageUrl": "https://commons.wikimedia.org/wiki/File:032_Conrad_Cichorius,_Die_Reliefs_der_Traianss%C3%A4ule,_Tafel_XXXII.jpg",
+        "imageLicenseUrl": null,
+        "cloudinaryUrl": null
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:032_Conrad_Cichorius,_Die_Reliefs_der_Traianss%C3%A4ule,_Tafel_XXXII.jpg",
+      "note": "Use verified local artwork rather than an uncredited legacy image proxy."
     }
   ]
 }
