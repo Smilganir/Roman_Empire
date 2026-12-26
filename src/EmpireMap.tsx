@@ -5,7 +5,8 @@ import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOve
 import { cityFocusCamera } from "./cityFocus";
 import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./cityMapStyle";
-import type { CityScene } from "./city3d";
+import type { AqueductProperties, CityScene } from "./city3d";
+import { AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import {
   BLUE_TERRITORY_KEY,
   EMPEROR_COLORS,
@@ -131,6 +132,7 @@ interface Props {
   highlight: Highlight;
   empGroup: "None" | "Empire" | "Republic";
   onDatedScene: (open: boolean) => void;
+  onAqueductYears: (years: number[]) => void;
   onHoverEvent: (event: MapEvent[] | null, point?: { x: number; y: number }) => void;
   onHoverCity: (city: City | null, point?: { x: number; y: number }) => void;
 }
@@ -145,6 +147,7 @@ export default function EmpireMap({
   highlight,
   empGroup,
   onDatedScene,
+  onAqueductYears,
   onHoverEvent,
   onHoverCity,
 }: Props) {
@@ -154,12 +157,32 @@ export default function EmpireMap({
   const [sceneStatus, setSceneStatus] = useState("");
   const [oblique, setOblique] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const [aqueductOverview, setAqueductOverview] = useState(true);
+  const [empireAqueducts, setEmpireAqueducts] = useState<EmpireAqueducts>();
+  const [aqueductLoadFailed, setAqueductLoadFailed] = useState(false);
   const obliqueView = useRef(false);
   const savedCamera = useRef<FlatCamera | null>(null);
   const lastFlat = useRef<FlatCamera | null>(null);
   const selectedYear = useRef(year);
   selectedYear.current = year;
   const mainScene = scenes[0];
+  const aqueductScene = mainScene?.name === "Roma" ? mainScene : undefined;
+  useEffect(() => {
+    const routes = active3D ? aqueductScene?.aqueducts?.features ?? [] : [];
+    const overview = aqueductOverview ? empireAqueducts?.features ?? [] : [];
+    onAqueductYears([...new Set([...routes, ...overview].map(route => route.properties.from))]);
+  }, [active3D, aqueductScene, onAqueductYears, aqueductOverview, empireAqueducts]);
+  const aqueductsThisYear = aqueductScene?.aqueducts?.features.filter(route => route.properties.from <= year) ?? [];
+  const frameAqueducts = () => {
+    const map = mapRef.current;
+    if (!map || !aqueductScene || !aqueductsThisYear.length) return;
+    const site = new maplibregl.LngLat(...aqueductScene.center);
+    const camera = cityFocusCamera(map, site, {
+      ...aqueductScene, boundary: { type: "FeatureCollection", features: aqueductsThisYear },
+    }, aqueductScene.name);
+    // Give the outer dashed sections and their labels room at the edges on phones.
+    map.easeTo({ ...camera, zoom: Math.max(10.5, camera.zoom - 0.55) });
+  };
   const [cityIdentity, setCityIdentity] = useState("");
   const datedScene = Boolean(scenes.some(scene => CITY_MONUMENTS[scene.name]) || CITY_MONUMENTS[cityIdentity]);
   useEffect(() => onDatedScene(datedScene), [datedScene, onDatedScene]);
@@ -182,6 +205,22 @@ export default function EmpireMap({
   const territoryPopup = useRef<maplibregl.Popup | null>(null);
 
   const monumentPopup = useRef<maplibregl.Popup | null>(null);
+  useEffect(() => {
+    if (!mapReady) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const request = new AbortController();
+    void loadEmpireAqueducts(request.signal).then(routes => {
+      if (request.signal.aborted || mapRef.current !== map) return;
+      addEmpireAqueducts(map, routes);
+      setEmpireAqueducts(routes);
+    }).catch(() => { if (!request.signal.aborted) setAqueductLoadFailed(true); });
+    return () => request.abort();
+  }, [mapReady]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && empireAqueducts) updateEmpireAqueducts(map, year, aqueductOverview, active3D && !!aqueductScene);
+  }, [empireAqueducts, year, aqueductOverview, active3D, aqueductScene]);
   useEffect(() => {
     territoryPopup.current?.remove();
     monumentPopup.current?.remove();
@@ -1066,6 +1105,27 @@ export default function EmpireMap({
             .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
           return;
         }
+        const routes = map.getStyle().layers.map(layer => layer.id).filter(id => /^city3d-aqueduct-(line|label):/.test(id));
+        const route = routes.length ? map.queryRenderedFeatures(hitBox, { layers: routes })[0] : undefined;
+        const detailRoute = route?.properties as AqueductProperties | undefined;
+        if (detailRoute && detailRoute.from <= selectedYear.current) {
+          const card = document.createElement("div");
+          aqueductDetails(card, detailRoute, `${detailRoute.name} · AD ${detailRoute.from}`);
+          monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "240px", offset: 8 })
+            .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+          return;
+        }
+      }
+      const overviewRoutes = empireAqueductHits(map, [[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], selectedYear.current);
+      if (overviewRoutes.length) {
+        const card = document.createElement("div");
+        overviewRoutes.forEach((route, i) => {
+          if (i) card.append(document.createElement("hr"));
+          aqueductDetails(card, route, `${route.place} · ${route.name} · ${route.era}`);
+        });
+        monumentPopup.current = new maplibregl.Popup({ className: "iberia-conquest-note", closeOnClick: false, closeOnMove: true, maxWidth: "250px", offset: 8 })
+          .setLngLat(e.lngLat).setDOMContent(card).addTo(map);
+        return;
       }
       cityRequest.current++;
       const hits = map.queryRenderedFeatures(e.point, {
@@ -1158,13 +1218,20 @@ export default function EmpireMap({
       {!active3D && !oblique && !highlight.emperor && <div className="blue-territory-key"><i aria-hidden="true" style={{ background: EMPEROR_COLORS.Rome }} />{BLUE_TERRITORY_KEY}</div>}
       <div className="empire-camera-tools">
         {mapReady && !active3D && <button type="button" className="map-oblique-toggle" aria-pressed={oblique} onClick={toggleOblique}>3D overview</button>}
+        {!active3D && empireAqueducts && <button type="button" className="map-oblique-toggle map-aqueduct-toggle" aria-pressed={aqueductOverview} onClick={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }}>Aqueducts</button>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
+        {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
         {showReset && !active3D && !oblique && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && (cityIdentity || mainScene) && <div className="city-identity">{cityIdentity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[cityIdentity || mainScene.name] ?? cityLabel(cityIdentity || mainScene.name)}</div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
-      {(oblique || active3D) && <div className="map-relief-credit">
+      {!active3D && aqueductLoadFailed && <div className="aqueduct-overview-key" role="status">Aqueduct layer unavailable</div>}
+      {!active3D && aqueductOverview && empireAqueducts && <div className="aqueduct-overview-key">
+        <i aria-hidden="true" /> Selected aqueducts · dashed routes approximate · <a href={asset(AQUEDUCT_FILE)}>AWMC / OSM · ODbL</a>
+      </div>}
+      {(oblique || active3D) && <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Modern terrain · Mapzen</a>
+        {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
       </div>}
     </div>
