@@ -14,6 +14,9 @@ import {
   GROUP_COLORS,
   MAP_BOUNDS,
   MAP_VIEW_BOUNDS,
+  ROAD_BASE_OPACITY,
+  ROAD_FLAT_WIDTH,
+  ROAD_INK,
   asset,
   cityLabel,
   isDatedBy,
@@ -741,9 +744,9 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
-            "line-color": "#333333",
-            "line-width": 0.8,
-            "line-opacity": 0.31,
+            "line-color": ROAD_INK,
+            "line-width": ROAD_FLAT_WIDTH["Minor Road"],
+            "line-opacity": ROAD_BASE_OPACITY["Minor Road"],
           },
         });
         map.addLayer({
@@ -752,9 +755,9 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
-            "line-color": "#333333",
-            "line-width": 1.35,
-            "line-opacity": 0.63,
+            "line-color": ROAD_INK,
+            "line-width": ROAD_FLAT_WIDTH["Major Road"],
+            "line-opacity": ROAD_BASE_OPACITY["Major Road"],
           },
         });
         map.addLayer({

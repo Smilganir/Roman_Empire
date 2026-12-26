@@ -1,5 +1,6 @@
 import "./globeShadow.css";
 import type { FilterSpecification, Map } from "maplibre-gl";
+import { ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH } from "./constants";
 
 const ELEVATION = "oblique-elevation";
 const RELIEF = "oblique-relief";
@@ -105,14 +106,14 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
 }
 
 export function styleOverviewRoads(map: Map, show: boolean, selected?: string | null) {
-  for (const [kind, id, flatWidth, globeWidth, flatOpacity, globeOpacity, dim] of [
-    ["Major Road", "major-roads", 1.35, 1.8, 0.63, 0.87, 0.08],
-    ["Minor Road", "minor-roads", 0.8, 1.05, 0.31, 0.53, 0.06],
+  for (const [kind, id, globeWidth, dim] of [
+    ["Major Road", "major-roads", 1.95, 0.08],
+    ["Minor Road", "minor-roads", 0.85, 0.06],
   ] as const) {
     if (!map.getLayer(id)) continue;
     // Keep the same ink, classification, endpoints and slice selection in both views.
-    map.setPaintProperty(id, "line-width", show ? globeWidth : flatWidth);
+    map.setPaintProperty(id, "line-width", show ? globeWidth : ROAD_FLAT_WIDTH[kind]);
     map.setPaintProperty(id, "line-opacity", selected === "all" ? (kind === "Major Road" ? 0.94 : 0.79)
-      : selected && selected !== kind ? dim : show ? globeOpacity : flatOpacity);
+      : selected && selected !== kind ? dim : ROAD_BASE_OPACITY[kind]);
   }
 }
