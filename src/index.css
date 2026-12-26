@@ -799,7 +799,7 @@ select {
   height: 14px;
 }
 
-.reign-bar.no-mapped-conquest {
+.reign-bar.has-reign-seam {
   box-shadow: inset -2px 0 #f4f3f0;
 }
 

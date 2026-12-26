@@ -412,7 +412,7 @@ export default function Timeline({
                   onClick={() => onEmperor(e.name)}
                 >
                   <span
-                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}`}
+                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${!republican && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}`}
                     style={{ background: reignColor(e.name) }}
                     {...hoverProps(reignTip)}
                   />
