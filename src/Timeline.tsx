@@ -13,7 +13,7 @@ const REIGN_COLORS: Record<string, string> = {
   Tiberius: "#9a9da5",
   Caligula: "#b3b7b8",
   Claudius: "#d7c1a2",
-  Nero: "#d7b5a6",
+  Nero: EMPEROR_COLORS.Nero,
   Galba: "#c4b7a6",
   Otho: "#b7a99a",
   Vitellius: "#a89888",
@@ -21,7 +21,7 @@ const REIGN_COLORS: Record<string, string> = {
   Titus: "#9b938f",
   Domitian: EMPEROR_COLORS.Domitian,
   Nerva: "#cdc4c0",
-  Trajan: "#b3957b",
+  Trajan: EMPEROR_COLORS.Trajan,
 };
 
 const NO_MAPPED_CONQUEST = "#a8a8a8";
