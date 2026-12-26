@@ -188,62 +188,66 @@ export default function App() {
           </div>
 
           <div className="map-stage">
-            <div className="year-block">
-              <div className="year-row" role="group" aria-label="Timeline navigation">
-                <button
-                  type="button"
-                  className="year-nav-arrow year-nav-prev"
-                  aria-label="Previous year"
-                  disabled={year === stepperYears[0]}
-                  onClick={() => {
-                    const i = stepperYears.indexOf(year);
-                    if (i > 0) chooseYear(stepperYears[i - 1], true);
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-                </button>
-                <div className="year-label" aria-live="polite" aria-atomic="true">{yearDisplay(year)}</div>
-                <button
-                  type="button"
-                  className="year-nav-arrow year-nav-next"
-                  aria-label="Next year"
-                  disabled={year === stepperYears[stepperYears.length - 1]}
-                  onClick={() => {
-                    const i = stepperYears.indexOf(year);
-                    if (i >= 0 && i < stepperYears.length - 1) chooseYear(stepperYears[i + 1], true);
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-                </button>
-              </div>
-              <div className="event-title">{title}</div>
-              {data.storyStatusNotes.filter((note) => isTerritoryVisible(note.from, note.until, year)).map((note) => (
-                <div className="story-status-note" role="status" key={note.text}>{note.text}</div>
-              ))}
-              {missingConquests && (
-                <div className="event-title" role="status">
-                  {highlight.emperor}: no attributed area shown in this year.
+            <div className="map-viewport">
+              <div className="year-block">
+                <div className="year-row" role="group" aria-label="Timeline navigation">
+                  <button
+                    type="button"
+                    className="year-nav-arrow year-nav-prev"
+                    aria-label="Previous year"
+                    disabled={year === stepperYears[0]}
+                    onClick={() => {
+                      const i = stepperYears.indexOf(year);
+                      if (i > 0) chooseYear(stepperYears[i - 1], true);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                  </button>
+                  <div className="year-label" aria-live="polite" aria-atomic="true">{yearDisplay(year)}</div>
+                  <button
+                    type="button"
+                    className="year-nav-arrow year-nav-next"
+                    aria-label="Next year"
+                    disabled={year === stepperYears[stepperYears.length - 1]}
+                    onClick={() => {
+                      const i = stepperYears.indexOf(year);
+                      if (i >= 0 && i < stepperYears.length - 1) chooseYear(stepperYears[i + 1], true);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                  </button>
                 </div>
-              )}
-            </div>
+                <div className="year-context">
+                  <div className="event-title">{title}</div>
+                  {data.storyStatusNotes.filter((note) => isTerritoryVisible(note.from, note.until, year)).map((note) => (
+                    <div className="story-status-note" role="status" key={note.text}>{note.text}</div>
+                  ))}
+                  {missingConquests && (
+                    <div className="event-title" role="status">
+                      {highlight.emperor}: no attributed area shown in this year.
+                    </div>
+                  )}
+                </div>
+              </div>
 
-            <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })} />
-            <EmpireMap
-              provinces={data.provinces}
-              lateGap={lateGap.extent}
-              roads={visibleRoads}
-              cities={data.cities}
-              events={data.events}
-              year={year}
-              highlight={highlight}
-              empGroup={empGroup}
-              citySearchSelection={citySearchSelection}
-              onDatedScene={setDatedScene}
-              onAqueductYears={setAqueductYears}
-              onHoverEvent={mapTip.onHoverEvent}
-              onHoverCity={mapTip.onHoverCity}
-              onDismissMapTip={mapTip.dismiss}
-            />
+              <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })} />
+              <EmpireMap
+                provinces={data.provinces}
+                lateGap={lateGap.extent}
+                roads={visibleRoads}
+                cities={data.cities}
+                events={data.events}
+                year={year}
+                highlight={highlight}
+                empGroup={empGroup}
+                citySearchSelection={citySearchSelection}
+                onDatedScene={setDatedScene}
+                onAqueductYears={setAqueductYears}
+                onHoverEvent={mapTip.onHoverEvent}
+                onHoverCity={mapTip.onHoverCity}
+                onDismissMapTip={mapTip.dismiss}
+              />
+            </div>
 
             <EmperorsArea
               stats={yearStats}
