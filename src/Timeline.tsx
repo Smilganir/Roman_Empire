@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
 import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
@@ -56,6 +56,7 @@ const BUST_FILES: Record<string, string> = {
 
 // The ruler track is 1200 CSS px at every viewport; mobile scrolls it.
 const REIGN_TRACK_WIDTH = 1200;
+const TRACK_INSET = 55.5;
 const BUST_WIDTH = 64;
 const BUST_GAP = 68;
 
@@ -226,10 +227,17 @@ export default function Timeline({
     };
   }
 
+  const cursorX = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
+  const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
+  const successionStyle = year < SUCCESSION_END
+    ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
+
   return (
     <div className="timeline">
       <div className="timeline-scroll">
         <div className="timeline-board">
+          <div className="timeline-layers" style={year < RULE_MAX
+            ? { "--timeline-cut": `${cursorX}px` } as CSSProperties : undefined}>
           <div
             className="timeline-track"
             onClick={(ev) => {
@@ -323,11 +331,6 @@ export default function Timeline({
               );
             })}
             <span className="axis-arrow" />
-            <span
-              className="axis-pin"
-              style={{ left: `${pct(year)}%` }}
-              title={String(year)}
-            />
           </div>
 
           <div className="reign-row">
@@ -432,25 +435,27 @@ export default function Timeline({
               68–69 AD succession {showSuccession ? "▴" : "▾"}
             </button>
           </div>
+          </div>
+          <span className="axis-pin" style={{ left: cursorX }} title={String(year)} />
         </div>
       </div>
       {showSuccession && (
-        <section id="succession-panel" className="succession-panel" aria-label="Roman succession, June 68 to December 69 AD">
+        <section id="succession-panel" className="succession-panel" style={successionStyle} aria-label="Roman succession, June 68 to December 69 AD">
           <h2>Roman succession, 68–69 AD</h2>
           <p>Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.</p>
           <div className="succession-axis" aria-hidden="true">
-            {[{ year: 68.43, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: 69.97, label: "Dec 69" }].map(({ year, label }, index) => (
-              <span key={year} style={{ left: `${successionPct(year)}%`, transform: `translateX(${index === 0 ? 0 : index === 3 ? -100 : -50}%)` }}>{label}</span>
+            {[{ year: 68.43, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: 69.97, label: "Dec 69" }].map(({ year: date, label }, index) => (
+              <span key={date} className={date > year ? "timeline-future" : undefined} style={{ left: `${successionPct(date)}%`, transform: `translateX(${index === 0 ? 0 : index === 3 ? -100 : -50}%)` }}>{label}</span>
             ))}
           </div>
           {SUCCESSION.map(({ name, start, end, label, detail }) => (
             <div className="succession-row" key={name}>
-              <b>{name}</b> <span>{label}</span>
+              <b className={start > year ? "timeline-future" : undefined}>{name}</b> <span className={start > year ? "timeline-future" : undefined}>{label}</span>
               <div className="succession-rail" aria-hidden="true">
                 {name === "Vitellius" && <span className="rival" style={{ left: `${successionPct(69.01)}%`, width: `${successionPct(start) - successionPct(69.01)}%`, backgroundColor: REIGN_COLORS[name] }} />}
                 <span className={name === "Vespasian" ? "rival" : undefined} style={{ left: `${successionPct(start)}%`, width: `${successionPct(end) - successionPct(start)}%`, backgroundColor: REIGN_COLORS[name] }} />
               </div>
-              <small>{detail}</small>
+              <small className={start > year ? "timeline-future" : undefined}>{detail}</small>
             </div>
           ))}
         </section>

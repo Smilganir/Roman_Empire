@@ -1,3 +1,8 @@
+/** Undated records cannot be placed on a historical map snapshot. */
+export function isDatedBy(date: number | null | undefined, year: number): date is number {
+  return date != null && Number.isFinite(date) && date <= year;
+}
+
 export const EVENT_MARKER = { fill: "#e89a97", edge: "#813d3a" } as const;
 
 export const YEAR_VALUES = [

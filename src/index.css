@@ -525,6 +525,19 @@ select {
   background: transparent;
 }
 
+.timeline-layers {
+  position: absolute;
+  inset: 0;
+}
+
+/* One boundary across the axis, busts, and reign bars; keep the cursor opaque. */
+.timeline-layers,
+.succession-rail {
+  mask-image: linear-gradient(to right, #000 var(--timeline-cut, 100%), #0005 var(--timeline-cut, 100%));
+}
+
+.timeline-future { opacity: 0.34; }
+
 .timeline-track {
   position: absolute;
   left: 55.5px;
@@ -691,6 +704,7 @@ select {
   background: #ab0404;
   border-radius: 50%;
   z-index: 3;
+  pointer-events: none;
 }
 
 .axis-pin::after {

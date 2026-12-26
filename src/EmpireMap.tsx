@@ -1,4 +1,3 @@
-import { isTerritoryVisible } from "./constants";
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
@@ -16,6 +15,8 @@ import {
   MAP_VIEW_BOUNDS,
   asset,
   cityLabel,
+  isDatedBy,
+  isTerritoryVisible,
   provinceLabel,
   territoryDisplayGroup,
 } from "./constants";
@@ -113,7 +114,7 @@ function isMappedCity(city: City, year: number): city is MappedCity {
   return lon != null && lat != null &&
     lon > MAP_BOUNDS.minLon && lon < MAP_BOUNDS.maxLon &&
     lat > MAP_BOUNDS.minLat && lat < MAP_BOUNDS.maxLat &&
-    (startDate == null || startDate <= year) && (endDate == null || year < endDate);
+    isDatedBy(startDate, year) && (endDate == null || year < endDate);
 }
 
 function cityPoint(city: MappedCity) {
@@ -185,6 +186,10 @@ export default function EmpireMap({
     territoryPopup.current?.remove();
     monumentPopup.current?.remove();
   }, [year, active3D]);
+  useEffect(() => {
+    const focused = focus.current;
+    if (focused && !plottedCities.current.some(city => city.ancient === focused.name)) exitCity();
+  }, [year, cities]);
 
   function toggleOblique() {
     const map = mapRef.current;
@@ -854,7 +859,7 @@ export default function EmpireMap({
         type: "FeatureCollection",
         features: events
           .filter((e) => e.lat != null && e.lon != null)
-          .filter((e) => e.eventYear == null || year >= e.eventYear)
+          .filter((e) => isDatedBy(e.eventYear, year))
           .map((e) => ({
             type: "Feature",
             properties: { ...e },
@@ -985,9 +990,10 @@ export default function EmpireMap({
       for (const hit of hits) {
         if (hit.layer.id !== "events") continue;
         const event = hit.properties as unknown as MapEvent;
-        eventsAtPoint.set(event.id ?? event.event, event);
+        if (isDatedBy(event.eventYear, selectedYear.current)) eventsAtPoint.set(event.id ?? event.event, event);
       }
-      const city = eventOnly ? undefined : hits.find(h => CITY_HIT_LAYERS.includes(h.layer.id));
+      const city = eventOnly ? undefined : hits.find(h => CITY_HIT_LAYERS.includes(h.layer.id)
+        && plottedCities.current.some(city => city.ancient === h.properties.ancient));
       if (eventsAtPoint.size && (!obliqueView.current || !city)) {
         onHoverEvent([...eventsAtPoint.values()].sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0)), point);
         onHoverCity(null);
@@ -1066,14 +1072,23 @@ export default function EmpireMap({
         layers: [...hitLayers(), "events", "province-fill"].filter(id => map.getLayer(id)),
       });
       territoryPopup.current?.remove();
-      // A visible pin wins the tap even if a nearby city label shares its bounds.
-      if (!sceneVisible.current && hits.some(hit => hit.layer.id === "events")) {
+      const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id)
+        && plottedCities.current.some(city => city.ancient === hit.properties.ancient));
+      const datedEventHits = hits.filter(hit => hit.layer.id === "events"
+        && isDatedBy(hit.properties.eventYear, selectedYear.current));
+      const pinBodyHit = datedEventHits.some(hit => hit.geometry.type === "Point"
+        && e.point.y < map.project(hit.geometry.coordinates as [number, number]).y - 3);
+      // The body of a pin beats overlapping city labels. Keep the city point at
+      // its anchor tappable even when a pin ends at the very same coordinate.
+      const onCityDot = cityHits.some(hit => !hit.layer.id.endsWith("label")
+        && !hit.layer.id.endsWith("labels") && hit.geometry.type === "Point"
+        && map.project(hit.geometry.coordinates as [number, number]).dist(e.point) <= 4);
+      if (!sceneVisible.current && datedEventHits.length && (pinBodyHit || !onCityDot)) {
         onMove(e, true);
         return;
       }
-      const cityHits = hits.filter(hit => CITY_HIT_LAYERS.includes(hit.layer.id));
       if (!cityHits.length) {
-        const province = !sceneVisible.current && !hits.some((hit) => hit.layer.id === "events")
+        const province = !sceneVisible.current && !datedEventHits.length
           ? hits.find((hit) => hit.layer.id === "province-fill")?.properties as ProvinceProps | undefined
           : undefined;
         const missingAttribution = province?.group == null && !!province?.sourceScope;
