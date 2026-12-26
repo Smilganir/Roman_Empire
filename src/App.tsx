@@ -153,6 +153,16 @@ export default function App() {
   if (error) return <div className="app-shell">{error}</div>;
   if (!data || !yearStats || !visibleRoads || !finalTotals) return <div className="app-shell">Loading…</div>;
 
+  const yearContext = <>
+    <div className="event-title">{title}</div>
+    {data.storyStatusNotes.filter((note) => isTerritoryVisible(note.from, note.until, year)).map((note) => (
+      <div className="story-status-note" role="status" key={note.text}>{note.text}</div>
+    ))}
+    {missingConquests && (
+      <div className="event-title" role="status">{highlight.emperor}: no attributed area shown in this year.</div>
+    )}
+  </>;
+
   return (
     <div className="app-shell">
       <div className="dash-fit">
@@ -217,17 +227,7 @@ export default function App() {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
                   </button>
                 </div>
-                <div className="year-context">
-                  <div className="event-title">{title}</div>
-                  {data.storyStatusNotes.filter((note) => isTerritoryVisible(note.from, note.until, year)).map((note) => (
-                    <div className="story-status-note" role="status" key={note.text}>{note.text}</div>
-                  ))}
-                  {missingConquests && (
-                    <div className="event-title" role="status">
-                      {highlight.emperor}: no attributed area shown in this year.
-                    </div>
-                  )}
-                </div>
+                <div className="year-context">{yearContext}</div>
               </div>
 
               <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })} />
@@ -248,6 +248,15 @@ export default function App() {
                 onDismissMapTip={mapTip.dismiss}
               />
             </div>
+
+            <section className="portrait-map-details" aria-label="Map background and selected year">
+              <h2>Roman Empire</h2>
+              {yearContext}
+              <div className="portrait-map-details-actions">
+                <button type="button" aria-haspopup="dialog" onClick={() => setPanel("info")}>About this map</button>
+                <button type="button" aria-haspopup="dialog" onClick={() => setPanel("video")}>Watch explanatory video</button>
+              </div>
+            </section>
 
             <EmperorsArea
               stats={yearStats}
