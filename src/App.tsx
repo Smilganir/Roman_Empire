@@ -21,13 +21,14 @@ export default function App() {
   const comparisonSnapshot = showComparison ? comparisonManifest.snapshots.find((snapshot) => snapshot.year === year) : undefined;
   const { outline, failed } = useComparisonOutline(comparisonSnapshot);
   const [datedScene, setDatedScene] = useState(false);
+  const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
     if (!data) return [];
-    if (!showComparison && !datedScene && data.stepperYears.includes(year)) return data.stepperYears;
+    if (!showComparison && !datedScene && !aqueductYears.length && data.stepperYears.includes(year)) return data.stepperYears;
     const extra = showComparison ? comparisonManifest.snapshots.map(snapshot => snapshot.year) : [];
     const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
-    return [...new Set([...data.stepperYears, ...extra, ...milestones, year])].sort((a, b) => a - b);
-  }, [data, showComparison, datedScene, year]);
+    return [...new Set([...data.stepperYears, ...extra, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
+  }, [data, showComparison, datedScene, aqueductYears, year]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
   const [hoverCity, setHoverCity] = useState<City | null>(null);
@@ -242,6 +243,7 @@ export default function App() {
               highlight={highlight}
               empGroup={empGroup}
               onDatedScene={setDatedScene}
+              onAqueductYears={setAqueductYears}
               onHoverEvent={(ev, pt) => {
                 setHoverEvents(ev);
                 if (pt) setTipPos(pt);
