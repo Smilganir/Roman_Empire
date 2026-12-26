@@ -286,7 +286,13 @@ export default function App() {
                   <div className="map-event-entry" key={event.id ?? event.event}>
                     <div>{event.yearLabel}</div>
                     <b>{event.event}</b>
-                    {event.cloudinaryUrl && <img src={event.cloudinaryUrl} alt="" />}
+                    {event.locationNote && <div className="map-event-location">{event.locationNote}</div>}
+                    {event.imageAsset ? (
+                      <figure className="map-event-figure">
+                        <img src={asset(event.imageAsset)} alt={event.imageCaption ?? ""} />
+                        <figcaption>{event.imageCaption} · {event.imageAuthor} · {event.imageLicense}</figcaption>
+                      </figure>
+                    ) : event.cloudinaryUrl && <img src={event.cloudinaryUrl} alt="" />}
                   </div>
                 ))}
                 {hoverCity && (
@@ -367,6 +373,16 @@ export default function App() {
               <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
             </> : <>
               <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <h3>Event image credits</h3>
+              <ul>
+                {data.events.filter(event => event.imageAsset && event.imageUrl).map(event => (
+                  <li key={event.id}>
+                    <a href={event.imageUrl!}>{event.imageCaption}</a> · {event.imageAuthor} · {event.imageLicenseUrl
+                      ? <a href={event.imageLicenseUrl}>{event.imageLicense}</a>
+                      : event.imageLicense}. Resized and converted to WebP.
+                  </li>
+                ))}
+              </ul>
               <h3>Borders and area</h3>
               <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
               <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>

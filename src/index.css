@@ -893,6 +893,11 @@ select {
 .succession-rail > .rival { background-image: repeating-linear-gradient(135deg, #ffffffa0 0 3px, transparent 3px 6px); }
 .city-history-note { margin-top: 4px; }
 .map-event-entry + .map-event-entry { border-top: 1px solid #ddd; margin-top: 5px; padding-top: 5px; }
+.map-event-location { margin-top: 3px; }
+.map-event-figure { margin: 6px 0 0; }
+.viz-tip .map-event-figure img { display: block; height: 126px; margin: 0; object-fit: contain; }
+.map-event-figure figcaption { margin-top: 3px; color: #595959; font-size: 11px; }
+
 
 .emperors-card .bar-row {
   width: 100%;
