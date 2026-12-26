@@ -82,7 +82,7 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Augustus: "#a0a18f",
   Trajan: "#b3957b",
   "Pompey the Great": "#b4a1a3",
-  Domitian: "#746D64",
+  Domitian: "#777077",
   Titus: "#c8133b",
   Nero: "#A96753",
   Claudius: "#d7c1a2",

@@ -6,7 +6,7 @@ import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
 import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
-import { TerritoryComparison, comparisonManifest, useComparisonOutline } from "./TerritoryComparison";
+import comparisonManifest from "../public/data/territory-snapshots.v1.json";
 import { VizTooltip } from "./VizTooltip";
 import { AQUEDUCT_FILE } from "./empireAqueducts";
 import { CITY_MONUMENT_YEARS } from "./cityMonuments";
@@ -19,19 +19,15 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<number>(LAST_YEAR);
   const [highlight, setHighlight] = useState<Highlight>({});
-  const [showComparison, setShowComparison] = useState(false);
-  const comparisonSnapshot = showComparison ? comparisonManifest.snapshots.find((snapshot) => snapshot.year === year) : undefined;
-  const { outline, failed } = useComparisonOutline(comparisonSnapshot);
   const lateGap = useLateGap(year);
   const [datedScene, setDatedScene] = useState(false);
   const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
     if (!data) return [];
-    if (!showComparison && !datedScene && !aqueductYears.length && data.stepperYears.includes(year)) return data.stepperYears;
-    const extra = showComparison ? comparisonManifest.snapshots.map(snapshot => snapshot.year) : [];
+    if (!datedScene && !aqueductYears.length && data.stepperYears.includes(year)) return data.stepperYears;
     const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
-    return [...new Set([...data.stepperYears, ...extra, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
-  }, [data, showComparison, datedScene, aqueductYears, year]);
+    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
+  }, [data, datedScene, aqueductYears, year]);
   const [panel, setPanel] = useState<"info" | "video" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -225,19 +221,10 @@ export default function App() {
                   {highlight.emperor}: no attributed area shown in this year.
                 </div>
               )}
-              <TerritoryComparison
-                enabled={showComparison}
-                snapshot={comparisonSnapshot}
-                ready={!!outline}
-                failed={failed}
-                onToggle={() => setShowComparison((value) => !value)}
-                onYear={chooseYear}
-              />
             </div>
 
             <EmpireMap
               provinces={data.provinces}
-              comparisonOutline={outline}
               lateGap={lateGap.extent}
               roads={visibleRoads}
               cities={data.cities}
@@ -379,8 +366,8 @@ export default function App() {
               <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
               <h3>Borders and area</h3>
               <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
-              <p>The dashed Ancient World Mapping Center (AWMC) comparison is available near 60 BC and at AD 117. It is separate from the story colors. The extra AD 117 extent visible only from that outline is excluded from all area and road totals. A blank area does not prove Rome had no control there.</p>
-              <p><a href={asset("data/story-border-method.html")}>Regional border notes and sources</a> · <a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> · <a href={comparisonManifest.licenseUrl}>ODbL license</a> · <a href={asset("data/territory-snapshots.v1.json")}>Snapshot data and credits</a>{comparisonSnapshot && <> · <a href={asset(`data/${comparisonSnapshot.outline}`)} download>Current outline data</a></>}</p>
+              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>
+              <p><a href={asset("data/story-border-method.html")}>Regional border notes and sources</a> · <a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> · <a href={comparisonManifest.licenseUrl}>ODbL license</a> · <a href={asset("data/territory-snapshots.v1.json")}>Snapshot data and credits</a>{comparisonManifest.snapshots.map(snapshot => <span key={snapshot.id}> · <a href={asset(`data/${snapshot.outline}`)} download>{snapshot.label} outline data</a></span>)}</p>
               <h3>Roads and aqueducts</h3>
               <p>Roads are an undated composite clipped to the story borders for the chosen date, not the road network in that year. White on the rings shows the difference from the AD 117 total.</p>
               <p>Blue dots mark a selection of aqueducts. Dashed routes are approximate; select a route or dot for its date and sources. <a href={asset(AQUEDUCT_FILE)}>Aqueduct data and credits: AWMC / OSM · ODbL</a>.</p>

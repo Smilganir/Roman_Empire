@@ -6,7 +6,7 @@ import { cityFocusCamera } from "./cityFocus";
 import type { CameraOptions } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
-import { AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
+import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import {
   EMPEROR_COLORS,
   EVENT_MARKER,
@@ -35,6 +35,14 @@ const CITY_FOCUS_PITCH = 53;
 // style value means the documented default, so restore those keys explicitly.
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
 const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
+const EVENT_PULSE_SESSION = "roman-empire.seen-map-events.v1";
+function readSeenEvents(): Set<string> {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(EVENT_PULSE_SESSION) ?? "[]");
+    return new Set(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []);
+  } catch { return new Set(); }
+}
+
 const IBERIA_NOTE = "Rome conquered Iberia in stages from 206 to 19 BC, mostly under the Republic. Augustus finished the conquest in the north.";
 
 const NO_CONQUEROR_NOTE = "Roman territory. The annexation date or who took control is uncertain.";
@@ -129,15 +137,14 @@ function LayerSwitch({ label, checked, onChange, aqueduct = false, disabled = fa
   label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; disabled?: boolean;
 }) {
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
-    <span className="map-layer-track" aria-hidden="true" />
-    <span className="map-layer-label">{aqueduct && <i aria-hidden="true" />}{label}</span>
+    <span className="map-layer-track" aria-hidden="true" style={aqueduct && checked ? { backgroundColor: AQUEDUCT_COLOR } : undefined} />
+    <span className="map-layer-label">{label}</span>
   </button>;
 }
 
 interface Props {
   provinces: GeoJSON.FeatureCollection<GeoJSON.Geometry, ProvinceProps>;
   roads: GeoJSON.FeatureCollection;
-  comparisonOutline: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon> | null;
   lateGap: LateGap | null;
   cities: City[];
   events: MapEvent[];
@@ -153,7 +160,6 @@ interface Props {
 export default function EmpireMap({
   provinces,
   roads,
-  comparisonOutline,
   lateGap,
   cities,
   events,
@@ -173,13 +179,21 @@ export default function EmpireMap({
   const [mapReady, setMapReady] = useState(false);
   const [polygonsVisible, setPolygonsVisible] = useState(true);
   const [roadsVisible, setRoadsVisible] = useState(true);
-  const [mountainsOverride, setMountainsOverride] = useState<boolean | null>(null);
-  const mountainsVisible = mountainsOverride ?? oblique;
+  const [mountainsVisible, setMountainsVisible] = useState(true);
+  const [citiesVisible, setCitiesVisible] = useState(true);
+  const citiesVisibility = useRef(citiesVisible);
+  citiesVisibility.current = citiesVisible;
   const [aqueductOverview, setAqueductOverview] = useState(true);
   const [empireAqueducts, setEmpireAqueducts] = useState<EmpireAqueducts>();
   const [aqueductLoadFailed, setAqueductLoadFailed] = useState(false);
   const obliqueView = useRef(false);
   const savedCamera = useRef<FlatCamera | null>(null);
+  const globeHome = useRef<{ center: ReturnType<Map["getCenter"]>; zoom: number; pitch: number; bearing: number } | null>(null);
+  const resetGlobe = (map: Map) => {
+    frameObliqueEmpire(map);
+    globeHome.current = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    setShowReset(false);
+  };
   const lastFlat = useRef<FlatCamera | null>(null);
   const selectedYear = useRef(year);
   selectedYear.current = year;
@@ -216,7 +230,19 @@ export default function EmpireMap({
   hoverRefs.current = { onHoverCity, onHoverEvent };
   const plottedCities = useRef<MappedCity[]>([]);
   const romaEventMarker = useRef<maplibregl.Marker | null>(null);
-  useEffect(() => () => { romaEventMarker.current?.remove(); romaEventMarker.current = null; }, []);
+  const lastArrivalYear = useRef(year);
+  const seenEvents = useRef<Set<string> | null>(null);
+  const eventPulses = useRef<{ marker: maplibregl.Marker; timeout: number }[]>([]);
+  const clearEventPulses = () => {
+    eventPulses.current.forEach(({ marker, timeout }) => { window.clearTimeout(timeout); marker.remove(); });
+    eventPulses.current = [];
+  };
+  useEffect(() => () => {
+    romaEventMarker.current?.remove();
+    romaEventMarker.current = null;
+    eventPulses.current.forEach(({ marker, timeout }) => { window.clearTimeout(timeout); marker.remove(); });
+    eventPulses.current = [];
+  }, []);
   plottedCities.current = cities.filter((city) => isMappedCity(city, year));
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const cityRequest = useRef(0);
@@ -273,7 +299,7 @@ export default function EmpireMap({
       map.setProjection({ type: "globe" });
       styleObliqueMapDetails(map, true);
       styleOverviewRoads(map, true, roadHighlight.current);
-      frameObliqueEmpire(map);
+      resetGlobe(map);
     } else {
       obliqueView.current = false;
       styleObliqueMapDetails(map, false);
@@ -356,7 +382,7 @@ export default function EmpireMap({
     if (mapRef.current) setCityTerrain(mapRef.current, false);
     focus.current = null;
     setCityIdentity("");
-    if (mapRef.current && obliqueView.current) return frameObliqueEmpire(mapRef.current);
+    if (mapRef.current && obliqueView.current) return resetGlobe(mapRef.current);
     mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
   }
 
@@ -378,7 +404,14 @@ export default function EmpireMap({
       const canvas = map.getCanvas();
       return Math.hypot(center.x - canvas.clientWidth / 2, center.y - canvas.clientHeight / 2) < 2;
     };
-    const updateResetControl = () => setShowReset(Boolean(obliqueView.current || (overview.current && !atOverview())));
+    const updateResetControl = () => {
+      if (obliqueView.current) {
+        const home = globeHome.current;
+        setShowReset(!!home && (home.center.distanceTo(map.getCenter()) > 500 ||
+          Math.abs(home.zoom - map.getZoom()) > 0.0001 || Math.abs(home.pitch - map.getPitch()) > 0.01 ||
+          Math.abs(home.bearing - map.getBearing()) > 0.01));
+      } else setShowReset(!!overview.current && !atOverview());
+    };
     const measureOverview = () => {
       const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 });
       if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
@@ -428,7 +461,10 @@ export default function EmpireMap({
       if (obliqueView.current) {
         if (!sceneVisible.current && !focus.current) {
           styleObliqueMapDetails(map, true);
-          frameObliqueEmpire(map);
+          if (!citiesVisibility.current) for (const id of CITY_HIT_LAYERS) {
+            if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+          }
+          resetGlobe(map);
         }
         return;
       }
@@ -731,6 +767,14 @@ export default function EmpireMap({
       upsertSource(map, "roads", roads);
 
       if (!map.getLayer("province-fill")) {
+        // Keep the dated footprint legible without ruler colours or internal borders.
+        map.addLayer({
+          id: "territory-context",
+          type: "fill",
+          source: "provinces",
+          layout: { visibility: "none" },
+          paint: { "fill-color": "#9a9a98", "fill-opacity": 0.25, "fill-antialias": false },
+        });
         map.addLayer({
           id: "province-fill",
           type: "fill",
@@ -991,6 +1035,9 @@ export default function EmpireMap({
             paint: { "text-color": "#7c332c", "text-halo-color": "#fffdf6", "text-halo-width": 1.3 },
           });
           if (obliqueView.current && !sceneVisible.current) styleObliqueMapDetails(map, true);
+          for (const id of CITY_HIT_LAYERS) if (map.getLayer(id) && (!citiesVisibility.current || sceneVisible.current)) {
+            map.setLayoutProperty(id, "visibility", "none");
+          }
         };
         if (map.hasImage("roma-coin")) addRoma();
         else {
@@ -1030,50 +1077,63 @@ export default function EmpireMap({
         roadDim ? 0.15 : 0.81,
       ]);
       const focused = active3D || sceneVisible.current;
+      if (focused || lastArrivalYear.current !== year) clearEventPulses();
+      if (lastArrivalYear.current !== year) {
+        lastArrivalYear.current = year;
+        if (!focused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const seen = seenEvents.current ??= readSeenEvents();
+          const arrivals = datedEvents.filter(event => event.eventYear === year);
+          let romePulse = false;
+          for (const event of arrivals) {
+            const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+            if (grouped && romePulse) continue;
+            if (grouped) romePulse = true;
+            const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+            const node = document.createElement("span");
+            node.className = "map-event-arrival";
+            node.dataset.arrival = grouped ? "rome" : "pin";
+            node.setAttribute("aria-hidden", "true");
+            const ring = document.createElement("span");
+            node.append(ring);
+            const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
+              anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
+            const timeout = window.setTimeout(() => {
+              marker.remove();
+              eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
+            }, 1050);
+            eventPulses.current.push({ marker, timeout });
+          }
+          if (arrivals.length) {
+            try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
+          }
+        }
+      }
       updateTerritoryHatches(map, lateGap, highlight, focused || !polygonsVisible);
       const setVisible = (id: string, visible: boolean) => {
         if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
       };
       const showPolygons = polygonsVisible && !focused;
+      setVisible("territory-context", !polygonsVisible && !focused);
       for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
       for (const id of ["province-label", "legion-label"]) setVisible(id, showPolygons && !obliqueView.current);
       setVisible("group-fill", showPolygons && showGroup);
       for (const id of ["major-roads", "minor-roads"]) setVisible(id, roadsVisible && !focused);
+      for (const id of CITY_HIT_LAYERS) {
+        if (focused && citiesVisible) continue;
+        const onGlobe = id.startsWith("oblique-");
+        const flatOnly = id === "cities" || id === "city-labels";
+        setVisible(id, citiesVisible && (onGlobe ? oblique : !flatOnly || !oblique));
+      }
       refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
     return () => { map.off("load", apply); };
-  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, oblique]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !comparisonOutline || active3D) return;
-    const source = "awmc-comparison";
-    const apply = () => {
-      if (!map.getLayer("minor-roads")) return;
-      map.addSource(source, { type: "geojson", data: comparisonOutline });
-      map.addLayer({
-        id: "awmc-comparison-halo", type: "line", source,
-        layout: { "line-join": "round" },
-        paint: { "line-color": "#fffdf8", "line-width": 4, "line-dasharray": [1.5, 1] },
-      }, "minor-roads");
-      map.addLayer({
-        id: "awmc-comparison-line", type: "line", source,
-        layout: { "line-join": "round" },
-        paint: { "line-color": "#263e4b", "line-width": 2, "line-dasharray": [3, 2] },
-      }, "minor-roads");
-    };
-    if (map.getLayer("minor-roads")) apply();
-    else map.once("load", apply);
-    return () => {
-      map.off("load", apply);
-      if (map.getLayer("awmc-comparison-line")) map.removeLayer("awmc-comparison-line");
-      if (map.getLayer("awmc-comparison-halo")) map.removeLayer("awmc-comparison-halo");
-      if (map.getSource(source)) map.removeSource(source);
-    };
-  }, [comparisonOutline, active3D]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, citiesVisible, oblique]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1318,7 +1378,7 @@ export default function EmpireMap({
   }, [onHoverCity, onHoverEvent]);
 
   return (
-    <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique}>
+    <div className="empire-map" data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
       <div className="empire-camera-tools">
         {mapReady && !active3D && <div className="map-layer-stack" role="group" aria-label="Map layers">
@@ -1326,12 +1386,17 @@ export default function EmpireMap({
           <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
           <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
           <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
-          <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsOverride(!mountainsVisible)} />
+          <LayerSwitch label="Cities" checked={citiesVisible} onChange={() => {
+            cityRequest.current++;
+            hoverRefs.current.onHoverCity(null);
+            setCitiesVisible(on => !on);
+          }} />
+          <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
           {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
         {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
-        {showReset && !active3D && !oblique && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
+        {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && (cityIdentity || mainScene) && <div className="city-identity">{cityIdentity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : CITY_MONUMENT_NAMES[cityIdentity || mainScene.name] ?? cityLabel(cityIdentity || mainScene.name)}</div>}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
