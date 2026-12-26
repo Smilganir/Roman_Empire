@@ -40,6 +40,8 @@ const BUST_FILES: Record<string, string> = {
 // The ruler track is 1200 CSS px at every viewport; mobile scrolls it.
 const REIGN_TRACK_WIDTH = 1200;
 const TRACK_INSET = 55.5;
+// Match the dashboard's narrow touch layouts, including short phone landscape.
+const MOBILE_TIMELINE = "(max-width: 900px) and (any-pointer: coarse), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
 const BUST_WIDTH = 64;
 const BUST_GAP = 68;
 
@@ -145,6 +147,8 @@ export default function Timeline({
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const axisRef = useRef<HTMLDivElement>(null);
+  const [canFollow, setCanFollow] = useState(false);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
   const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
@@ -176,6 +180,12 @@ export default function Timeline({
     return byYear;
   }, [mapEvents]);
   const axisYears = useMemo(() => [...new Set([...YEAR_VALUES, ...mappedYears.keys()])].sort((a, b) => a - b), [mappedYears]);
+  const yearTitles = useMemo(() => {
+    const map = new Map<number, Set<string>>();
+    for (const [year, info] of tickInfo) if (info.titles.size) map.set(year, new Set(info.titles));
+    for (const [year, names] of mappedYears) map.set(year, new Set([...(map.get(year) ?? []), ...names]));
+    return [...map].sort(([a], [b]) => b - a);
+  }, [tickInfo, mappedYears]);
 
   useEffect(() => {
     if (!tip?.sticky) return;
@@ -222,24 +232,42 @@ export default function Timeline({
   const cursorX = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
+    const axis = axisRef.current;
+    if (!scroll || !axis) return;
+    const mobile = window.matchMedia(MOBILE_TIMELINE);
+    const measure = () => {
+      // Use the unpadded axis footprint, not scrollWidth: the following rail
+      // adds its own padding, which would otherwise manufacture overflow.
+      setCanFollow(mobile.matches && axis.offsetLeft + axis.offsetWidth > scroll.clientWidth + 1);
+    };
+    const size = new ResizeObserver(measure);
+    size.observe(scroll);
+    size.observe(axis);
+    mobile.addEventListener("change", measure);
+    measure();
+    return () => { size.disconnect(); mobile.removeEventListener("change", measure); };
+  }, []);
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
     const board = boardRef.current;
-    if (!arrowFocus || !scroll || !board) return;
+    if (!canFollow || !arrowFocus || !scroll || !board) return;
     const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(arrowFocus.year) / 100;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scroll.scrollTo({ left: board.offsetLeft + x - scroll.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
-  }, [arrowFocus]);
+  }, [arrowFocus, canFollow]);
   const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
   const successionStyle = year < SUCCESSION_END
     ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
 
   return (
     <div className="timeline">
-      <div ref={scrollRef} className="timeline-scroll" data-following={!!arrowFocus}>
+      <div ref={scrollRef} className="timeline-scroll" data-following={canFollow && !!arrowFocus}>
         <div className="timeline-scroll-rail"><div className="timeline-board" ref={boardRef}>
           <div className="timeline-layers" style={year < RULE_MAX
             ? { "--timeline-cut": `${cursorX}px` } as CSSProperties : undefined}>
           <div
             className="timeline-track"
+            ref={axisRef}
             onClick={(ev) => {
               const rect = ev.currentTarget.getBoundingClientRect();
               const t = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
@@ -250,19 +278,24 @@ export default function Timeline({
             {axisYears.map((y) => {
               const info = tickInfo.get(y);
               const mapped = mappedYears.get(y);
-              const titles = new Set([...(mapped ?? []), ...(info?.titles ?? [])]);
-              const node = info || mapped ? (
+              const detail = yearTitles.find(([eventYear]) => eventYear <= y);
+              const dateLabel = (value: number) => `${Math.abs(value)} ${value < 0 ? "BC" : "AD"}`;
+              const node = (
                 <>
-                  <div className="viz-tip-title">{info?.date || `${Math.abs(y)} ${y < 0 ? "BC" : "AD"}`}</div>
-                  {[...(titles ?? [])].map((title) => <div className="viz-tip-body" key={title}>{title}</div>)}
+                  <div className="viz-tip-title">{info?.date || dateLabel(y)}</div>
+                  {detail && detail[0] !== y && <div className="viz-tip-period">Most recent {detail[1].size === 1 ? "event" : "events"} ({dateLabel(detail[0])})</div>}
+                  {detail
+                    ? [...detail[1]].map(title => <div className="viz-tip-body" key={title}>{title}</div>)
+                    : <div className="viz-tip-body">No event recorded for this year.</div>}
                 </>
-              ) : null;
+              );
               return (
                 <span
                   key={y}
                   className={`axis-tick${mapped ? " axis-tick-mapped" : ""}`}
                   style={{ left: `${pct(y)}%` }}
-                  {...(node ? hoverProps(node) : {})}
+                  data-tick-year={y}
+                  {...hoverProps(node)}
                 >
                   {mapped && <i className="axis-map-event" style={{ backgroundColor: EVENT_MARKER.fill, borderColor: EVENT_MARKER.edge }} aria-hidden="true" />}
                 </span>

@@ -69,6 +69,12 @@ export interface MapEvent {
   lon: number | null;
   imageUrl: string | null;
   cloudinaryUrl: string | null;
+  locationNote?: string;
+  imageAsset?: string;
+  imageCaption?: string;
+  imageAuthor?: string;
+  imageLicense?: string;
+  imageLicenseUrl?: string | null;
 }
 
 export interface TimelineRow {

@@ -1,0 +1,5 @@
+// Present-day mapped archaeological alignments, not surveyed ancient surfaces.
+// © OpenStreetMap contributors, ODbL 1.0. Way IDs belong to each route segment.
+import type { PilotLandscape } from "./cityLandscapeDraft";
+
+export default {"rotation":40,"streets":[{"name":"Via Trionfale","way":"94730238","width":9,"points":[[14.289201,32.63567],[14.291159,32.63715],[14.291642,32.637523],[14.291747,32.637605],[14.292032,32.637753],[14.292476,32.637913],[14.292959,32.63811],[14.29369,32.638388],[14.293939,32.638476],[14.294132,32.638553]]},{"name":"Decumanus","way":"94730284","width":8,"points":[[14.286242,32.638489],[14.287765,32.636995],[14.288111,32.63666],[14.28824,32.636543],[14.289115,32.635673]]},{"name":"Decumanus","way":"893077478","width":8,"points":[[14.289192,32.635596],[14.290201,32.634662],[14.290591,32.634301],[14.290673,32.634225]]},{"name":"Via Trionfale","way":"893077480","width":9,"points":[[14.289108,32.635599],[14.289154,32.635634],[14.289201,32.63567]]}]} satisfies PilotLandscape;

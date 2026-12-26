@@ -76,6 +76,8 @@ export function applyCorrections(data: AppData): AppData {
       );
       if (targets.length === 1 && correction.field === "remove") {
         removedEvents.add(targets[0]);
+      } else if (targets.length === 1 && correction.field === "image") {
+        Object.assign(events[targets[0]], correction.newValue);
       } else if (targets.length === 1) {
         setField(events[targets[0]] as unknown as Record<string, unknown>, correction.field, correction.newValue);
       } else {

@@ -1,13 +1,16 @@
+import CityCatalogue, { cityCatalogueName } from "./CityCatalogue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
+import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, cityStartLabel, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import comparisonManifest from "../public/data/territory-snapshots.v1.json";
 import { VizTooltip } from "./VizTooltip";
+import { useMapTip } from "./useMapTip";
 import { AQUEDUCT_FILE } from "./empireAqueducts";
 import { CITY_MONUMENT_YEARS } from "./cityMonuments";
 import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
@@ -21,6 +24,7 @@ export default function App() {
   const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
   const [highlight, setHighlight] = useState<Highlight>({});
   const lateGap = useLateGap(year);
+  const [citySearchSelection, setCitySearchSelection] = useState<{ city: City } | null>(null);
   const [datedScene, setDatedScene] = useState(false);
   const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
@@ -35,9 +39,7 @@ export default function App() {
     const view = dialog.current;
     if (panel && view && !view.open) view.showModal();
   }, [panel]);
-  const [hoverEvents, setHoverEvents] = useState<MapEvent[] | null>(null);
-  const [hoverCity, setHoverCity] = useState<City | null>(null);
-  const [tipPos, setTipPos] = useState({ x: 0, y: 0 });
+  const mapTip = useMapTip();
 
   useEffect(() => {
     loadData()
@@ -90,8 +92,7 @@ export default function App() {
 
   function chooseYear(next: number, fromArrow = false) {
     if (fromArrow) setArrowFocus({ year: next });
-    setHoverEvents(null);
-    setHoverCity(null);
+    mapTip.dismiss();
     setYear(next);
   }
 
@@ -226,6 +227,7 @@ export default function App() {
               )}
             </div>
 
+            <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })} />
             <EmpireMap
               provinces={data.provinces}
               lateGap={lateGap.extent}
@@ -235,16 +237,12 @@ export default function App() {
               year={year}
               highlight={highlight}
               empGroup={empGroup}
+              citySearchSelection={citySearchSelection}
               onDatedScene={setDatedScene}
               onAqueductYears={setAqueductYears}
-              onHoverEvent={(ev, pt) => {
-                setHoverEvents(ev);
-                if (pt) setTipPos(pt);
-              }}
-              onHoverCity={(city, pt) => {
-                setHoverCity(city);
-                if (pt) setTipPos(pt);
-              }}
+              onHoverEvent={mapTip.onHoverEvent}
+              onHoverCity={mapTip.onHoverCity}
+              onDismissMapTip={mapTip.dismiss}
             />
 
             <EmperorsArea
@@ -280,45 +278,13 @@ export default function App() {
               {lateGap.failed && <span role="status"> · AD 117 outline-only fill unavailable</span>}
             </div>
 
-            {(hoverEvents || hoverCity) && (
-              <VizTooltip x={tipPos.x} y={tipPos.y}>
-                {hoverEvents?.map((event) => (
-                  <div className="map-event-entry" key={event.id ?? event.event}>
-                    <div>{event.yearLabel}</div>
-                    <b>{event.event}</b>
-                    {event.cloudinaryUrl && <img src={event.cloudinaryUrl} alt="" />}
-                  </div>
-                ))}
-                {hoverCity && (
-                  <>
-                    <b>{hoverCity.displayName ?? hoverCity.ancient}</b>
-                    <div>
-                      <span className="muted">Catalogue region: </span>
-                      <b>{hoverCity.province}</b>
-                    </div>
-                    <div>
-                      <span className="muted">Archaeological area estimate: </span>
-                      <b>{hoverCity.area == null ? "Not recorded" : `${hoverCity.area.toFixed(2)} km²`}</b>
-                    </div>
-                    <div>
-                      <span className="muted">Oxford catalogue start: </span>
-                      <b>{cityStartLabel(hoverCity.startDate) || "Not dated"}</b>
-                    </div>
-                    <div className="muted">Catalogue dates are not necessarily founding dates; area is not measured for the selected year.</div>
-                    {hoverCity.historyNote && <div className="city-history-note">{hoverCity.historyNote}</div>}
-                    {hoverCity.endDate != null && (
-                      <div><span className="muted">Oxford catalogue end: </span><b>{cityStartLabel(hoverCity.endDate)}</b></div>
-                    )}
-                    <div>
-                      <span className="muted">Modern Toponym: </span>
-                      <b>{hoverCity.modern}</b>
-                    </div>
-                    <div>
-                      <span className="muted">Modern Country: </span>
-                      <b>{hoverCity.country}</b>
-                    </div>
-                  </>
-                )}
+            {mapTip.tip && (
+              <VizTooltip x={mapTip.tip.point.x} y={mapTip.tip.point.y}
+                mapHover={{ onEnter: mapTip.stay, onLeave: () => mapTip.leave() }}
+                interactive={mapTip.tip.kind === "event" ? { label: "Map events", focusClose: mapTip.tip.mode === "keyboard" } : undefined}>
+                {mapTip.tip.kind === "event" ? (
+                  <MapEventDetails key={mapTip.tip.key} events={mapTip.tip.events} onClose={() => mapTip.dismiss(true)} />
+                ) : <><b>{cityCatalogueName(mapTip.tip.city)}</b><CityCatalogue city={mapTip.tip.city} /></>}
               </VizTooltip>
             )}
           </div>
@@ -367,6 +333,16 @@ export default function App() {
               <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
             </> : <>
               <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <h3>Event image credits</h3>
+              <ul>
+                {data.events.filter(event => event.imageAsset && event.imageUrl).map(event => (
+                  <li key={event.id}>
+                    <a href={event.imageUrl!}>{event.imageCaption}</a> · {event.imageAuthor} · {event.imageLicenseUrl
+                      ? <a href={event.imageLicenseUrl}>{event.imageLicense}</a>
+                      : event.imageLicense}. Resized and converted to WebP.
+                  </li>
+                ))}
+              </ul>
               <h3>Borders and area</h3>
               <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
               <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>
@@ -375,12 +351,51 @@ export default function App() {
               <p>Roads are an undated composite clipped to the story borders for the chosen date, not the road network in that year. White on the rings shows the difference from the AD 117 total.</p>
               <p>Blue dots mark a selection of aqueducts. Dashed routes are approximate; select a route or dot for its date and sources. <a href={asset(AQUEDUCT_FILE)}>Aqueduct data and credits: AWMC / OSM · ODbL</a>.</p>
               <h3>Cities and terrain</h3>
-              <p>City dot sizes use archaeological area estimates from the Oxford Roman Economy Project, not the size of the city in the selected year. Catalogue start dates are not necessarily founding dates. Terrain is modern; in 3D city views, simulated blocks are not evidence of individual ancient buildings. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen terrain credits</a>.</p>
+              <p>City dot sizes use archaeological area estimates from the Oxford Roman Economy Project, not the size of the city in the selected year. Catalogue start dates are not necessarily founding dates. The geographic background uses modern elevation, water and land cover, not a reconstruction of Roman-period shorelines or land use. Neutral ground indicates no displayed land-cover class; colors show only mapped classes such as woodland, grass, farmland, wetland, bare ground and ice. Simulated blocks are not evidence of individual ancient buildings. Gold rims mark an editorial selection, not a measurement. The Ephesus and Lepcis Magna landmarks are schematic, based on mapped sites and published evidence. Pilot street lines trace present-day mapped archaeological alignments, not a surveyed dated road network. House layouts, colours, roofs and trees are illustrative. Lepcis shows the approximate site of the earlier west quay, not the later Severan harbour or lighthouse. <a href="https://inslib.kcl.ac.uk/irt2009/introductions/I3_lepcismagna.html">Local limestone</a> is the reference for its pale public monuments. One excavated early house had dressed-stone construction and mudbrick interior walls; the residential colours here are illustrative, not a survey. <a href="https://www.cambridge.org/core/journals/libyan-studies/article/abs/1996-excavations-at-lepcis-magna/67CA97D21EBBD3FDC6C073F06AEAA313">House excavation</a>. <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a> (the AD 80 reconstruction, simplified with the awning omitted). <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen terrain credits</a>.</p>
+              <p>Landmark forms: <a href="https://www.oeaw.ac.at/en/news/weltkulturerbe-erhalten-oesterreichische-forscherinnen-starten-restaurierung-der-celsusbibliothek-in-ephesos-1">Austrian Academy of Sciences, Celsus Library</a> · <a href="https://www.ephesus.net/great-theatre/">Great Theatre of Ephesus</a> · <a href="https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dleptis-magna">Princeton Encyclopedia, Lepcis Magna</a>. Street references: <a href="https://www.ephesus.net/ephesus-map/">Ephesus site map</a> · <a href="https://www.livius.org/articles/place/lepcis-magna/photos/lepcis-magna-cardo">Lepcis street axes</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap (ODbL)</a>.</p>
             </>}
           </dialog>
         )}
       </div>
       </div>
     </div>
+  );
+}
+
+function MapEventDetails({ events, onClose }: { events: MapEvent[]; onClose: () => void }) {
+  const [selected, setSelected] = useState(events.length - 1);
+  const event = events[selected];
+  return (
+    <>
+      <div className="map-event-tip-header">
+        <span>{events.length > 1 ? `${events.length} events at this point` : event.yearLabel}</span>
+        <button type="button" className="map-event-tip-close" aria-label="Close map events" onClick={onClose}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      {events.length > 1 && (
+        <div className="map-event-picker">
+          <select aria-label="Event shown" value={selected} onChange={e => setSelected(Number(e.target.value))}>
+            {events.map((entry, index) => <option key={entry.id ?? entry.event} value={index}>{entry.yearLabel}: {entry.event}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="map-event-entry">
+        {events.length > 1 && <div>{event.yearLabel}</div>}
+        <b>{event.event}</b>
+        {event.locationNote && <div className="map-event-location">{event.locationNote}</div>}
+        {event.imageAsset && event.imageUrl && (
+          <figure className="map-event-figure" key={event.imageAsset}>
+            <img src={asset(event.imageAsset)} alt={event.imageCaption ?? ""} />
+            <figcaption>
+              {event.imageCaption} · {event.imageAuthor}<br />
+              Source: <a href={event.imageUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a> · {event.imageLicenseUrl
+                ? <a href={event.imageLicenseUrl} target="_blank" rel="noreferrer">{event.imageLicense}</a>
+                : event.imageLicense}
+            </figcaption>
+          </figure>
+        )}
+      </div>
+    </>
   );
 }

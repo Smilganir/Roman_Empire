@@ -24,6 +24,34 @@ export function setCityTerrain(map: MapLibreMap, show: boolean) {
   map.setTerrain({ source: TERRAIN, exaggeration: 1.55 });
 }
 
+export const MODERN_COVER = "city-modern-surface-cover";
+export const MODERN_RIVERS = "modern-geographic-rivers";
+
+export function styleModernGeography(map: MapLibreMap) {
+  if (map.getLayer(MODERN_COVER) || !map.getLayer("water") || !map.getSource("openmaptiles")) return;
+  // One geographic basis at every scale. Blank tiles keep the neutral surface;
+  // do not infer vegetation, farmland, or historically accurate shorelines.
+  map.addLayer({
+    id: MODERN_COVER, type: "fill", source: "openmaptiles", "source-layer": "landcover",
+    filter: ["match", ["get", "class"], ["farmland", "ice", "wood", "rock", "grass", "wetland", "sand"], true, false],
+    paint: {
+      "fill-color": ["match", ["get", "class"], "farmland", "#b6bf96", "ice", "#f3f6f6", "wood", "#829a7e", "rock", "#acaa9f", "grass", "#a5b694", "wetland", "#91b5af", "sand", "#d8c9a8", "#ebe9e3"],
+      "fill-opacity": ["interpolate", ["linear"], ["zoom"], 2, .28, 7, .38, 11, .60, 15, .74],
+      "fill-antialias": false,
+    },
+  }, "water");
+  map.addLayer({
+    id: MODERN_RIVERS, type: "line", source: "openmaptiles", "source-layer": "waterway",
+    filter: ["all", ["==", ["get", "class"], "river"], ["!=", ["get", "brunnel"], "tunnel"], ["!=", ["get", "intermittent"], 1]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#8baaaa",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 3, .4, 8, .9, 12, 1.45, 16, 2.9],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"], 3, .35, 8, .52, 15, .7],
+    },
+  }, "water");
+}
+
 function setVisibility(map: MapLibreMap, id: string, show: boolean) {
   if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", show ? "visible" : "none");
 }
@@ -38,25 +66,25 @@ export function styleCityRoadHighlight(map: MapLibreMap, selected?: string | nul
 
 export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighlight?: string | null) {
   if (!show) setCityTerrain(map, false);
-  if (map.getLayer("background")) map.setPaintProperty("background", "background-color", show ? "#e8dfca" : "#f4f4f4");
+  if (map.getLayer("background")) map.setPaintProperty("background", "background-color", show ? "#e3e2d9" : "#f4f4f4");
   if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", show ? "#b5cdca" : "#dce5e4");
   if (show && !map.getLayer(RELIEF) && map.getLayer("water")) {
     map.addSource(DEM, { ...demSource, tiles: [...demSource.tiles] });
     map.addLayer({
       id: TINT, type: "color-relief", source: DEM,
       paint: {
-        "color-relief-opacity": 0.82,
+        "color-relief-opacity": 0.72,
         "color-relief-color": ["interpolate", ["linear"], ["elevation"],
-          0, "#e9dec0", 200, "#dbceac", 550, "#d7c7a7", 1000, "#c8bb9c", 1400, "#b6ad92",
-          1900, "#a39d83", 2450, "#bbb1a2", 3200, "#d3ccc3", 4600, "#e9e5de"],
+          -420, "#e7e4da", 0, "#e7e5dc", 180, "#dedfd2", 550, "#c7c8bc", 1000, "#b8bab1", 1450, "#a7a8a2",
+          1900, "#9fa29e", 2450, "#b1b4b4", 3200, "#d1d3d3", 4600, "#e9e9e7"],
       },
-    }, "water");
+    }, map.getLayer(MODERN_COVER) ? MODERN_COVER : "water");
     map.addLayer({
       id: RELIEF, type: "hillshade", source: DEM,
       paint: {
         "hillshade-illumination-anchor": "map", "hillshade-illumination-direction": 305,
-        "hillshade-exaggeration": 0.68, "hillshade-shadow-color": "#625d4f",
-        "hillshade-highlight-color": "#fff4d8", "hillshade-accent-color": "#70634e",
+        "hillshade-exaggeration": 0.68, "hillshade-shadow-color": "#5a5c55",
+        "hillshade-highlight-color": "#f9f7ed", "hillshade-accent-color": "#66665d",
       },
     }, "water");
   }

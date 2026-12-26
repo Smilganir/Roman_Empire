@@ -1,5 +1,6 @@
 import type { CityScene } from "./city3d";
 
+
 type Position = GeoJSON.Position;
 
 export function pointInRing(x: number, y: number, ring: Position[]) {
@@ -22,7 +23,7 @@ function visualRandom(name: string) {
   };
 }
 
-export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollection {
+export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number }, textured = false): GeoJSON.FeatureCollection {
   const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
   const area = scene.areaKm2;
   if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
@@ -30,9 +31,10 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
   // Both area and density vary. Larger settlements use a denser grid; the
   // result is a visual approximation, not a population or building count.
   const density = 260 + 25 * Math.log2(1 + area / 0.25);
-  const target = Math.min(8000, Math.round(area * density));
+  const styled = !!pilot || textured;
+  const target = Math.min(textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1)));
   const rng = visualRandom(scene.name);
-  const angle = rng() * Math.PI;
+  const angle = pilot ? pilot.rotation * Math.PI / 180 : rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
   const [lon, lat] = scene.center;
   const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
@@ -52,13 +54,19 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
   const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
-  const spacing = Math.max(13, Math.sqrt(Math.max(1, drawableArea) / target) * 0.64);
+  const spacing = Math.max(pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
-  const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
+  const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
+  // Illustrative facade and tile palette, separate from historical map colors.
+  const walls = scene.name === "Lepcis Magna"
+    ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
+    : ["#e4cfa9", "#ddd0b9", "#eddbb3", "#cba783", "#dfb890", "#d4c3a2", "#e5c39d", "#b8997d"];
+  const roofTones = ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f"];
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
-      if (row % 5 === 0 || column % 6 === 0) continue;
+      if (pilot ? (row % 5 === 0 || column % 7 === 0 || ((row+2) % 11 === 0 && column % 3 === 0))
+                : row % 5 === 0 || column % 6 === 0) continue;
       const x = (column + (rng() - 0.5) * 0.18) * spacing;
       const y = (row + (rng() - 0.5) * 0.18) * spacing;
       const halfLength = Math.min(35, spacing * (0.46 + rng() * 0.26)) / 2;
@@ -66,17 +74,63 @@ export function buildIllustrativeBlocks(scene: CityScene): GeoJSON.FeatureCollec
       const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],
         [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
       if (!corners.every(([px, py]) => pointInRing(px, py, rim) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
+      const center = toLngLat(x,y);
+      if (pilot && pilot.streetDistance(center as [number, number]) < Math.max(halfLength,halfWidth) + 9) continue;
       const footprint = corners.map(([px, py]) => toLngLat(px, py));
       footprint.push(footprint[0]);
       // Retain more blocks in the center, with street breaks and lower density toward the edge.
       const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
-      candidates.push({ score, feature: {
-        type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] },
-        properties: { height, kind: "simulated", name: "Illustrative building block" },
-      } });
+      const variant = styled ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
+      const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
+      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) & 7]} : {}), kind: "simulated", name: "Illustrative building block" };
+      // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
+      let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
+      if (styled && (variant >>> 13) % 10 < (textured ? 2 : 4)) {
+        const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+        roofs = pieces;
+        const shape = (hx: number, hy: number): Position[][] => [[[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy],[-hx,-hy]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];
+        const cap = (hx: number, hy: number, base: number, top: number) => pieces.push({ type:"Feature", geometry:{type:"Polygon",coordinates:shape(hx,hy)}, properties:{...properties, roof:true, tone:roofTones[(variant >>> 18) % roofTones.length], height:top, base} });
+        cap(halfLength*.985,halfWidth*.985,houseHeight,houseHeight+0.75);
+        if ((variant >>> 25) % 3 === 0) cap(halfLength*.91,halfWidth*.49,houseHeight+0.75,houseHeight+1.85);
+      }
+      candidates.push({ score, roofs, feature: { type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] }, properties } });
     }
   }
   candidates.sort((a, b) => b.score - a.score);
-  return { type: "FeatureCollection", features: candidates.slice(0, target).map(({ feature }) => feature) };
+  const selected = candidates.slice(0, target);
+  const features = styled ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
+  if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rings, toGrid, toLngLat, walls, roofTones));
+  return { type: "FeatureCollection", features };
+}
+
+// A few illustrative groups across the lower approach, not a widened boundary,
+// a street reconstruction, or a claim about where ancient houses stood.
+function stadiumApproachBlocks(rings: Position[][], toGrid: (p: Position) => Position,
+  toLngLat: (x: number, y: number) => Position, walls: string[], roofs: string[]) {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  const rng = visualRandom("Ephesus lower stadium approach");
+  const groups = [
+    { center:[27.34278,37.94365], rows:4, columns:5 },
+    { center:[27.34312,37.94437], rows:4, columns:6 },
+    { center:[27.34428,37.94489], rows:4, columns:5 },
+    { center:[27.34478,37.94547], rows:3, columns:4 },
+  ];
+  for (const { center, rows, columns } of groups) {
+    const [gx, gy] = toGrid(center);
+    for (let row=0; row<rows; row++) for (let col=0; col<columns; col++) {
+      const edge = row === 0 || row === rows-1 || col === 0 || col === columns-1;
+      if (rng() < (edge ? 0.38 : 0.16)) continue;
+      const x = gx + 17*(col-(columns-1)/2+(rng()-.5)*.5);
+      const y = gy + 18*(row-(rows-1)/2+(rng()-.5)*.5);
+      const hx = 4 + 2.2*rng(), hy = 3.5 + 1.8*rng();
+      if ([[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].some(([dx,dy]) => pointInRing(x+dx,y+dy,rings[0]))) continue;
+      const footprint = (a:number,b:number) => [[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];
+      const height = Math.round((5.5 + 5*rng())*10)/10;
+      const properties = { kind:"simulated", name:"Illustrative building block", height, tone:walls[Math.floor(rng()*walls.length)] };
+      features.push({ type:"Feature", geometry:{type:"Polygon",coordinates:footprint(hx,hy)}, properties });
+      if (rng() < .44) features.push({ type:"Feature", geometry:{type:"Polygon",coordinates:footprint(hx*.98,hy*.98)}, properties:{...properties,roof:true,tone:roofs[Math.floor(rng()*roofs.length)],height:height+.8,base:height} });
+    }
+  }
+  return features;
 }
