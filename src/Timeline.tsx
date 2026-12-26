@@ -6,24 +6,6 @@ import { TipRows, VizTooltip } from "./VizTooltip";
 const RULE_MIN = -79;
 const RULE_MAX = 117;
 
-const REIGN_COLORS: Record<string, string> = {
-  "Pompey the Great": "#b4a1a3",
-  "Julius Caesar": "#9c6f6a",
-  Augustus: "#a0a18f",
-  Tiberius: "#9a9da5",
-  Caligula: "#b3b7b8",
-  Claudius: "#d7c1a2",
-  Nero: EMPEROR_COLORS.Nero,
-  Galba: "#c4b7a6",
-  Otho: "#b7a99a",
-  Vitellius: "#a89888",
-  Vespasian: "#acb0b1",
-  Titus: "#9b938f",
-  Domitian: EMPEROR_COLORS.Domitian,
-  Nerva: "#cdc4c0",
-  Trajan: EMPEROR_COLORS.Trajan,
-};
-
 const NO_MAPPED_CONQUEST = "#a8a8a8";
 const REPUBLICANS = new Set(["Pompey the Great", "Julius Caesar"]);
 const SUCCESSION_NAMES = new Set(["Galba", "Otho", "Vitellius"]);
@@ -162,7 +144,8 @@ export default function Timeline({
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
   const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
-  const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : REIGN_COLORS[name] ?? "#b7b1a6";
+  // Ruler colors use the same palette as the map and ruler-area bars.
+  const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
 
   const tickInfo = useMemo(() => {
