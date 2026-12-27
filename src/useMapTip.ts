@@ -27,6 +27,10 @@ export function useMapTip() {
   const leave = useCallback((kind?: Content["kind"]) => {
     const tip = current.current;
     if (!tip || (kind && tip.kind !== kind) || tip.mode !== "hover" || timer.current !== undefined) return;
+    // A tooltip with no further click action (the city catalogue) hides the moment the
+    // pointer leaves its point, even if the cursor is over the tooltip itself. Only a
+    // tooltip you can act in - the event list - waits for the pointer to cross the gap.
+    if (tip.kind !== "event") { dismiss(); return; }
     // Repeated mousemove events over empty map must not postpone dismissal.
     timer.current = window.setTimeout(() => {
       timer.current = undefined;
@@ -63,7 +67,11 @@ export function useMapTip() {
     const pointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       touch.current = false;
-      if (!current.current || targetIs(event, ".map-hover-tip, .roma-event-group, .maplibregl-canvas")) return;
+      const tip = current.current;
+      if (!tip) return;
+      // Only an actionable tooltip may hold the pointer; the rest dismiss when it leaves the point.
+      if (targetIs(event, ".map-hover-tip") && tip.kind === "event") return;
+      if (targetIs(event, ".roma-event-group, .maplibregl-canvas")) return;
       leave();
     };
     const focusIn = (event: FocusEvent) => {

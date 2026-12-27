@@ -304,7 +304,7 @@ export default function App() {
 
             {mapTip.tip && (
               <VizTooltip x={mapTip.tip.point.x} y={mapTip.tip.point.y}
-                mapHover={{ onEnter: mapTip.stay, onLeave: () => mapTip.leave() }}
+                mapHover={mapTip.tip.kind === "event" ? { onEnter: mapTip.stay, onLeave: () => mapTip.leave() } : undefined}
                 interactive={mapTip.tip.kind === "event" ? { label: "Map events", focusClose: mapTip.tip.mode === "keyboard" } : undefined}>
                 {mapTip.tip.kind === "event" ? (
                   <MapEventDetails key={mapTip.tip.key} events={mapTip.tip.events} onClose={() => mapTip.dismiss(true)} />
