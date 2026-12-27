@@ -48,6 +48,13 @@ const CITY_FOCUS_PITCH = 53;
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
 const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
 const EVENT_PULSE_SESSION = "roman-empire.seen-map-events.v1";
+
+function overviewFitPadding(container: HTMLElement) {
+  // The desktop canvas also paints the old toolbar lane, but fitting below it
+  // keeps the original map scale and the rest of the map in the same place.
+  const top = Number.parseFloat(getComputedStyle(container).getPropertyValue("--map-toolbar-lane")) || 0;
+  return { top, right: 0, bottom: 0, left: 0 };
+}
 function readSeenEvents(): Set<string> {
   try {
     const saved: unknown = JSON.parse(sessionStorage.getItem(EVENT_PULSE_SESSION) ?? "[]");
@@ -512,7 +519,7 @@ export default function EmpireMap({
     const home = overview.current;
     const options = { padding: 0, duration, pitch: 0, bearing: 0 };
     if (home?.custom) map.easeTo({ ...options, center: home.center, zoom: home.zoom });
-    else map.fitBounds(MAP_VIEW_BOUNDS, options);
+    else map.fitBounds(MAP_VIEW_BOUNDS, { ...options, padding: overviewFitPadding(map.getContainer()) });
   }
 
   function goToOverview() {
@@ -531,7 +538,7 @@ export default function EmpireMap({
       container: ref.current,
       style: "https://tiles.openfreemap.org/styles/positron",
       bounds: MAP_VIEW_BOUNDS,
-      fitBoundsOptions: { padding: 0 },
+      fitBoundsOptions: { padding: overviewFitPadding(ref.current) },
       attributionControl: false,
       maxPitch: 65,
     });
@@ -554,7 +561,7 @@ export default function EmpireMap({
       } else setShowReset(!!overview.current && !atOverview());
     };
     const measureOverview = () => {
-      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 });
+      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: overviewFitPadding(map.getContainer()), bearing: 0 });
       if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
       const canvas = map.getCanvas();
       const reference = portraitCamera.matches ? PORTRAIT_CAMERA : landscapeCamera.matches ? LANDSCAPE_CAMERA : null;
