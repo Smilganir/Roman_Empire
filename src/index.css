@@ -398,8 +398,10 @@ select {
      inside the stage edge - the mirror of the layer panel's collapsed chevron. */
   left: -24px;
 }
-/* Collapsed, the legend's bare chevron must clear the credits line under it. */
-.legend-size[data-collapsed="true"] { bottom: 62px; }
+/* Collapsing must move a chevron sideways only. These two cards are bottom-anchored,
+   so their box keeps its open height and the chevron stays on its own row instead of
+   dropping onto the credits line. */
+.legend-size[data-collapsed="true"] { height: 109px; }
 
 /* The two bottom-left stat cards share one chevron (round 15). It sits outside
    the right edge of the pair, and on collapse both cards fold together while the
@@ -410,6 +412,7 @@ select {
 .pies[data-collapsed="true"] .pies-cards { display: none; }
 .pies > .card-collapse { top: 0; left: auto; right: -35px; }
 .pies[data-collapsed="true"] > .card-collapse { right: auto; left: 0; }
+.pies[data-collapsed="true"] { height: 222px; }
 
 .donut-label:disabled { cursor: default; }
 
