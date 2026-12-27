@@ -228,7 +228,7 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
       }
     } else clearColosseum(map);
   }
-  const ready = name === "Roma" && modelState.get(map)?.ready === true;
+const ready = name === "Roma" && modelState.get(map)?.ready === true;
   const filters = filtersForYear(name, year, ready);
   if (!filters) return;
   let versions = chronologicalFilterVersions.get(map);
@@ -280,6 +280,9 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
   }
 }
 
+/** One styledata watcher per map, so a scene switch cannot stack listeners. */
+const lifeWatched = new WeakSet<MapLibreMap>();
+
 export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
@@ -301,6 +304,23 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       layout:{visibility:layout.visibility,"symbol-placement":"line","symbol-spacing":520,"text-field":["get","name"],
         "text-size":10,"text-font":["Noto Sans Bold"],"text-offset":[0,0.9],"text-padding":4,"text-optional":true},
       paint:{"text-color":"#6e5137","text-halo-color":"#fbedd7","text-halo-width":1.2} });
+  }
+  if (scene.name === "Roma") {
+    // Deep-zoom life (crowd, gladiators): one gated instanced layer, added with the
+    // scene's own layers so it is present however the city was entered.
+    void import("./CityLife").then(({ lifeLayer }) => {
+      // A custom layer does not survive a style swap, and the scene's style is built
+      // more than once while the city settles. Re-attach on every styledata until it
+      // is in place; the layer id is fixed, so this cannot double-add.
+      const ensure = () => {
+        if (map.getLayer("city3d-life")) return;
+        try { map.addLayer(lifeLayer(map)); } catch { /* style mid-swap */ }
+      };
+      ensure();
+      if (lifeWatched.has(map)) return;
+      lifeWatched.add(map);
+      map.on("styledata", ensure);
+    }).catch(() => { /* Life is optional. */ });
   }
   add("city3d-buildings", scene.buildings);
   addLayer({
