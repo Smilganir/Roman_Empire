@@ -215,7 +215,7 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   if (!versions) chronologicalFilterVersions.set(map, versions = new Map());
   const standing = showMonumentAtYear(name, -Infinity, year);
   const housing = standing && year >= (COLONIAL_HOUSING_FROM[name] ?? -Infinity);
-  const version = `${standing}:${housing}:${filters.activeKey}:${ready}`;
+  const version = `${standing}:${housing}:${filters.activeKey}:${ready}:${year}`;
   if (versions.get(name) === version) return;
   versions.set(name, version);
   for (const [layer, filter] of Object.entries({
@@ -224,7 +224,11 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
     "city3d-labels": filters.regularLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
-  if (map.getLayer(blocks)) map.setLayoutProperty(blocks, "visibility", housing ? "visible" : "none");
+  if (map.getLayer(blocks)) {
+    map.setLayoutProperty(blocks, "visibility", housing ? "visible" : "none");
+    // Blocks carry the year they were built, so the city grows across the timeline.
+    map.setFilter(blocks, ["any", ["!", ["has", "built"]], ["<=", ["get", "built"], year]]);
+  }
   const buried = sceneId("city3d-buried-site", name);
   if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
 }
@@ -300,6 +304,11 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   }
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
+  // Rome reads as a city of marble monuments among terracotta roofs, so its
+  // undecorated landmark volumes take the pale stone tone rather than the tan
+  // default used by the other settlements.
+  const landmarkTone = scene.name === "Roma" ? "#e9dec6" : monumentColors.landmark;
+  const openTone = scene.name === "Roma" ? "#dbc9a7" : monumentColors.open;
   add("city3d-landmarks", scene.landmarks);
   if (scene.name === "Pompeii") {
     add("city3d-city-boundary", scene.boundary);
@@ -322,7 +331,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     type: "fill-extrusion",
     source: id("city3d-landmarks"),
     filter: byYear.open,
-    paint: { "fill-extrusion-color": monumentColors.open, "fill-extrusion-height": ["get", "height"] },
+    paint: { "fill-extrusion-color": openTone, "fill-extrusion-height": ["get", "height"] },
   });
   addLayer({
     id: id("city3d-landmarks"),
@@ -330,7 +339,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     source: id("city3d-landmarks"),
     filter: byYear.landmarks,
     paint: {
-      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", ["coalesce", ["get", "stone"], monumentColors.landmark]],
+      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", ["coalesce", ["get", "stone"], landmarkTone]],
       "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]],
       "fill-extrusion-opacity": 1,

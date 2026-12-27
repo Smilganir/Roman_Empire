@@ -109,7 +109,7 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
       const kx = 111320 * Math.cos(ay * Math.PI / 180), ky = 110540;
       const dx = (bx - ax) * kx, dy = (by - ay) * ky;
       const length = Math.hypot(dx, dy);
-      const steps = Math.max(1, Math.round(length / 15));
+      const steps = Math.max(1, Math.round(length / 17));
       const angle = Math.atan2(dx, dy);
       const cos = Math.cos(angle), sin = Math.sin(angle);
       for (let s = 0; s < steps; s++) {
@@ -117,11 +117,14 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
         const toRing = (hx: number, hy: number): Position[] => [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy], [-hx, -hy]]
           .map(([x, y]) => [lon + (x * cos + y * sin) / kx, lat + (-x * sin + y * cos) / ky]);
-        const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#dcc9a0", aqueduct: true };
-        // Tall piers carrying the channel: at 20 m the arcade reads from the
-        // city view instead of sinking into the hillside behind it.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.7, 4.2)] }, properties: { ...base, base: 0, height: 20 } });
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.9, 8.4)] }, properties: { ...base, base: 20, height: 2.6 } });
+        const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#ddcaa2", aqueduct: true };
+        // A viaduct, not a wall on the hillside: the pier footing runs well below
+        // the surface so it still stands in a dip, the shaft carries it high over
+        // the valleys, a spandrel band reads as the arches, and the channel sits
+        // on top. Three extrusions per pier keeps the count close to the old pair.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(3.1, 4.2)] }, properties: { ...base, base: -14, height: 46 } });
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.5, 7.9)] }, properties: { ...base, base: 20, height: 1.8 } });
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.8, 8.6)] }, properties: { ...base, base: 32, height: 3.2 } });
       }
     }
   }

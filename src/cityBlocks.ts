@@ -63,8 +63,8 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Illustrative facade and tile palette, separate from historical map colors.
   const walls = scene.name === "Lepcis Magna"
     ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
-    : ["#e4cfa9", "#ddd0b9", "#eddbb3", "#cba783", "#dfb890", "#d4c3a2", "#e5c39d", "#b8997d"];
-  const roofTones = ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f"];
+    : ["#e8d5b0", "#e0d4bd", "#f0dfba", "#d3b18c", "#e6c39b", "#dbcbaa", "#ecd0a8", "#c1a284"];
+  const roofTones = ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f", "#b8573c", "#c9734d"];
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
@@ -86,8 +86,15 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
       const variant = styled ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
+      // Rome grows outward from the Forum. Each block carries the year it appears,
+      // so the timeline can add and drop blocks by attribute instead of rebuilding
+      // the city: the core stands from 79 BC, the edges fill in toward AD 117.
+      const reach = Math.hypot(x, y) / maxRadius;
+      const built = packed
+        ? Math.round(-79 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 196 + ((variant >>> 3) % 11) - 5)
+        : undefined;
       const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
-      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) & 7]} : {}), kind: "simulated", name: "Illustrative building block" };
+      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) & 7]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
       let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
       const roofShare = scene.name === "Roma" ? 7 : textured ? 2 : 4;
