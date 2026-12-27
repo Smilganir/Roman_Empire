@@ -932,7 +932,8 @@ export default function EmpireMap({
           const emperor = f.properties.emperor;
           const selected = Boolean(highlight.emperor && highlight.emperor === emperor);
           const displayGroup = territoryDisplayGroup(f.properties.group);
-          const white = Boolean(highlight.emperor && !selected);
+          const dimEmperor = highlight.dimEmperor ?? highlight.emperor;
+          const white = Boolean(dimEmperor && dimEmperor !== emperor);
           return {
             ...f,
             properties: {
@@ -1701,7 +1702,8 @@ function upsertSource(map: Map, id: string, data: GeoJSON.GeoJSON) {
 }
 
 function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
-  if (h.emperor && p.emperor !== h.emperor) return true;
+  const dimEmperor = h.dimEmperor ?? h.emperor;
+  if (dimEmperor && p.emperor !== dimEmperor) return true;
   if (h.group && territoryDisplayGroup(p.group) !== h.group) return true;
   return false;
 }

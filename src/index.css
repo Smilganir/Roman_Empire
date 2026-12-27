@@ -354,16 +354,18 @@ select {
   background: repeating-linear-gradient(45deg, #8fa3ab 0 1.5px, #e9eef0 1.5px 4px);
 }
 
-/* Collapse chevrons mirror the map-layer control: at the card's left edge, half outside it. */
+/* Collapse chevrons mirror the map-layer control exactly: same 30px button, fully
+   outside the card with the same 5px gap, and on collapse the bare chevron travels
+   to the screen margin the way the layer panel's does. */
 .card-collapse {
   position: absolute;
-  top: 6px;
-  left: -13px;
+  top: 0;
+  left: -35px;
   z-index: 4;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 1px solid #fffffff0;
   border-radius: 50%;
@@ -372,7 +374,7 @@ select {
   color: #35332e;
   cursor: pointer;
 }
-.card-collapse svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card-collapse svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .card-collapse:focus-visible { outline: 2px solid var(--bordo); outline-offset: 2px; }
 
 /* Collapsed, the card leaves only the bare chevron: no title, no surface, no border. */
@@ -381,14 +383,40 @@ select {
   background: none;
   box-shadow: none;
   padding: 0;
+  /* Width has to go too, or the card keeps its full box and the chevron cannot
+     reach the screen margin. */
+  width: 0;
+  min-width: 0;
   pointer-events: none;
 }
 .emperors-card[data-collapsed="true"]::before,
 .legend-size[data-collapsed="true"]::before { display: none; }
 .emperors-card[data-collapsed="true"] .card-collapse,
-.legend-size[data-collapsed="true"] .card-collapse { pointer-events: auto; }
+.legend-size[data-collapsed="true"] .card-collapse {
+  pointer-events: auto;
+  /* The card's box collapses to its right anchor, so the chevron lands 12px
+     inside the stage edge - the mirror of the layer panel's collapsed chevron. */
+  left: -24px;
+}
 /* Collapsed, the legend's bare chevron must clear the credits line under it. */
 .legend-size[data-collapsed="true"] { bottom: 62px; }
+
+/* The two bottom-left stat cards are left-anchored, so they mirror the layer
+   panel directly: chevron outside the right edge, and on collapse it travels to
+   the left screen margin. Their footprint stays, so the pair never reflows. */
+.donut-card { overflow: visible; }
+.donut-card .card-collapse { top: 0; left: auto; right: -35px; }
+.donut-card[data-collapsed="true"] {
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.donut-card[data-collapsed="true"]::before { display: none; }
+.donut-card[data-collapsed="true"] .card-collapse {
+  pointer-events: auto;
+  right: auto;
+  left: 0;
+}
 
 .donut-label:disabled { cursor: default; }
 
