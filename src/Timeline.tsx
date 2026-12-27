@@ -490,9 +490,11 @@ export default function Timeline({
             style={{
               left: cursorX,
               // Keep the label inside the strip at either end, where it would otherwise
-              // run over the end-of-rail arrow.
+              // run over the end-of-rail arrow. --pin-anchor keeps the hairline on the
+              // year itself once the pill is clamped to the strip edge.
               transform: pct(year) > 97 ? "translateX(-100%)" : pct(year) < 3 ? "translateX(0)" : "translateX(-50%)",
-            }}
+              "--pin-anchor": pct(year) > 97 ? "100%" : pct(year) < 3 ? "0%" : "50%",
+            } as CSSProperties}
             title={String(year)}
           >
             {Math.abs(year)} {year < 0 ? "BC" : "AD"}

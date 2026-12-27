@@ -850,53 +850,37 @@ select {
 
 .axis-pin {
   position: absolute;
-  top: 40px;
+  top: 0;
   transform: translateX(-50%);
-  /* Lifted so the type clears the axis line and the year ticks below it.
-     margin, not transform: the inline transform on the element owns centring. */
-  margin-top: -14px;
+  /* A year pill above the era labels, with one hairline dropping the full height
+     of the strip to the reign bars. margin, not transform: the inline transform
+     on the element owns centring, and --pin-anchor moves the hairline to the
+     pill edge when the pill is clamped inside the strip at either end. */
+  --pin-anchor: 50%;
+  --pin-drop: 165px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 12px;
-  padding: 0 2px;
-  background: transparent;
+  height: 16px;
+  padding: 0 6px;
+  background: #fffdf8;
   color: #ab0404;
-  border: 0;
-  font: 700 8px/12px system-ui, sans-serif;
+  border: 1px solid #ab0404;
+  border-radius: 999px;
+  font: 700 9px/16px system-ui, sans-serif;
   letter-spacing: 0;
-  /* A halo, not a fill: the axis line stays visible through the label. */
-  text-shadow: 0 0 2px #fffdf8, 0 0 2px #fffdf8, 0 0 3px #fffdf8;
   white-space: nowrap;
   z-index: 4;
   pointer-events: none;
 }
-
-/* Downward pointer under the year label: a rotated square whose upper half sits
-   behind the label, so only the outlined triangle shows. */
-.axis-pin::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -8.5px;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  background: transparent;
-  border-right: 1px solid #ab0404;
-  border-bottom: 1px solid #ab0404;
-  transform: rotate(45deg);
-}
-
-/* Short stem from the pointer tip down to the axis line. */
 .axis-pin::after {
   content: "";
   position: absolute;
-  left: 50%;
   top: calc(100% + 1px);
+  left: var(--pin-anchor);
   width: 1px;
-  height: 9px;
-  margin-left: -0.75px;
+  height: var(--pin-drop);
+  margin-left: -0.5px;
   background: #ab0404;
 }
 
@@ -1744,7 +1728,7 @@ select {
   .axis-tick { top: 42px; }
   .axis-bronze { top: 29px; }
   .axis-arrow { top: 34px; }
-  .axis-pin { top: 35px; }
+  .axis-pin { top: 0; --pin-drop: 113px; height: 13px; padding: 0 5px; font: 700 8px/13px system-ui, sans-serif; }
   .reign-row { top: 52px; height: 111px; }
   .reign-bust-slot { top: 10px; height: 48px; }
   .reign-bust-guides { height: 62px; }
@@ -1796,7 +1780,7 @@ select {
   .axis-tick { top: 32px; }
   .axis-bronze { top: 19px; }
   .axis-arrow { top: 24px; }
-  .axis-pin { top: 25px; }
+  .axis-pin { top: 0; --pin-drop: 103px; height: 13px; padding: 0 5px; font: 700 8px/13px system-ui, sans-serif; }
   .reign-row { top: 42px; height: 103px; }
   .reign-bust-slot { top: 10px; height: 48px; }
   .reign-bust-guides { height: 62px; }
