@@ -57,14 +57,21 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
-  const spacing = Math.max(packed ? 11 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.52 : pilot ? 0.72 : 0.64));
+  const spacing = Math.max(packed ? 13 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.6 : pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
+  // Rome is a patchwork of stone, plaster and tile rather than one terracotta
+  // field: pale travertine fronts, washed plaster, and roofs that range from new
+  // tile to weathered grey-brown.
   const walls = scene.name === "Lepcis Magna"
     ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
+    : scene.name === "Roma"
+    ? ["#efe3c6", "#e8d5b0", "#e0d4bd", "#f2e6c9", "#d9cdb6", "#d3b18c", "#cfc0a6", "#e6c39b", "#c8b9a2", "#dbcbaa"]
     : ["#e8d5b0", "#e0d4bd", "#f0dfba", "#d3b18c", "#e6c39b", "#dbcbaa", "#ecd0a8", "#c1a284"];
-  const roofTones = ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f", "#b8573c", "#c9734d"];
+  const roofTones = scene.name === "Roma"
+    ? ["#a5533e", "#b36346", "#c98d6a", "#c8b9a2", "#9d8b78", "#b7a58e", "#c9734d", "#d0a682", "#8f6a55", "#b46a4a"]
+    : ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f", "#b8573c", "#c9734d"];
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
@@ -101,10 +108,10 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
         ? Math.round(-79 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 196 + ((variant >>> 3) % 11) - 5)
         : undefined;
       const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
-      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) & 7]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
+      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
       let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
-      const roofShare = scene.name === "Roma" ? 7 : textured ? 2 : 4;
+      const roofShare = scene.name === "Roma" ? 5 : textured ? 2 : 4;
       if (styled && (variant >>> 13) % 10 < roofShare) {
         const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
         roofs = pieces;

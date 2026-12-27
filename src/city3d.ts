@@ -392,7 +392,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   }
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
     addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
-      paint: { "fill-color": "#b98b5b", "fill-opacity": 0.36 } });
+      paint: { "fill-color": "#c9b391", "fill-opacity": 0.5 } });
     addLayer({ id: id("city3d-outline"), type: "line", source: id("city3d-landmarks"), filter: byYear.outline,
       paint: { "line-color": "#875235", "line-width": 2.6, "line-dasharray": [2, 1.2] } });
   }
