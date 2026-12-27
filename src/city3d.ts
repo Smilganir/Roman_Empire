@@ -98,6 +98,9 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
 }
 
 const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
+// Cities whose public buildings read as pale limestone or marble rather than the
+// shared tan default. Rome and Ephesus are both documented marble cities.
+const MARBLE_CITIES = new Set(["Roma", "Ephesus"]);
 
 function addTimelineData(scene: CityScene) {
   const entries = CITY_MONUMENTS[scene.name];
@@ -326,8 +329,8 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   // Rome reads as a city of marble monuments among terracotta roofs, so its
   // undecorated landmark volumes take the pale stone tone rather than the tan
   // default used by the other settlements.
-  const landmarkTone = scene.name === "Roma" ? "#e9dec6" : monumentColors.landmark;
-  const openTone = scene.name === "Roma" ? "#dbc9a7" : monumentColors.open;
+  const landmarkTone = MARBLE_CITIES.has(scene.name) ? "#e9dec6" : monumentColors.landmark;
+  const openTone = MARBLE_CITIES.has(scene.name) ? "#dbc9a7" : monumentColors.open;
   add("city3d-landmarks", scene.landmarks);
   if (scene.name === "Pompeii") {
     add("city3d-city-boundary", scene.boundary);

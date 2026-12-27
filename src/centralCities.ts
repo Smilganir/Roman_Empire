@@ -94,8 +94,8 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   },
   Ephesus: {
     venue: { id:"ephesus-stadium", caption:"See stadium", text:"Nero’s expansion added stone seating around the long running track. The later arena inside the curved end is not shown.", zoom:16.96, narrowZoom:16.33, bearing:36 },
-    center: [27.34248, 37.93879], zoom: 15.76, bearing: -28,
-    compact: { center: [27.34246, 37.93846], zoom: 15.44, bearing: -27 },
+    center: [27.34248, 37.93879], zoom: 15.02, bearing: -28,
+    compact: { center: [27.34246, 37.93846], zoom: 14.62, bearing: -27 },
     stories: [
       { from: -Infinity, text: "A Hellenistic theatre stood on the slope above Ephesus before its Roman rebuilding.", source: ephesusTheatre },
       { from: -3, text: "The gate at the Commercial Agora was dedicated in 3 BC. The marketplace itself was older.", source: "https://patrimonium.huma-num.fr/documents/apcd101896" },

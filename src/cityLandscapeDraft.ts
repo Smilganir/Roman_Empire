@@ -55,7 +55,7 @@ export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureC
       next=((next-length)%19+19)%19;
     }
   }
-  return {type:"FeatureCollection",features:features.slice(0,100)};
+  return {type:"FeatureCollection",features:features.slice(0,340)};
 }
 
 // Shared atlas sprite, reused by every tree. World positions are unique; the
