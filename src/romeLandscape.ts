@@ -96,11 +96,27 @@ export function romeTreeCollection(scene: CityScene): GeoJSON.FeatureCollection<
 }
 
 /**
- * Aqueducts as arcaded walls: piers with a channel on top, following the
- * published route. Schematic spacing, not a measured structure.
+ * Aqueducts as arcades, following the published route: piers at every bay joint,
+ * two stacked ranges of arches spanning between them, a string course where the
+ * ranges meet, and the channel on top. Schematic spacing, not a measured structure.
+ *
+ * A fill-extrusion is a vertical prism, so an arch cannot be a hole in one shape.
+ * Each arch is a run of narrow slices whose base follows the arch curve and whose
+ * top is the springing of the range above; at city zoom the slices read as a curve.
  */
 export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineString, { name: string; from: number }>): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
   const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  // Heights are metres above the datum the piers stand on. The lower range carries
+  // the taller arches, the upper range springs off the string course, and the
+  // channel keeps the course it had on the old pier-and-beam version.
+  const RANGES = [
+    { spring: 1.6, crown: 11.0, top: 12.2 },
+    { spring: 12.6, crown: 20.8, top: 32.0 },
+  ];
+  const SLICES = 6;
+  const PIER_HALF = 2.0;   // half the thickness of a pier along the run
+  const WALL_HALF = 3.1;   // half the width of the arcade across the run
+  const FOOTING = -14;     // piers run below the surface so a dip still has masonry
   for (const route of routes.features) {
     const path = route.geometry.coordinates as Position[];
     const props = route.properties;
@@ -110,21 +126,38 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
       const dx = (bx - ax) * kx, dy = (by - ay) * ky;
       const length = Math.hypot(dx, dy);
       const steps = Math.max(1, Math.round(length / 17));
+      const bay = length / steps;
       const angle = Math.atan2(dx, dy);
       const cos = Math.cos(angle), sin = Math.sin(angle);
+      const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#ddcaa2", aqueduct: true };
       for (let s = 0; s < steps; s++) {
         const t = (s + 0.5) / steps;
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
-        const toRing = (hx: number, hy: number): Position[] => [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy], [-hx, -hy]]
-          .map(([x, y]) => [lon + (x * cos + y * sin) / kx, lat + (-x * sin + y * cos) / ky]);
-        const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#ddcaa2", aqueduct: true };
-        // A viaduct, not a wall on the hillside: the pier footing runs well below
-        // the surface so it still stands in a dip, the shaft carries it high over
-        // the valleys, a spandrel band reads as the arches, and the channel sits
-        // on top. Three extrusions per pier keeps the count close to the old pair.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(3.1, 4.2)] }, properties: { ...base, base: -14, height: 46 } });
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.5, 7.9)] }, properties: { ...base, base: 20, height: 1.8 } });
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.8, 8.6)] }, properties: { ...base, base: 32, height: 3.2 } });
+        // Local frame: u runs along the route, v across it.
+        const at = (u: number, v: number): Position => [lon + (v * cos + u * sin) / kx, lat + (-u * sin + v * cos) / ky];
+        const strip = (u0: number, u1: number, half: number): Position[] =>
+          [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
+        // A pier at the joint the bay starts on; the next bay shares it.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-bay / 2 - PIER_HALF, -bay / 2 + PIER_HALF, WALL_HALF)] },
+          properties: { ...base, base: FOOTING, height: RANGES[1].top - FOOTING } });
+        // The arch spans between pier faces, tucked just inside them at both ends.
+        const a = -bay / 2 + PIER_HALF - 0.2, b = bay / 2 - PIER_HALF + 0.2;
+        const half = (b - a) / 2, middle = (a + b) / 2;
+        for (const range of RANGES) {
+          for (let k = 0; k < SLICES; k++) {
+            const u0 = a + (b - a) * k / SLICES, u1 = a + (b - a) * (k + 1) / SLICES;
+            const x = ((u0 + u1) / 2 - middle) / half;
+            const curve = range.spring + (range.crown - range.spring) * Math.sqrt(Math.max(0, 1 - x * x));
+            features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(u0, u1, WALL_HALF)] },
+              properties: { ...base, base: curve, height: range.top - curve } });
+          }
+        }
+        // String course at the springing of the upper range, a little proud of the wall.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-bay / 2, bay / 2, WALL_HALF + 0.3)] },
+          properties: { ...base, base: RANGES[0].top, height: RANGES[1].spring - RANGES[0].top } });
+        // The channel itself, continuous over the joints.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-bay / 2 - 0.3, bay / 2 + 0.3, WALL_HALF - 0.3)] },
+          properties: { ...base, base: RANGES[1].top + 0.05, height: 3.2 } });
       }
     }
   }
