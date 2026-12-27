@@ -8,6 +8,8 @@ const treeSprite = "city-tree-canopy-v1";
 export async function loadPilotLandscape(name: string): Promise<PilotLandscape | undefined> {
   if (name === "Ephesus") return (await import("./landscapeEphesus")).default;
   if (name === "Lepcis Magna") return (await import("./landscapeLepcis")).default;
+  if (name === "Caesarea Maritima") return (await import("./landscapeCaesarea")).default;
+  if (name === "Ostia") return (await import("./landscapeOstia")).default;
   return undefined;
 }
 
@@ -55,7 +57,7 @@ export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureC
       next=((next-length)%19+19)%19;
     }
   }
-  return {type:"FeatureCollection",features:features.slice(0,100)};
+  return {type:"FeatureCollection",features:features.slice(0,340)};
 }
 
 // Shared atlas sprite, reused by every tree. World positions are unique; the

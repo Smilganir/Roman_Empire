@@ -4,10 +4,10 @@ import CityCatalogue, { CityCatalogueMobile, cityCatalogueName } from "./CityCat
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
-import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
+import { frameObliqueEmpire, setObliqueCityGroups, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
 import { cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
-import type { CameraOptions } from "maplibre-gl";
+import type { CameraOptions, FilterSpecification } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
@@ -29,18 +29,37 @@ import {
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
+import { geometryArea, labelAnchor } from "./labelAnchors";
 
 const MOBILE_MAP_QUERY = "(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
+const LANDSCAPE_CAMERA_QUERY = "(max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
+const PORTRAIT_CAMERA_QUERY = "(max-width: 600px) and (orientation: portrait) and (pointer: coarse)";
+// Calibrated to the supplied reference framing at a 412 × 482 map pane.
+// Keep that part of the Mediterranean in frame even on shorter phones.
+const PORTRAIT_CAMERA = { center: [20.87, 38.32] as LngLatLike, zoom: 3.75, width: 412, height: 482 };
+// Landscape's compact pane can crop vertically; preserve the full Iberia-to-Armenia width.
+const LANDSCAPE_CAMERA = { center: [14.56, 38.65] as LngLatLike, zoom: 3.10, width: 854, height: 180 };
+// Desktop uses a fixed drawing pane, scaled by the page. The reference frames
+// Roman Britain and Elephantine together, with both sides of the empire visible.
+const DESKTOP_CAMERA = { center: [16.73, 40.17] as LngLatLike, zoom: 4.00, width: 1330, height: 976 };
 const CITY3D_ZOOM = 10.4;
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
 const CITY_FOCUS_PITCH = 53;
+const CITY_PILOT_FLOOR = CITY3D_ZOOM - 0.1;
 // MapLibre's public setter merges keys instead of clearing them. An omitted original
 // style value means the documented default, so restore those keys explicitly.
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
 const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
 const EVENT_PULSE_SESSION = "roman-empire.seen-map-events.v1";
+
+function overviewFitPadding(container: HTMLElement) {
+  // The desktop canvas also paints the old toolbar lane, but fitting below it
+  // keeps the original map scale and the rest of the map in the same place.
+  const top = Number.parseFloat(getComputedStyle(container).getPropertyValue("--map-toolbar-lane")) || 0;
+  return { top, right: 0, bottom: 0, left: 0 };
+}
 function readSeenEvents(): Set<string> {
   try {
     const saved: unknown = JSON.parse(sessionStorage.getItem(EVENT_PULSE_SESSION) ?? "[]");
@@ -154,11 +173,14 @@ function cityPoint(city: MappedCity) {
   return new maplibregl.LngLat(city.lon, city.lat);
 }
 
-function LayerSwitch({ label, checked, onChange, aqueduct = false, disabled = false }: {
-  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; disabled?: boolean;
+const MAJOR_CITY_COLOR = "#c9a13b";
+
+function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, disabled = false }: {
+  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; disabled?: boolean;
 }) {
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
-    <span className="map-layer-track" aria-hidden="true" style={aqueduct && checked ? { backgroundColor: AQUEDUCT_COLOR } : undefined} />
+    <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
   </button>;
 }
@@ -236,7 +258,12 @@ export default function EmpireMap({
   const cityRoadsVisible = useRef(roadsVisible);
   cityRoadsVisible.current = roadsVisible;
   const [mountainsVisible, setMountainsVisible] = useState(true);
-  const [citiesVisible, setCitiesVisible] = useState(true);
+  // Two independent city layers: every ordinary settlement, and the curated
+  // major cities with their medallions. The combined value still gates the
+  // hit-testing and the "any city layer on" checks below.
+  const [settlementsVisible, setSettlementsVisible] = useState(true);
+  const [majorCitiesVisible, setMajorCitiesVisible] = useState(true);
+  const citiesVisible = settlementsVisible || majorCitiesVisible;
   const citiesVisibility = useRef(citiesVisible);
   citiesVisibility.current = citiesVisible;
   const [aqueductOverview, setAqueductOverview] = useState(true);
@@ -261,16 +288,6 @@ export default function EmpireMap({
     onAqueductYears([...new Set([...routes, ...overview].map(route => route.properties.from))]);
   }, [active3D, aqueductScene, onAqueductYears, aqueductOverview, empireAqueducts]);
   const aqueductsThisYear = aqueductScene?.aqueducts?.features.filter(route => route.properties.from <= year) ?? [];
-  const frameAqueducts = () => {
-    const map = mapRef.current;
-    if (!map || !aqueductScene || !aqueductsThisYear.length) return;
-    const site = new maplibregl.LngLat(...aqueductScene.center);
-    const camera = cityFocusCamera(map, site, {
-      ...aqueductScene, boundary: { type: "FeatureCollection", features: aqueductsThisYear },
-    }, aqueductScene.name);
-    // Give the outer dashed sections and their labels room at the edges on phones.
-    map.easeTo({ ...camera, zoom: Math.max(10.5, camera.zoom - 0.55) });
-  };
   const [cityIdentity, setCityIdentity] = useState("");
   const [venueCity, setVenueCity] = useState("");
   const venuePhase = useRef("");
@@ -317,7 +334,7 @@ export default function EmpireMap({
   const focus = useRef<{ name: string; landingZoom?: number } | null>(null);
   const cityRequest = useRef(0);
   const refreshScene = useRef<() => void>(() => {});
-  const overview = useRef<{ center: LngLatLike; zoom: number } | undefined>(undefined);
+  const overview = useRef<{ center: LngLatLike; zoom: number; custom: boolean } | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const territoryPopup = useRef<maplibregl.Popup | null>(null);
@@ -501,6 +518,13 @@ export default function EmpireMap({
     requestAnimationFrame(() => requestAnimationFrame(restore));
   }
 
+  function applyOverview(map: Map, duration: number) {
+    const home = overview.current;
+    const options = { padding: 0, duration, pitch: 0, bearing: 0 };
+    if (home?.custom) map.easeTo({ ...options, center: home.center, zoom: home.zoom });
+    else map.fitBounds(MAP_VIEW_BOUNDS, { ...options, padding: overviewFitPadding(map.getContainer()) });
+  }
+
   function goToOverview() {
     cityRequest.current++;
     mapRef.current?.stop();
@@ -508,7 +532,7 @@ export default function EmpireMap({
     focus.current = null;
     setCityIdentity("");
     if (mapRef.current && obliqueView.current) return resetGlobe(mapRef.current);
-    mapRef.current?.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 500, pitch: 0, bearing: 0 });
+    if (mapRef.current) applyOverview(mapRef.current, 500);
   }
 
   useEffect(() => {
@@ -517,11 +541,13 @@ export default function EmpireMap({
       container: ref.current,
       style: "https://tiles.openfreemap.org/styles/positron",
       bounds: MAP_VIEW_BOUNDS,
-      fitBoundsOptions: { padding: 0 },
+      fitBoundsOptions: { padding: overviewFitPadding(ref.current) },
       attributionControl: false,
       maxPitch: 65,
     });
     mapRef.current = map;
+    const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
+    const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
       if (!overview.current || Math.abs(overview.current.zoom - map.getZoom()) > 0.0001) return false;
       if (Math.abs(map.getBearing()) > 0.01 || map.getPitch() > 0.01) return false;
@@ -538,9 +564,19 @@ export default function EmpireMap({
       } else setShowReset(!!overview.current && !atOverview());
     };
     const measureOverview = () => {
-      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: 0, bearing: 0 });
+      const fitPadding = overviewFitPadding(map.getContainer());
+      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: fitPadding, bearing: 0 });
       if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
-      overview.current = { center: camera.center, zoom: camera.zoom };
+      const canvas = map.getCanvas();
+      const reference = portraitCamera.matches ? PORTRAIT_CAMERA
+        : landscapeCamera.matches ? LANDSCAPE_CAMERA
+        : fitPadding.top > 0 ? DESKTOP_CAMERA : null;
+      if (reference && canvas.clientWidth > 0 && canvas.clientHeight > 0) {
+        const scale = Math.min(canvas.clientWidth / reference.width, canvas.clientHeight / reference.height);
+        overview.current = { center: reference.center, zoom: Math.max(camera.zoom, reference.zoom + Math.log2(scale)), custom: true };
+      } else {
+        overview.current = { center: camera.center, zoom: camera.zoom, custom: false };
+      }
       // Match the full empire view to the size of this map pane. A global
       // fixed zoom floor would clip the empire on narrower screens.
       map.setMinZoom(camera.zoom);
@@ -577,11 +613,11 @@ export default function EmpireMap({
       styleModernGeography(map);
       map.resize();
       measureOverview();
-      map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+      applyOverview(map, 0);
       updateResetControl();
       setMapReady(true);
     });
-    const ro = new ResizeObserver(() => {
+    const resizeMap = () => {
       const wasOverview = !overview.current || atOverview();
       map.resize();
       if (obliqueView.current) {
@@ -595,12 +631,17 @@ export default function EmpireMap({
         return;
       }
       measureOverview();
-      if (wasOverview) map.fitBounds(MAP_VIEW_BOUNDS, { padding: 0, duration: 0 });
+      if (wasOverview) applyOverview(map, 0);
       updateResetControl();
-    });
+    };
+    const ro = new ResizeObserver(resizeMap);
     ro.observe(ref.current);
+    portraitCamera.addEventListener("change", resizeMap);
+    landscapeCamera.addEventListener("change", resizeMap);
     return () => {
       ro.disconnect();
+      portraitCamera.removeEventListener("change", resizeMap);
+      landscapeCamera.removeEventListener("change", resizeMap);
       territoryPopup.current?.remove();
       monumentPopup.current?.remove();
       map.remove();
@@ -616,6 +657,7 @@ export default function EmpireMap({
     const mounted = new globalThis.Map<string, CityScene>();
     const prepared = new globalThis.Map<string, CityScene>();
     const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
+    const installed = new Set<string>();
     const pending = new Set<string>();
     const failed = new Set<string>();
     const originalVisibility = new globalThis.Map<string, "visible" | "none">();
@@ -632,7 +674,7 @@ export default function EmpireMap({
       if (sceneVisible.current === show) return;
       sceneVisible.current = show;
       setActive3D(show);
-      styleCityLandscape(map!, show, roadHighlight.current);
+      styleCityLandscape(map!, show, roadHighlight.current, show && focus.current?.name === "Roma");
       if (!show) setCityIdentity("");
       if (show) {
         outsideLight = { ...MAP_DEFAULT_LIGHT, ...map!.getLight() };
@@ -687,7 +729,9 @@ export default function EmpireMap({
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
-          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          const ready = filtered.get(name) ?? scene.buildings;
+          layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          installed.add(name);
           mounted.set(name, scene);
         } catch {
           layers.removeSceneLayers(map!, name);
@@ -761,7 +805,6 @@ export default function EmpireMap({
         const pinned = focus.current?.name;
         const primary = pinned ?? lastPublished[0]?.name;
         const nearest = plottedCities.current.flatMap((city) => {
-          if (zoom < 11.65 && city.ancient !== pinned) return [];
           // At a low angle the map corner rays can miss the elevated ground.
           // Keep the explicitly chosen, date-eligible site loaded regardless.
           if (city.ancient === pinned) return [{ name: city.ancient, distance: 0, inView: true, warm: true }];
@@ -781,11 +824,15 @@ export default function EmpireMap({
         visible = nearest.filter((city) => city.inView).slice(0, 8).map((city) => city.name);
         const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
         const activePilot = pinned ?? visible[0];
-        if (activePilot && CITY_PILOTS[activePilot]) {
-          wanted = zoom >= 13.2 && !map.isMoving() ? [activePilot] : [];
-        } else {
-          wanted = [...visible, ...warm].filter(name => !CITY_PILOTS[name]);
-        }
+        // The city view is on, so every city in the frame draws its own scene. A
+        // curated city you clicked still loads first, at the entry zoom; the rest
+        // wait for a slightly closer camera so the first frame is not eight scenes
+        // at once. This used to exclude the curated cities entirely until zoom
+        // 13.2, which left a band where the layout was on and the cities were bare.
+        const pilotFloor = pinned === activePilot ? CITY3D_ZOOM - 0.1 : CITY_PILOT_FLOOR;
+        wanted = zoom >= pilotFloor && !map.isMoving()
+          ? [...new Set([...(activePilot && CITY_PILOTS[activePilot] ? [activePilot] : []), ...visible, ...warm])]
+          : [];
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
         keep = new Set([...wanted, ...retained]);
       } else {
@@ -803,6 +850,7 @@ export default function EmpireMap({
           layers?.removeSceneLayers(map, name);
           mounted.delete(name);
           filtered.delete(name);
+          installed.delete(name);
         }
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
@@ -832,9 +880,11 @@ export default function EmpireMap({
         if (!scene) continue;
         const previous = filtered.get(name);
         const next = mask(scene.buildings);
-        if (previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i])) continue;
+        const same = previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i]);
+        if (same && installed.has(name)) continue;
         filtered.set(name, next);
         layers.setSimulatedBuildings(map, name, next);
+        installed.add(name);
       }
     };
     map.on("idle", applyWaterMask);
@@ -882,7 +932,8 @@ export default function EmpireMap({
           const emperor = f.properties.emperor;
           const selected = Boolean(highlight.emperor && highlight.emperor === emperor);
           const displayGroup = territoryDisplayGroup(f.properties.group);
-          const white = Boolean(highlight.emperor && !selected);
+          const dimEmperor = highlight.dimEmperor ?? highlight.emperor;
+          const white = Boolean(dimEmperor && dimEmperor !== emperor);
           return {
             ...f,
             properties: {
@@ -900,14 +951,29 @@ export default function EmpireMap({
         }),
       };
 
-      // Use a single interior anchor for labeled multipart story features.
-      // MapLibre otherwise repeats a full label for many small polygon parts.
+      // One label per region. MapLibre draws a label on every polygon part of a
+      // multipart feature, so each labeled region becomes a single point at the
+      // interior anchor of its largest part; a repeated name in the same year
+      // keeps only its largest feature.
+      const labelledRegions: Record<string, { feature: GeoJSON.Feature; area: number }> = {};
+      for (const feature of provinceFc.features) {
+        const label = feature.properties?.label as string | undefined;
+        if (!label) continue;
+        const coordinates = (feature.properties?.labelPoint as [number, number] | undefined)
+          ?? labelAnchor(feature.geometry);
+        if (!coordinates) continue;
+        const key = label.trim().toLowerCase();
+        const area = geometryArea(feature.geometry);
+        const kept = labelledRegions[key];
+        if (kept && kept.area >= area) continue;
+        labelledRegions[key] = {
+          feature: { ...feature, geometry: { type: "Point", coordinates } },
+          area,
+        };
+      }
       const provinceLabels: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",
-        features: provinceFc.features.filter((f) => f.properties?.label).map((f) => {
-          const coordinates = f.properties?.labelPoint as [number, number] | undefined;
-          return coordinates ? { ...f, geometry: { type: "Point", coordinates } } : f;
-        }),
+        features: Object.values(labelledRegions).map((entry) => entry.feature),
       };
       upsertSource(map, "provinces", provinceFc);
       upsertSource(map, "province-labels", provinceLabels);
@@ -1005,7 +1071,9 @@ export default function EmpireMap({
           id: "legion-label",
           type: "symbol",
           source: "provinces",
-          filter: ["<=", ["length", ["get", "name"]], 4],
+          // Only the numbered legionary regions. A short real name such as Asia
+          // would otherwise be drawn once per part of its multipolygon.
+          filter: ["in", ["get", "name"], ["literal", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]]],
           layout: {
             "text-field": ["get", "name"],
             "text-size": 12,
@@ -1285,13 +1353,28 @@ export default function EmpireMap({
         const flatOnly = id === "cities" || id === "city-labels";
         setVisible(id, citiesVisible && (onGlobe ? oblique : !flatOnly || !oblique));
       }
+      // The two city layers share one source, so the split is a filter rather
+      // than a visibility switch: settlements are the ordinary places, major
+      // cities are the curated medallion set. Rome's badge follows the major
+      // cities. The globe view keeps the combined behaviour (see empireOblique).
+      const cityGroups = ["any",
+        ["all", ["!", ["get", "central"]], settlementsVisible],
+        ["all", ["get", "central"], majorCitiesVisible]] as unknown as FilterSpecification;
+      if (map.getLayer("cities")) map.setFilter("cities", cityGroups);
+      if (map.getLayer("city-labels")) map.setFilter("city-labels", cityGroups);
+      if (!focused && !majorCitiesVisible) {
+        setVisible("roma-coin", false);
+        setVisible("roma-label", false);
+      }
+      setObliqueCityGroups(settlementsVisible, majorCitiesVisible);
+      if (oblique && !focused) styleObliqueMapDetails(map, true);
       refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
     return () => { map.off("load", apply); };
-  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, citiesVisible, eventsVisible, oblique]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, settlementsVisible, majorCitiesVisible, eventsVisible, oblique]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1571,10 +1654,15 @@ export default function EmpireMap({
             <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
             <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
             <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
-            <LayerSwitch label="Cities" checked={citiesVisible} onChange={() => {
+            <LayerSwitch label="Settlements" checked={settlementsVisible} onChange={() => {
               cityRequest.current++;
               hoverRefs.current.onDismissMapTip();
-              setCitiesVisible(on => !on);
+              setSettlementsVisible(on => !on);
+            }} />
+            <LayerSwitch label="Major cities" gold checked={majorCitiesVisible} onChange={() => {
+              cityRequest.current++;
+              hoverRefs.current.onDismissMapTip();
+              setMajorCitiesVisible(on => !on);
             }} />
             <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
             <LayerSwitch label="Events" checked={eventsVisible} onChange={() => {
@@ -1584,11 +1672,10 @@ export default function EmpireMap({
             {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
           </div>
         </div>}
-        {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
-        {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
+        {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
-      {active3D && identity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
+      {active3D && cityIdentity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
         <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : (identityCity ? cityCatalogueName(identityCity) : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity))}</div>
         {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
         {canVisitVenue && cityVenue && <button type="button" className="city-venue-action" onClick={visitVenue}>{atVenue ? "Back to city" : cityVenue.caption}</button>}
@@ -1599,6 +1686,7 @@ export default function EmpireMap({
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
+        {active3D && scenes.some(scene => scene.name === "Roma" && scene.roads?.features.length) && <> · Paved consular roads: approximate courses</>}
         {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
@@ -1614,7 +1702,8 @@ function upsertSource(map: Map, id: string, data: GeoJSON.GeoJSON) {
 }
 
 function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
-  if (h.emperor && p.emperor !== h.emperor) return true;
+  const dimEmperor = h.dimEmperor ?? h.emperor;
+  if (dimEmperor && p.emperor !== dimEmperor) return true;
   if (h.group && territoryDisplayGroup(p.group) !== h.group) return true;
   return false;
 }

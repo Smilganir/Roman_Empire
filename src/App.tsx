@@ -22,6 +22,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<number>(LAST_YEAR);
   const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
+  const [statsOpen, setStatsOpen] = useState(true);
   const [highlight, setHighlight] = useState<Highlight>({});
   const lateGap = useLateGap(year);
   const [citySearchSelection, setCitySearchSelection] = useState<{ city: City } | null>(null);
@@ -141,13 +142,12 @@ export default function App() {
 
   const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
 
+  // Clicking an emperor selects him and dims the rest; a second click on the same
+  // emperor clears everything and shows everyone again.
   function toggleEmperor(name: string) {
-    setHighlight((h) => ({
-      ...h,
-      emperor: h.emperor === name ? null : name,
-      group: null,
-      dynastyOrder: null,
-    }));
+    setHighlight((h) => h.emperor === name
+      ? { ...h, emperor: null, dimEmperor: null, group: null, dynastyOrder: null }
+      : { ...h, emperor: name, dimEmperor: name, group: null, dynastyOrder: null });
   }
 
   if (error) return <div className="app-shell">{error}</div>;
@@ -192,7 +192,9 @@ export default function App() {
               onYear={chooseYear}
               onEmperor={toggleEmperor}
               onDynasty={(order) =>
-                setHighlight((h) => ({ ...h, dynastyOrder: order }))
+                setHighlight((h) => order === null
+                  ? { ...h, dynastyOrder: null, emperor: null, dimEmperor: null }
+                  : { ...h, dynastyOrder: order })
               }
             />
           </div>
@@ -264,7 +266,14 @@ export default function App() {
               onEmperor={toggleEmperor}
             />
 
-            <div className="pies">
+            <div className="pies" data-collapsed={!statsOpen}>
+              <button type="button" className="card-collapse pies-collapse" aria-expanded={statsOpen}
+                aria-label={statsOpen ? "Collapse the roads and territory cards" : "Expand the roads and territory cards"}
+                title={statsOpen ? "Collapse the roads and territory cards" : "Expand the roads and territory cards"}
+                onClick={() => setStatsOpen(open => !open)}>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d={statsOpen ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+              </button>
+              <div className="pies-cards" hidden={!statsOpen}>
               <RoadsPie
                 stats={yearStats}
                 finalTotal={finalTotals.roadKm}
@@ -272,7 +281,10 @@ export default function App() {
                 onClass={(cls) => {
                   setHighlight((h) => ({ ...h, roadClass: !h.allRoads && h.roadClass === cls ? null : cls, allRoads: false }));
                 }}
-                onAllRoads={() => setHighlight((h) => ({ ...h, allRoads: !h.allRoads }))}
+                // The donut centre shows everyone: it clears a class selection as well
+                // as the all-roads emphasis, so pressing it twice cannot bring the
+                // filtered view back.
+                onAllRoads={() => setHighlight((h) => ({ ...h, roadClass: null, allRoads: !h.allRoads }))}
               />
               <AreaPie
                 area={yearStats.territoryKm2}
@@ -280,9 +292,10 @@ export default function App() {
                 finalTotal={finalTotals.areaKm2}
                 highlight={highlight}
                 onGroup={(g) => {
-                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
+                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null, dimEmperor: null }));
                 }}
               />
+              </div>
             </div>
 
             <SizeLegend />
@@ -293,7 +306,7 @@ export default function App() {
 
             {mapTip.tip && (
               <VizTooltip x={mapTip.tip.point.x} y={mapTip.tip.point.y}
-                mapHover={{ onEnter: mapTip.stay, onLeave: () => mapTip.leave() }}
+                mapHover={mapTip.tip.kind === "event" ? { onEnter: mapTip.stay, onLeave: () => mapTip.leave() } : undefined}
                 interactive={mapTip.tip.kind === "event" ? { label: "Map events", focusClose: mapTip.tip.mode === "keyboard" } : undefined}>
                 {mapTip.tip.kind === "event" ? (
                   <MapEventDetails key={mapTip.tip.key} events={mapTip.tip.events} onClose={() => mapTip.dismiss(true)} />

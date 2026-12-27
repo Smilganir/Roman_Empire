@@ -97,7 +97,8 @@ export function updateTerritoryHatches(map: Map, extent: LateGap | null, highlig
       }, "province-fill");
     }
   }
-  const opacity = highlight.emperor || highlight.group === "Empire" ? 0 : dim ? 0.23 : 1;
+  const dimEmperor = highlight.dimEmperor ?? highlight.emperor;
+  const opacity = dimEmperor || highlight.group === "Empire" ? 0 : dim ? 0.23 : 1;
   map.setPaintProperty(LATE_GAP_LAYER, "fill-opacity", opacity * 0.57);
   for (const kind of ["attribution", "control"] as const) {
     map.setPaintProperty(`awmc-gap-hatch-${kind}`, "fill-opacity", opacity * (kind === "control" ? 1 : 0.68));

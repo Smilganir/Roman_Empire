@@ -94,6 +94,9 @@ export interface Stats {
 
 export interface Highlight {
   emperor?: string | null;
+  /** Which emperor's rivals stay dimmed. Survives clearing the gold highlight,
+      so a second click on a gilded dynasty drops the gold and keeps the dimming. */
+  dimEmperor?: string | null;
   group?: "Empire" | "Republic" | null;
   roadClass?: string | null;
   allRoads?: boolean;

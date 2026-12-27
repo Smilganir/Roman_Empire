@@ -230,6 +230,14 @@ export default function Timeline({
   }
 
   const cursorX = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
+  // A selected era stays fully lit up to its end: the mask that fades the
+  // timeline after the current year moves to the era boundary, and the era's
+  // own medal and event dots read as active. The year pin itself does not move.
+  const activeIndex = highlight.dynastyOrder ? DYNASTIES.findIndex(d => d.order === highlight.dynastyOrder) : -1;
+  const activeEra = activeIndex >= 0 ? DYNASTIES[activeIndex] : undefined;
+  const activeEnd = activeEra ? (DYNASTIES[activeIndex + 1]?.year ?? RULE_MAX) : undefined;
+  const activeStart = activeEra?.year;
+  const cutX = activeEnd != null ? TRACK_INSET + REIGN_TRACK_WIDTH * pct(activeEnd) / 100 : cursorX;
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const axis = axisRef.current;
@@ -264,7 +272,7 @@ export default function Timeline({
       <div ref={scrollRef} className="timeline-scroll" data-following={canFollow && !!arrowFocus}>
         <div className="timeline-scroll-rail"><div className="timeline-board" ref={boardRef}>
           <div className="timeline-layers" style={year < RULE_MAX
-            ? { "--timeline-cut": `${cursorX}px` } as CSSProperties : undefined}>
+            ? { "--timeline-cut": `${cutX}px` } as CSSProperties : undefined}>
           <div
             className="timeline-track"
             ref={axisRef}
@@ -292,7 +300,9 @@ export default function Timeline({
               return (
                 <span
                   key={y}
-                  className={`axis-tick${mapped ? " axis-tick-mapped" : ""}`}
+                  className={`axis-tick${mapped ? " axis-tick-mapped" : ""}${activeStart != null
+                    ? (y < activeStart || y > (activeEnd ?? RULE_MAX) ? " tick-outside" : " tick-inside")
+                    : ""}`}
                   style={{ left: `${pct(y)}%` }}
                   data-tick-year={y}
                   {...hoverProps(node)}
@@ -322,8 +332,9 @@ export default function Timeline({
               );
             })}
             {DYNASTIES.map((d) => {
+              // Only the dynasties after the selected one dim; earlier ones keep full strength.
               const dim =
-                highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
+                highlight.dynastyOrder != null && d.order > highlight.dynastyOrder;
               const sample = emperors.find((e) => e.dynastyOrder === d.order);
               const node = sample ? (
                 <>
@@ -340,11 +351,16 @@ export default function Timeline({
                 <button
                   key={d.order}
                   type="button"
-                  className={`dynasty-mark${dim ? " dim" : ""}`}
+                  className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}`}
                   style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
                   onClick={(ev) => {
                     ev.stopPropagation();
-                    onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
+                    const next = highlight.dynastyOrder === d.order ? null : d.order;
+                    onDynasty(next);
+                    // Opening an era also moves the map to it, the way a click on
+                    // the track moves it to a year. The medal's year is the era's
+                    // start, snapped to a stepper year so the arrows keep working.
+                    if (next) onYear(nearestYear(d.year, stepperYears));
                   }}
                   {...(node ? hoverProps(node, true) : {})}
                 >
@@ -374,8 +390,8 @@ export default function Timeline({
             </svg>
             {busts.map(({ emperor: e, file, center }) => {
               const dim = Boolean(
-                (highlight.emperor && highlight.emperor !== e.name) ||
-                  (highlight.dynastyOrder && highlight.dynastyOrder !== e.dynastyOrder),
+                ((highlight.dimEmperor ?? highlight.emperor) && (highlight.dimEmperor ?? highlight.emperor) !== e.name) ||
+                  (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
               const bustTip = (
                 <>
@@ -406,9 +422,8 @@ export default function Timeline({
               const left = pct(e.ruleStart);
               const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
               const dim = Boolean(
-                (highlight.emperor && highlight.emperor !== e.name) ||
-                  (highlight.dynastyOrder &&
-                    highlight.dynastyOrder !== e.dynastyOrder),
+                ((highlight.dimEmperor ?? highlight.emperor) && (highlight.dimEmperor ?? highlight.emperor) !== e.name) ||
+                  (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
               const republican = REPUBLICANS.has(e.name);
               const reignTip = republican ? (
@@ -470,7 +485,20 @@ export default function Timeline({
             </button>
           </div>
           </div>
-          <span className="axis-pin" style={{ left: cursorX }} title={String(year)} />
+          <span
+            className="axis-pin"
+            style={{
+              left: cursorX,
+              // Keep the label inside the strip at either end, where it would otherwise
+              // run over the end-of-rail arrow. --pin-anchor keeps the hairline on the
+              // year itself once the pill is clamped to the strip edge.
+              transform: pct(year) > 97 ? "translateX(-100%)" : pct(year) < 3 ? "translateX(0)" : "translateX(-50%)",
+              "--pin-anchor": pct(year) > 97 ? "100%" : pct(year) < 3 ? "0%" : "50%",
+            } as CSSProperties}
+            title={String(year)}
+          >
+            {Math.abs(year)} {year < 0 ? "BC" : "AD"}
+          </span>
         </div></div>
       </div>
       {showSuccession && (
