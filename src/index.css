@@ -1630,7 +1630,9 @@ select {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #fffdf8;
+  /* Same translucent surface as the timeline bars and the floating cards, so the
+     map reads through the search box instead of stopping at it. */
+  background: rgba(255, 253, 248, 0.74);
   border: 1px solid #c8baaa;
   border-radius: 6px;
   box-shadow: 0 2px 8px #4f3a2e25;
