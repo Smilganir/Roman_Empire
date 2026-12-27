@@ -81,7 +81,7 @@ export function EmperorsArea({
         aria-label={open ? "Collapse the areas list" : "Expand the areas list"}
         title={open ? "Collapse the areas list" : "Expand the areas list"}
         onClick={() => setOpen(on => !on)}>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m8 4 6 6-6 6" : "m12 4-6 6 6 6"} /></svg>
       </button>
       <h2 hidden={!open}>
         Area of attributed map shapes <span style={{ fontSize: 12 }}>(km²)</span>
@@ -89,7 +89,7 @@ export function EmperorsArea({
       <div hidden={!open}>
       <div style={{ borderTop: "1px solid #ccc", marginBottom: 6 }} />
       {rows.map((r) => {
-        const dim = Boolean(highlight.emperor && highlight.emperor !== r.name);
+        const dim = Boolean((highlight.dimEmperor ?? highlight.emperor) && (highlight.dimEmperor ?? highlight.emperor) !== r.name);
         const coin = COIN_FILES[r.name];
         return (
           <button
@@ -181,8 +181,16 @@ export function RoadsPie({
   const major = stats.roadKm["Major Road"] ?? 0;
   const minor = stats.roadKm["Minor Road"] ?? 0;
   const total = stats.roadKmTotal;
+  const [open, setOpen] = useState(true);
   return (
-    <div className="donut-card" data-road-filter>
+    <div className="donut-card" data-road-filter data-collapsed={!open}>
+      <button type="button" className="card-collapse" aria-expanded={open}
+        aria-label={open ? "Collapse the roads card" : "Expand the roads card"}
+        title={open ? "Collapse the roads card" : "Expand the roads card"}
+        onClick={() => setOpen(on => !on)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+      </button>
+      <div hidden={!open}>
       <h2>Roads within borders</h2>
       <div className="donut-note" title="The undated composite clipped to the selected borders. These are not historical road totals.">Undated composite</div>
       <Donut
@@ -199,6 +207,7 @@ export function RoadsPie({
         format={formatRoadK}
       />
       <div className="donut-foot" aria-hidden="true" />
+      </div>
     </div>
   );
 }
@@ -223,8 +232,16 @@ export function AreaPie({
   ] as const;
   const hasHatch = hatchArea.attribution > 0 || hatchArea.control > 0;
   const explain = "Teal includes historical Republican holdings plus later land not attributed to a ruler. Close hatching marks uncertain direct control; spaced hatching marks unassigned date or ruler. The AD 117 outline-only fill is not counted.";
+  const [open, setOpen] = useState(true);
   return (
-    <div className="donut-card" data-territory-donut>
+    <div className="donut-card" data-territory-donut data-collapsed={!open}>
+      <button type="button" className="card-collapse" aria-expanded={open}
+        aria-label={open ? "Collapse the territory card" : "Expand the territory card"}
+        title={open ? "Collapse the territory card" : "Expand the territory card"}
+        onClick={() => setOpen(on => !on)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+      </button>
+      <div hidden={!open}>
       <h2>Territory area</h2>
       <div className="donut-note" title={explain}>Sum of shown polygons</div>
       <Donut
@@ -239,6 +256,7 @@ export function AreaPie({
       <div className="donut-foot">
         <span className="donut-foot-swatch" aria-hidden="true" />
         <span>Hatched teal: land with no dated ruler</span>
+      </div>
       </div>
     </div>
   );
@@ -387,7 +405,7 @@ export function SizeLegend() {
         aria-label={open ? "Collapse the city size legend" : "Expand the city size legend"}
         title={open ? "Collapse the city size legend" : "Expand the city size legend"}
         onClick={() => setOpen(on => !on)}>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m8 4 6 6-6 6" : "m12 4-6 6 6 6"} /></svg>
       </button>
       <div hidden={!open}>
         <div>Cities Area (km²)</div>

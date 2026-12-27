@@ -390,7 +390,7 @@ export default function Timeline({
             </svg>
             {busts.map(({ emperor: e, file, center }) => {
               const dim = Boolean(
-                (highlight.emperor && highlight.emperor !== e.name) ||
+                ((highlight.dimEmperor ?? highlight.emperor) && (highlight.dimEmperor ?? highlight.emperor) !== e.name) ||
                   (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
               const bustTip = (
@@ -422,7 +422,7 @@ export default function Timeline({
               const left = pct(e.ruleStart);
               const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
               const dim = Boolean(
-                (highlight.emperor && highlight.emperor !== e.name) ||
+                ((highlight.dimEmperor ?? highlight.emperor) && (highlight.dimEmperor ?? highlight.emperor) !== e.name) ||
                   (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
               const republican = REPUBLICANS.has(e.name);

@@ -144,7 +144,9 @@ export default function App() {
   function toggleEmperor(name: string) {
     setHighlight((h) => ({
       ...h,
+      // Second click on the gilded dynasty drops the gold but keeps the rest dimmed.
       emperor: h.emperor === name ? null : name,
+      dimEmperor: name,
       group: null,
       dynastyOrder: null,
     }));
@@ -280,7 +282,7 @@ export default function App() {
                 finalTotal={finalTotals.areaKm2}
                 highlight={highlight}
                 onGroup={(g) => {
-                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null }));
+                  setHighlight((h) => ({ ...h, group: h.group === g ? null : g, emperor: null, dimEmperor: null }));
                 }}
               />
             </div>
