@@ -38,6 +38,9 @@ const PORTRAIT_CAMERA_QUERY = "(max-width: 600px) and (orientation: portrait) an
 const PORTRAIT_CAMERA = { center: [20.87, 38.32] as LngLatLike, zoom: 3.75, width: 412, height: 482 };
 // Landscape's compact pane can crop vertically; preserve the full Iberia-to-Armenia width.
 const LANDSCAPE_CAMERA = { center: [14.56, 38.65] as LngLatLike, zoom: 3.10, width: 854, height: 180 };
+// Desktop uses a fixed drawing pane, scaled by the page. The reference frames
+// Roman Britain and Elephantine together, with both sides of the empire visible.
+const DESKTOP_CAMERA = { center: [16.73, 40.17] as LngLatLike, zoom: 4.00, width: 1330, height: 976 };
 const CITY3D_ZOOM = 10.4;
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
@@ -561,10 +564,13 @@ export default function EmpireMap({
       } else setShowReset(!!overview.current && !atOverview());
     };
     const measureOverview = () => {
-      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: overviewFitPadding(map.getContainer()), bearing: 0 });
+      const fitPadding = overviewFitPadding(map.getContainer());
+      const camera = map.cameraForBounds(MAP_VIEW_BOUNDS, { padding: fitPadding, bearing: 0 });
       if (!camera?.center || typeof camera.zoom !== "number" || !Number.isFinite(camera.zoom)) return;
       const canvas = map.getCanvas();
-      const reference = portraitCamera.matches ? PORTRAIT_CAMERA : landscapeCamera.matches ? LANDSCAPE_CAMERA : null;
+      const reference = portraitCamera.matches ? PORTRAIT_CAMERA
+        : landscapeCamera.matches ? LANDSCAPE_CAMERA
+        : fitPadding.top > 0 ? DESKTOP_CAMERA : null;
       if (reference && canvas.clientWidth > 0 && canvas.clientHeight > 0) {
         const scale = Math.min(canvas.clientWidth / reference.width, canvas.clientHeight / reference.height);
         overview.current = { center: reference.center, zoom: Math.max(camera.zoom, reference.zoom + Math.log2(scale)), custom: true };
