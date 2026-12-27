@@ -229,3 +229,39 @@ All 540 city areas were divided by 100 because the Project Mercury source stores
 - Epirus and Assyria are omitted, as in the workbook. The fact-check marked those as optional.
 - Road geometry is unchanged. Only the donut totals use the Itiner-e figures.
 - Achaia's year stays 146 BC, which the fact-check accepted as the conquest date.
+
+## Round 3 — the 2026-12-27 historical review
+
+A review of an old preview found the errors below. Each item was re-checked against `main` (eb1e6b6) before changing anything; items already fixed are listed as such in the pull request that carries this round.
+
+### Timeline data (`public/data/timeline.json`)
+
+The workbook timeline rows feed the tick tooltips through `row.established`, and they had never received the PR #4 corrections. Every row is now rebuilt from the corrected data:
+
+- Row years and date labels follow `src/data/corrections.json` and the dated polygons in `public/data/story-border-patch.v1.json`, so a tick and its label always name the same year.
+- Where a row's polygon is now split or renamed in the story patch (Africa, Numidia, Creta et Cyrene, Syria, Iudaea, Gaul, Britannia, Dacia, Arabia, Germania, the Alpine provinces, Moesia), the row takes the date of the patch feature that carries the region's first Roman phase.
+- `Galatia et Cappadocia` is now two rows: Galatia 25 BC and Cappadocia AD 17.
+- Row event titles are cleared where the `captions` corrections already supply the corrected wording for that year, so a tooltip does not show the old title beside the new one.
+- Claudius' reign start moved from 40 to 41 AD; the duplicate "Claudius conquers Britain" row at 45 AD is removed (the invasion is 43); Vesuvius moved from 80 to 79 AD.
+
+`src/applyCorrections.ts` now adds every corrected province year inside the axis range to `stepperYears`, and `src/Timeline.tsx` draws the axis from that set, so each corrected year has its own tick instead of borrowing a neighbour's.
+
+### Provinces
+
+- Galatia: the story patch already splits the old combined polygon into a Galatian core at 25 BC (Augustus) and a Cappadocian core at AD 17 (Tiberius). The corrections that moved the combined polygon to 17 AD under Tiberius are removed, so Galatia is no longer missing between 25 BC and 17 AD and its area is no longer credited to Tiberius. Source: https://en.wikipedia.org/wiki/Galatia_(Roman_province)
+- Germania Superior and Inferior: the 90 AD / Domitian corrections are removed and the superior polygon is restored to 11 BC under Augustus, matching Inferior at 10 BC. The Rhine frontier was held from Augustus' campaigns; the two became formal provinces only c. AD 85, which the map's territory logic does not need to wait for. Sources: https://en.wikipedia.org/wiki/Germania_Superior, https://en.wikipedia.org/wiki/Germania_Inferior
+- The two captions that had been moved to 90 AD move back to 11 and 10 BC.
+- Caesar's conquests (Lugdunensis, Aquitania, Belgica, Numidia) are grouped with the Republic in the area donut: they were made in 58-50 and 46 BC, before the Principate. The map still colours them as Caesar's conquest. Source: https://en.wikipedia.org/wiki/Gallic_Wars
+
+### Cities
+
+- Tebtunis: latitude and longitude were swapped; now 29.107 N, 30.761 E. Source: https://en.wikipedia.org/wiki/Tebtunis
+- Adranum: longitude 13.14 E was about 150 km west of the town; now 14.833 E, latitude 37.667 N. Source: https://en.wikipedia.org/wiki/Adrano
+- Capitolias: built 97/98 AD, not 323 BC. Source: https://en.wikipedia.org/wiki/Capitolias
+- Eleutheropolis: the name dates from AD 200 (Septimius Severus); the row now starts in 200 with a note that the town was Betogabris before. Source: https://en.wikipedia.org/wiki/Bayt_Jibrin
+- Pompeii: the catalogue end date of 79 is replaced by `ruinFrom`. The site stays on the map after the eruption, drawn as a ruin marker, instead of disappearing; the 3D scene shows the excavated footprints rather than an empty outline. Nir, 2026-12-27.
+
+### 3D city views
+
+- Nothing built after AD 117 is drawn. Landmarks and labels flagged as later are dropped from the scene instead of being greyed, and the grey rendering paths and legend text are removed. The Ostia Capitolium moves from 117 to c. 120, so it is not shown at any selectable year.
+- The panel caption for Pompeii after AD 79 reads as ruins, and the key explains that the simulated block density is illustrative.
