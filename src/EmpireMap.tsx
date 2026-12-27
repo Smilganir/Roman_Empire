@@ -29,6 +29,7 @@ import {
 } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
+import { geometryArea, labelAnchor } from "./labelAnchors";
 
 const MOBILE_MAP_QUERY = "(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
 const LANDSCAPE_CAMERA_QUERY = "(max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
@@ -937,14 +938,29 @@ export default function EmpireMap({
         }),
       };
 
-      // Use a single interior anchor for labeled multipart story features.
-      // MapLibre otherwise repeats a full label for many small polygon parts.
+      // One label per region. MapLibre draws a label on every polygon part of a
+      // multipart feature, so each labeled region becomes a single point at the
+      // interior anchor of its largest part; a repeated name in the same year
+      // keeps only its largest feature.
+      const labelledRegions: Record<string, { feature: GeoJSON.Feature; area: number }> = {};
+      for (const feature of provinceFc.features) {
+        const label = feature.properties?.label as string | undefined;
+        if (!label) continue;
+        const coordinates = (feature.properties?.labelPoint as [number, number] | undefined)
+          ?? labelAnchor(feature.geometry);
+        if (!coordinates) continue;
+        const key = label.trim().toLowerCase();
+        const area = geometryArea(feature.geometry);
+        const kept = labelledRegions[key];
+        if (kept && kept.area >= area) continue;
+        labelledRegions[key] = {
+          feature: { ...feature, geometry: { type: "Point", coordinates } },
+          area,
+        };
+      }
       const provinceLabels: GeoJSON.FeatureCollection = {
         type: "FeatureCollection",
-        features: provinceFc.features.filter((f) => f.properties?.label).map((f) => {
-          const coordinates = f.properties?.labelPoint as [number, number] | undefined;
-          return coordinates ? { ...f, geometry: { type: "Point", coordinates } } : f;
-        }),
+        features: Object.values(labelledRegions).map((entry) => entry.feature),
       };
       upsertSource(map, "provinces", provinceFc);
       upsertSource(map, "province-labels", provinceLabels);
