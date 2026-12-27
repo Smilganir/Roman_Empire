@@ -10,6 +10,71 @@ function oval(x: number, y: number, rx: number, ry: number, n = 28) {
   });
 }
 
+/** Local metric frame for a lon/lat ring: centroid, long-axis bearing and extents. */
+export function ringFrame(ring: GeoJSON.Position[]) {
+  const lon = ring.reduce((a, p) => a + p[0], 0) / ring.length;
+  const lat = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  const pts = ring.map(([x, y]) => [(x - lon) * kx, (y - lat) * ky] as [number, number]);
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const [x, y] of pts) { sxx += x * x; syy += y * y; sxy += x * y; }
+  const angle = 0.5 * Math.atan2(2 * sxy / pts.length, (sxx - syy) / pts.length);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const along = pts.map(([x, y]) => x * cos + y * sin);
+  const across = pts.map(([x, y]) => -x * sin + y * cos);
+  const meanRadius = pts.reduce((a, [x, y]) => a + Math.hypot(x, y), 0) / pts.length;
+  return { lon, lat, angle, meanRadius, length: Math.max(...along) - Math.min(...along), width: Math.max(...across) - Math.min(...across) };
+}
+
+function scaleRing(ring: GeoJSON.Position[], center: [number, number], factor: number) {
+  return ring.map(([x, y]) => [center[0] + (x - center[0]) * factor, center[1] + (y - center[1]) * factor]);
+}
+
+/**
+ * A forum precinct as an open court ringed by roofed porticoes. The footprint
+ * is the source's own outline; the court depth, roof height and the spacing of
+ * the colonnade are schematic.
+ */
+export function courtGeometry(feature: Feature, roofHeight: number, depth: number): Feature[] {
+  const ring = feature.geometry.coordinates[0] as GeoJSON.Position[];
+  if (ring.length < 4) return [];
+  const { lon, lat, meanRadius } = ringFrame(ring);
+  const center: [number, number] = [lon, lat];
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  const innerScale = Math.max(0.3, 1 - depth / Math.max(12, meanRadius));
+  const innerRing = scaleRing(ring, center, innerScale);
+  const base = { name: String(feature.properties?.name ?? "Forum"), monumentId: feature.properties?.monumentId, from: feature.properties?.from, later: false, approximate: true };
+  const out: Feature[] = [
+    { type: "Feature", geometry: { type: "Polygon", coordinates: [scaleRing(ring, center, 0.99)] },
+      properties: { ...base, kind: "open", base: 0, height: 0.8, stone: "#cdb08a" } },
+    { type: "Feature", geometry: { type: "Polygon", coordinates: [ring, innerRing.slice().reverse()] },
+      properties: { ...base, kind: "landmark", base: 0.8, height: roofHeight, stone: "#e2c8a0" } },
+    { type: "Feature", geometry: { type: "Polygon", coordinates: [scaleRing(ring, center, 0.996), scaleRing(ring, center, innerScale).reverse()] },
+      properties: { ...base, kind: "landmark", base: 0.8 + roofHeight, height: 1.7, stone: "#b8784e" } },
+  ];
+  // A colonnade along the court edge, so the range reads as a portico and not a wall.
+  const pillar = 1.7;
+  let carry = 0;
+  for (let i = 0; i < innerRing.length; i++) {
+    const [ax, ay] = innerRing[i];
+    const [bx, by] = innerRing[(i + 1) % innerRing.length];
+    const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+    const length = Math.hypot(dx, dy);
+    if (!length) continue;
+    const steps = Math.floor((length + carry) / 5.5);
+    carry = (length + carry) % 5.5;
+    for (let s = 0; s < steps; s++) {
+      const t = (s + 0.5) / steps;
+      const px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
+      out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [[
+        [px - pillar / kx, py - pillar / ky], [px + pillar / kx, py - pillar / ky],
+        [px + pillar / kx, py + pillar / ky], [px - pillar / kx, py + pillar / ky], [px - pillar / kx, py - pillar / ky]]] },
+        properties: { ...base, kind: "landmark", base: 0.8, height: roofHeight * 0.72, stone: "#efe2c6" } });
+    }
+  }
+  return out;
+}
+
 /** Low-poly illustrative geometry. Sizes and height are massing parameters, not survey measurements. */
 export function monumentGeometry(monument: CityMonument & { mass: MonumentMassing }): Feature[] {
   const { center: [lon,lat], span: [w,d], height, form, bearing = 0 } = monument.mass;
@@ -258,6 +323,34 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     }
     pad([oval(0,-d*.18,w*.21,d*.10)]);
     if (form === "theatre") add([rect(0,-d*.32,w*.33,d*.074)],height*.68);
+  } else if (form === "circus") {
+    // Chariot circus: long arena, tiered banks on the long sides and the curved
+    // end, a central spina with obelisks, and starting gates at the open end.
+    const trackHalf = w * 0.34, halfD = d * 0.5;
+    const trackRing = (half: number, reach: number) => {
+      const straight = reach - half;
+      return [[-half, -straight], [half, -straight], [half, straight],
+        ...Array.from({ length: 19 }, (_, i) => {
+          const a = (i + 1) * Math.PI / 19;
+          return [half * Math.cos(a), straight + half * Math.sin(a)];
+        })];
+    };
+    const pave = "#e7d8b6", seat = "#d5bd93", rim = "#c8ab7e";
+    add([trackRing(trackHalf, halfD)], 0.4, 0, "track");
+    for (let i = 0; i < 4; i++) {
+      const inner = trackRing(trackHalf + i * (w * 0.045), halfD - 2 + i * (w * 0.03));
+      const outer = trackRing(trackHalf + (i + 1) * (w * 0.045), halfD - 2 + (i + 1) * (w * 0.03));
+      add([[...outer, ...inner.slice().reverse(), outer[0]]], height * (i + 1) / 5, 0, "landmark", i % 2 ? seat : pave);
+    }
+    // Outer arcade and the roofed rim of the seating.
+    add([[...trackRing(trackHalf + w * 0.215, halfD + 1), ...trackRing(trackHalf + w * 0.18, halfD).slice().reverse()]], height, 0, "landmark", rim);
+    // Spina down the middle, with obelisks and turning posts.
+    add([rect(0, d * 0.02, 3.4, d * 0.27)], 1.9, 0, "landmark", pave);
+    for (const y of [-d * 0.2, d * 0.24]) add([rect(0, y, 1.6, 1.6)], height * 1.35, 1.9, "landmark", "#efe4c8");
+    for (const y of [-d * 0.27, d * 0.31]) add([oval(0, y, 3.2, 2.4, 8)], 3.4, 0, "landmark", pave);
+    // Starting gates across the open end.
+    for (let i = -3; i <= 3; i++) add([rect(i * w * 0.052, -halfD + 4, w * 0.014, 2.4)], height * 0.62, 0, "landmark", pave);
+    add([rect(0, -halfD + 4, w * 0.19, 1.6)], height * 0.7, height * 0.6, "landmark", rim);
   } else if (form === "hippodrome") {
     // An elongated race track with a curved southern end and straight northern
     // starting gates. Deliberately omit the spina from the Herodian phase.

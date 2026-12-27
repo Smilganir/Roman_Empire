@@ -86,7 +86,8 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) & 7]} : {}), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
       let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
-      if (styled && (variant >>> 13) % 10 < (textured ? 2 : 4)) {
+      const roofShare = scene.name === "Roma" ? 7 : textured ? 2 : 4;
+      if (styled && (variant >>> 13) % 10 < roofShare) {
         const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
         roofs = pieces;
         const shape = (hx: number, hy: number): Position[][] => [[[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy],[-hx,-hy]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];

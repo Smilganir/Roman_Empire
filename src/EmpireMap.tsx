@@ -616,6 +616,7 @@ export default function EmpireMap({
     const mounted = new globalThis.Map<string, CityScene>();
     const prepared = new globalThis.Map<string, CityScene>();
     const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
+    const installed = new Set<string>();
     const pending = new Set<string>();
     const failed = new Set<string>();
     const originalVisibility = new globalThis.Map<string, "visible" | "none">();
@@ -687,7 +688,9 @@ export default function EmpireMap({
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
-          layers.addSceneLayers(map!, { ...scene, buildings: { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          const ready = filtered.get(name);
+          layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          installed.add(name);
           mounted.set(name, scene);
         } catch {
           layers.removeSceneLayers(map!, name);
@@ -803,6 +806,7 @@ export default function EmpireMap({
           layers?.removeSceneLayers(map, name);
           mounted.delete(name);
           filtered.delete(name);
+          installed.delete(name);
         }
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
@@ -832,9 +836,11 @@ export default function EmpireMap({
         if (!scene) continue;
         const previous = filtered.get(name);
         const next = mask(scene.buildings);
-        if (previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i])) continue;
+        const same = previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i]);
+        if (same && installed.has(name)) continue;
         filtered.set(name, next);
         layers.setSimulatedBuildings(map, name, next);
+        installed.add(name);
       }
     };
     map.on("idle", applyWaterMask);
