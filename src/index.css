@@ -854,7 +854,7 @@ select {
   transform: translateX(-50%);
   /* Lifted so the type clears the axis line and the year ticks below it.
      margin, not transform: the inline transform on the element owns centring. */
-  margin-top: -9px;
+  margin-top: -14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -878,7 +878,7 @@ select {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -3.5px;
+  bottom: -8.5px;
   width: 7px;
   height: 7px;
   margin-left: -3.5px;
@@ -895,7 +895,7 @@ select {
   left: 50%;
   top: calc(100% + 1px);
   width: 1px;
-  height: 4px;
+  height: 9px;
   margin-left: -0.75px;
   background: #ab0404;
 }
