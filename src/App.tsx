@@ -281,7 +281,10 @@ export default function App() {
                 onClass={(cls) => {
                   setHighlight((h) => ({ ...h, roadClass: !h.allRoads && h.roadClass === cls ? null : cls, allRoads: false }));
                 }}
-                onAllRoads={() => setHighlight((h) => ({ ...h, allRoads: !h.allRoads }))}
+                // The donut centre shows everyone: it clears a class selection as well
+                // as the all-roads emphasis, so pressing it twice cannot bring the
+                // filtered view back.
+                onAllRoads={() => setHighlight((h) => ({ ...h, roadClass: null, allRoads: !h.allRoads }))}
               />
               <AreaPie
                 area={yearStats.territoryKm2}
