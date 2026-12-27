@@ -94,6 +94,10 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   if (name === "Roma") {
     const roads = await fetch(asset("data/city-roads-rome.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (roads?.type === "FeatureCollection") scene.roads = roads;
+    // Rome's ancient streets are a curated set, not a mapped street grid: each line
+    // comes from a written source and its course is approximate.
+    const streets = await fetch(asset("data/city-streets-roma.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
+    if (streets?.type === "FeatureCollection") scene.streets = streets;
     scene.trees = romeTreeCollection(scene);
   }
   recentScenes.set(name, scene);
