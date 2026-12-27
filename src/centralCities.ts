@@ -75,7 +75,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
       { from: 80, text: "Titus opened the Colosseum with a series of games in AD 80.", source: "https://colosseo.it/en/event/blood-and-the-arena/" },
       { from: 112, text: "Trajan’s Forum opened in AD 112. Its main hall, the Basilica Ulpia, is shown in simplified form.", source: romeForums },
       { from: 113, text: "Trajan’s Column was dedicated in AD 113, a year after the main forum opened.", source: romeForums },
-      { from: 117, text: "Eight ancient streets are drawn here from the written sources, not from a survey: the Via Sacra, the Via Nova, the climbs up the Capitoline and along the Palatine, the Vicus Tuscus, the Vicus Iugarius, the Argiletum as the axis of Nerva’s Forum, and the Via Lata. Their courses are approximate, and streets the sources do not describe are not drawn.", source: "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Sacra_Via.html" },
+      { from: 117, text: "Nine ancient streets are drawn here from the written sources, not from a survey: the Via Sacra, the Via Nova, the climb up the Capitoline, the climb along the Palatine and the ramp from the Velia onto the Palatine, the Vicus Tuscus, the Vicus Iugarius, the Argiletum as the axis of Nerva’s Forum, and the Via Lata. Their courses are approximate, and streets the sources do not describe are not drawn.", source: "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Sacra_Via.html" },
     ],
   },
   Pompeii: {
