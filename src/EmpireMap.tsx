@@ -247,6 +247,22 @@ export default function EmpireMap({
   const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
   const layersExpanded = mobileMap ? mobileLayersOpen : desktopLayersOpen;
   const setLayersExpanded = mobileMap ? setMobileLayersOpen : setDesktopLayersOpen;
+  // The city description card starts closed on phones (portrait and landscape)
+  // and open on desktop. The reader's own choice sticks while they move between
+  // cities; leaving the city view returns the card to the device default.
+  const [cityCardOpen, setCityCardOpen] = useState(() => !window.matchMedia(MOBILE_MAP_QUERY).matches);
+  const cityCardToggle = useRef<HTMLButtonElement>(null);
+  const restoreCardToggleFocus = useRef(false);
+  useEffect(() => {
+    if (!cityCardOpen && restoreCardToggleFocus.current) {
+      restoreCardToggleFocus.current = false;
+      cityCardToggle.current?.focus();
+    }
+  }, [cityCardOpen]);
+  useEffect(() => {
+    if (active3D) return;
+    setCityCardOpen(!window.matchMedia(MOBILE_MAP_QUERY).matches);
+  }, [active3D]);
   const layerButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const query = window.matchMedia(MOBILE_MAP_QUERY);
@@ -1675,12 +1691,23 @@ export default function EmpireMap({
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
-      {active3D && cityIdentity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
-        <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : (identityCity ? cityCatalogueName(identityCity) : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity))}</div>
-        {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
-        {canVisitVenue && cityVenue && <button type="button" className="city-venue-action" onClick={visitVenue}>{atVenue ? "Back to city" : cityVenue.caption}</button>}
-        {identityCity && (mobileMap ? <CityCatalogueMobile key={identity} city={identityCity} /> : <CityCatalogue city={identityCity} />)}
-      </div>}
+      {active3D && cityIdentity && (cityCardOpen
+        ? <div id="city-identity-card" className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`} data-city-card="open">
+            <div className="city-identity-head">
+              <button type="button" className="city-identity-close" aria-label="Hide city description" title="Hide city description"
+                aria-controls="city-identity-card" onClick={() => { restoreCardToggleFocus.current = true; setCityCardOpen(false); }}>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+              </button>
+              <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : (identityCity ? cityCatalogueName(identityCity) : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity))}</div>
+            </div>
+            {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
+            {canVisitVenue && cityVenue && <button type="button" className="city-venue-action" onClick={visitVenue}>{atVenue ? "Back to city" : cityVenue.caption}</button>}
+            {identityCity && (mobileMap ? <CityCatalogueMobile key={identity} city={identityCity} /> : <CityCatalogue city={identityCity} />)}
+          </div>
+        : <button ref={cityCardToggle} type="button" className="city-identity-toggle" aria-label="Show city description" title="Show city description"
+            aria-expanded={false} aria-controls="city-identity-card" data-city-card="closed" onClick={() => setCityCardOpen(true)}>
+            <img src={asset("images/i-button.png")} alt="" />
+          </button>)}
       {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
