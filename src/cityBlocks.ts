@@ -23,7 +23,7 @@ function visualRandom(name: string) {
   };
 }
 
-export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number }, textured = false): GeoJSON.FeatureCollection {
+export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number }, textured = false): GeoJSON.FeatureCollection {
   const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
   const area = scene.areaKm2;
   if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
@@ -84,7 +84,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
         // Blocks hug the drawn streets. A schematic landscape carries no real street
         // network, so anything past its reach would be a house with no street and,
         // at a coastal city, could stand in the water.
-        if (distance < Math.max(halfLength, halfWidth) + 9) continue;
+        if (distance < Math.max(halfLength, halfWidth) + (pilot.clearance ?? 9)) continue;
         if (pilot.reach != null && distance > pilot.reach) continue;
       }
       const footprint = corners.map(([px, py]) => toLngLat(px, py));
