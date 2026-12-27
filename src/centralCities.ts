@@ -107,8 +107,8 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   },
   "Lepcis Magna": {
     venue: { id:"lepcis-amphitheatre", caption:"See amphitheatre", text:"Dedicated in AD 56, the amphitheatre was cut into rock. Its two rounded ends meet short straight sides rather than forming an ellipse.", zoom:17.48, narrowZoom:17.12, bearing:-19 },
-    center: [14.29344, 32.63860], zoom: 15.79, bearing: -29,
-    compact: { center: [14.29404, 32.63880], zoom: 15.06, bearing: -36 },
+    center: [14.29650, 32.63400], zoom: 15.42, bearing: -29,
+    compact: { center: [14.29710, 32.63420], zoom: 14.74, bearing: -36 },
     stories: [
       { from: -8, text: "The market was dedicated to Augustus in 8 BC. The two pavilion forms are schematic.", source: "https://inslib.kcl.ac.uk/irt2009/IRT319.html" },
       { from: 2, text: "The market was dedicated in 8 BC. The theatre’s surviving inscription dates its dedication to AD 1–2.", source: "https://inslib.kcl.ac.uk/irt2009/IRT321.html" },

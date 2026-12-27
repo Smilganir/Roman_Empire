@@ -100,7 +100,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
 const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
 // Cities whose public buildings read as pale limestone or marble rather than the
 // shared tan default. Rome and Ephesus are both documented marble cities.
-const MARBLE_CITIES = new Set(["Roma", "Ephesus"]);
+const MARBLE_CITIES = new Set(["Roma", "Ephesus", "Lepcis Magna"]);
 
 function addTimelineData(scene: CityScene) {
   const entries = CITY_MONUMENTS[scene.name];
