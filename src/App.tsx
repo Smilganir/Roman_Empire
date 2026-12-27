@@ -142,15 +142,12 @@ export default function App() {
 
   const missingConquests = !!highlight.emperor && !(yearStats?.conquestAreasKm2[highlight.emperor] ?? 0);
 
+  // Clicking an emperor selects him and dims the rest; a second click on the same
+  // emperor clears everything and shows everyone again.
   function toggleEmperor(name: string) {
-    setHighlight((h) => ({
-      ...h,
-      // Second click on the gilded dynasty drops the gold but keeps the rest dimmed.
-      emperor: h.emperor === name ? null : name,
-      dimEmperor: name,
-      group: null,
-      dynastyOrder: null,
-    }));
+    setHighlight((h) => h.emperor === name
+      ? { ...h, emperor: null, dimEmperor: null, group: null, dynastyOrder: null }
+      : { ...h, emperor: name, dimEmperor: name, group: null, dynastyOrder: null });
   }
 
   if (error) return <div className="app-shell">{error}</div>;
@@ -195,7 +192,9 @@ export default function App() {
               onYear={chooseYear}
               onEmperor={toggleEmperor}
               onDynasty={(order) =>
-                setHighlight((h) => ({ ...h, dynastyOrder: order }))
+                setHighlight((h) => order === null
+                  ? { ...h, dynastyOrder: null, emperor: null, dimEmperor: null }
+                  : { ...h, dynastyOrder: order })
               }
             />
           </div>
