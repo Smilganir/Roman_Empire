@@ -332,8 +332,9 @@ export default function Timeline({
               );
             })}
             {DYNASTIES.map((d) => {
+              // Only the dynasties after the selected one dim; earlier ones keep full strength.
               const dim =
-                highlight.dynastyOrder && highlight.dynastyOrder !== d.order;
+                highlight.dynastyOrder != null && d.order > highlight.dynastyOrder;
               const sample = emperors.find((e) => e.dynastyOrder === d.order);
               const node = sample ? (
                 <>
@@ -390,7 +391,7 @@ export default function Timeline({
             {busts.map(({ emperor: e, file, center }) => {
               const dim = Boolean(
                 (highlight.emperor && highlight.emperor !== e.name) ||
-                  (highlight.dynastyOrder && highlight.dynastyOrder !== e.dynastyOrder),
+                  (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
               const bustTip = (
                 <>
@@ -422,8 +423,7 @@ export default function Timeline({
               const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
               const dim = Boolean(
                 (highlight.emperor && highlight.emperor !== e.name) ||
-                  (highlight.dynastyOrder &&
-                    highlight.dynastyOrder !== e.dynastyOrder),
+                  (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
               const republican = REPUBLICANS.has(e.name);
               const reignTip = republican ? (

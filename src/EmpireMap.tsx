@@ -172,11 +172,14 @@ function cityPoint(city: MappedCity) {
   return new maplibregl.LngLat(city.lon, city.lat);
 }
 
-function LayerSwitch({ label, checked, onChange, aqueduct = false, disabled = false }: {
-  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; disabled?: boolean;
+const MAJOR_CITY_COLOR = "#c9a13b";
+
+function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, disabled = false }: {
+  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; disabled?: boolean;
 }) {
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
-    <span className="map-layer-track" aria-hidden="true" style={aqueduct && checked ? { backgroundColor: AQUEDUCT_COLOR } : undefined} />
+    <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
   </button>;
 }
@@ -1655,7 +1658,7 @@ export default function EmpireMap({
               hoverRefs.current.onDismissMapTip();
               setSettlementsVisible(on => !on);
             }} />
-            <LayerSwitch label="Major cities" checked={majorCitiesVisible} onChange={() => {
+            <LayerSwitch label="Major cities" gold checked={majorCitiesVisible} onChange={() => {
               cityRequest.current++;
               hoverRefs.current.onDismissMapTip();
               setMajorCitiesVisible(on => !on);
