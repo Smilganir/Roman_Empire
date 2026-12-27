@@ -76,7 +76,8 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
-  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p)}, !!CENTRAL_MONUMENTS[name] || name === "Roma");
+  const schematic = !!pilot?.streets.length && pilot.streets.every(street => street.way === "schematic");
+  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p), reach: schematic ? 75 : undefined}, !!CENTRAL_MONUMENTS[name] || name === "Roma");
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   if (pilot) {
     scene.streets = streetCollection(pilot);
