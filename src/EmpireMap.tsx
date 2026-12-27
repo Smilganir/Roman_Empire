@@ -1130,6 +1130,8 @@ export default function EmpireMap({
                   ? ""
                   : cityLabel(c.displayName ?? c.ancient),
               roma: c.ancient === "Roma" ? 1 : 0,
+              // After its destruction the site stays on the map as ruins, not as a living city.
+              ruin: c.ruinFrom != null && year >= c.ruinFrom ? 1 : 0,
               obliqueName: c.ancient.split(" (")[0],
               obliqueLandmark: /^(London@Londinium|Tunis@Carthago|Milan@Mediolanum|Rome@Roma|Istanbul@Byzantium|Alexandria@Alexandria|Antakya@Antiochia|Córdoba@Corduba|Athens@Athenae|Tarragona@Tarraco|Lyon@Lugdunum|Thessaloniki@Thessalonica|Lebda@Lepcis Magna)$/.test(`${c.modern}@${c.ancient.split(" (")[0]}`),
             },
@@ -1147,6 +1149,8 @@ export default function EmpireMap({
               "case",
               ["==", ["get", "roma"], 1],
               "rgba(0,0,0,0)",
+              ["==", ["get", "ruin"], 1],
+              "#8d6a4a",
               "#323a48",
             ],
             "circle-radius": [

@@ -179,7 +179,9 @@ export default function Timeline({
     }
     return byYear;
   }, [mapEvents]);
-  const axisYears = useMemo(() => [...new Set([...YEAR_VALUES, ...mappedYears.keys()])].sort((a, b) => a - b), [mappedYears]);
+  // The axis shows every year the stepper can select, so a corrected province date
+  // always has a tick of its own instead of a neighbouring year carrying its label.
+  const axisYears = useMemo(() => [...new Set([...stepperYears, ...mappedYears.keys()])].sort((a, b) => a - b), [mappedYears, stepperYears]);
   const yearTitles = useMemo(() => {
     const map = new Map<number, Set<string>>();
     for (const [year, info] of tickInfo) if (info.titles.size) map.set(year, new Set(info.titles));

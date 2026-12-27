@@ -188,9 +188,9 @@
       },
       "field": "group",
       "oldValue": "Republic",
-      "newValue": "Empire",
+      "newValue": "Republic",
       "source": "https://en.wikipedia.org/wiki/Numidia_(Roman_province)",
-      "note": "Annexed by Caesar in 46 BC."
+      "note": "Annexed by Julius Caesar in 46 BC, when Rome was still a republic, so the area donut groups it with the Republic. The map still colours it as Caesar's conquest."
     },
     {
       "id": "province.Numidia.eventTitle",
@@ -601,54 +601,6 @@
       "note": "Illyricum organised in 27 BC."
     },
     {
-      "id": "province.Galatia et Cappadocia.cleanYear",
-      "dataset": "provinces",
-      "match": {
-        "name": "Galatia et Cappadocia"
-      },
-      "field": "cleanYear",
-      "oldValue": -25.0,
-      "newValue": 17,
-      "source": "https://en.wikipedia.org/wiki/Cappadocia_(Roman_province)",
-      "note": "Combined polygon shown from Cappadocia's annexation in 17 AD."
-    },
-    {
-      "id": "province.Galatia et Cappadocia.established",
-      "dataset": "provinces",
-      "match": {
-        "name": "Galatia et Cappadocia"
-      },
-      "field": "established",
-      "oldValue": "25 BC",
-      "newValue": "17 AD",
-      "source": "https://en.wikipedia.org/wiki/Cappadocia_(Roman_province)",
-      "note": "Combined polygon shown from Cappadocia's annexation in 17 AD."
-    },
-    {
-      "id": "province.Galatia et Cappadocia.emperor",
-      "dataset": "provinces",
-      "match": {
-        "name": "Galatia et Cappadocia"
-      },
-      "field": "emperor",
-      "oldValue": "Augustus",
-      "newValue": "Tiberius",
-      "source": "https://en.wikipedia.org/wiki/Cappadocia_(Roman_province)",
-      "note": "Combined polygon shown from Cappadocia's annexation in 17 AD."
-    },
-    {
-      "id": "province.Galatia et Cappadocia.eventTitle",
-      "dataset": "provinces",
-      "match": {
-        "name": "Galatia et Cappadocia"
-      },
-      "field": "eventTitle",
-      "oldValue": "Augustus Conquers Galatia et Cappadocia",
-      "newValue": "Tiberius annexes Cappadocia",
-      "source": "https://en.wikipedia.org/wiki/Cappadocia_(Roman_province)",
-      "note": "Combined polygon shown from Cappadocia's annexation in 17 AD."
-    },
-    {
       "id": "province.Lusitania.cleanYear",
       "dataset": "provinces",
       "match": {
@@ -815,102 +767,6 @@
       "newValue": "Nero organises Alpes Maritimae",
       "source": "https://en.wikipedia.org/wiki/Alpes_Maritimae",
       "note": "Neronian province."
-    },
-    {
-      "id": "province.Germania Superior.cleanYear",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Superior"
-      },
-      "field": "cleanYear",
-      "oldValue": -11.0,
-      "newValue": 90,
-      "source": "https://en.wikipedia.org/wiki/Germania_Superior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Superior.established",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Superior"
-      },
-      "field": "established",
-      "oldValue": "11 BC",
-      "newValue": "90 AD",
-      "source": "https://en.wikipedia.org/wiki/Germania_Superior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Superior.emperor",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Superior"
-      },
-      "field": "emperor",
-      "oldValue": "Augustus",
-      "newValue": "Domitian",
-      "source": "https://en.wikipedia.org/wiki/Germania_Superior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Superior.eventTitle",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Superior"
-      },
-      "field": "eventTitle",
-      "oldValue": "Augustus Conquers Germania Superior",
-      "newValue": "Domitian organises Germania Superior",
-      "source": "https://en.wikipedia.org/wiki/Germania_Superior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Inferior.cleanYear",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Inferior"
-      },
-      "field": "cleanYear",
-      "oldValue": -10.0,
-      "newValue": 90,
-      "source": "https://en.wikipedia.org/wiki/Germania_Inferior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Inferior.established",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Inferior"
-      },
-      "field": "established",
-      "oldValue": "10 BC",
-      "newValue": "90 AD",
-      "source": "https://en.wikipedia.org/wiki/Germania_Inferior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Inferior.emperor",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Inferior"
-      },
-      "field": "emperor",
-      "oldValue": "Augustus",
-      "newValue": "Domitian",
-      "source": "https://en.wikipedia.org/wiki/Germania_Inferior",
-      "note": "Formal province under Domitian."
-    },
-    {
-      "id": "province.Germania Inferior.eventTitle",
-      "dataset": "provinces",
-      "match": {
-        "name": "Germania Inferior"
-      },
-      "field": "eventTitle",
-      "oldValue": "Augustus Conquers Germania Inferior",
-      "newValue": "Domitian organises Germania Inferior",
-      "source": "https://en.wikipedia.org/wiki/Germania_Inferior",
-      "note": "Formal province under Domitian."
     },
     {
       "id": "province.Alpes Cottiae.cleanYear",
@@ -1574,11 +1430,11 @@
         "title": "Augustus Conquers Germania Superior"
       },
       "newValue": {
-        "year": 90,
-        "title": "Domitian organises Germania Superior"
+        "year": -11,
+        "title": "Augustus holds the Rhine frontier"
       },
       "source": "https://en.wikipedia.org/wiki/Germania_Superior",
-      "note": "Shares 90 AD."
+      "note": "The Rhine frontier was held from Augustus' campaigns, so the caption sits on the Augustan year. The formal province dates from c. AD 85."
     },
     {
       "id": "caption.-10",
@@ -1593,11 +1449,11 @@
         "title": "Augustus Conquers Germania Inferior"
       },
       "newValue": {
-        "year": 90,
-        "title": "Domitian organises Germania Inferior"
+        "year": -10,
+        "title": "Augustus holds the Rhine frontier"
       },
-      "source": "https://en.wikipedia.org/wiki/Germania_Inferior",
-      "note": "Shares 90 AD."
+      "source": "https://en.wikipedia.org/wiki/Germania_Superior",
+      "note": "The Rhine frontier was held from Augustus' campaigns, so the caption sits on the Augustan year. The formal province dates from c. AD 85."
     },
     {
       "id": "caption.-8",
@@ -10382,17 +10238,17 @@
       "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_68, End Date."
     },
     {
-      "id": "city.Hanson2016_790.endDate",
+      "id": "city.Pompeii.ruinFrom",
       "dataset": "cities",
       "match": {
         "ancient": "Pompeii",
         "modern": "Pompei"
       },
-      "field": "endDate",
+      "field": "ruinFrom",
       "oldValue": null,
       "newValue": 79,
       "source": "https://ora.ox.ac.uk/objects/uuid:25abf5a2-4efe-4890-b264-770865f6423c",
-      "note": "Oxford Roman Economy Project, Hanson 2016 city record Hanson2016_790, End Date."
+      "note": "Destroyed by Vesuvius in AD 79 (Oxford Roman Economy Project, Hanson 2016 record Hanson2016_790). Nir, 2026-12-27: after the eruption the site stays on the map as ruins instead of disappearing."
     },
     {
       "id": "city.Hanson2016_663.endDate",
@@ -11997,6 +11853,152 @@
       },
       "source": "https://commons.wikimedia.org/wiki/File:032_Conrad_Cichorius,_Die_Reliefs_der_Traianss%C3%A4ule,_Tafel_XXXII.jpg",
       "note": "Use verified local artwork rather than an uncredited legacy image proxy."
+    },
+    {
+      "id": "province.Galatia.eventTitle",
+      "dataset": "provinces",
+      "match": {
+        "name": "Galatia · Augustan core"
+      },
+      "field": "eventTitle",
+      "oldValue": null,
+      "newValue": "Augustus annexes Galatia",
+      "source": "https://en.wikipedia.org/wiki/Galatia_(Roman_province)",
+      "note": "Galatia was annexed by Augustus in 25 BC, which is the date its polygon already carries. The story patch splits the old combined polygon into a Galatian core (25 BC) and a Cappadocian core (AD 17), so the earlier attribution to Tiberius at 17 AD no longer applies to Galatia."
+    },
+    {
+      "id": "province.Germania Inferior.eventTitle",
+      "dataset": "provinces",
+      "match": {
+        "name": "Germania Inferior"
+      },
+      "field": "eventTitle",
+      "oldValue": "Augustus Conquers Germania Inferior",
+      "newValue": "Augustus holds the Rhine frontier",
+      "source": "https://en.wikipedia.org/wiki/Germania_Inferior",
+      "note": "The Rhine frontier was held from Augustus' campaigns, so the polygon keeps its Augustan date (10 BC). It became a formal province c. AD 85; the map shows territory, not the later administrative title."
+    },
+    {
+      "id": "province.Lugdunensis.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Lugdunensis"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
+      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. The map still colours it as Caesar's conquest."
+    },
+    {
+      "id": "province.Aquitania.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Aquitania"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
+      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. The map still colours it as Caesar's conquest."
+    },
+    {
+      "id": "province.Belgica.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Belgica"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
+      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. The map still colours it as Caesar's conquest."
+    },
+    {
+      "id": "city.Tebtunis.lon",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tebtunis",
+        "lon": 29.106896,
+        "lat": 30.761239
+      },
+      "field": "lon",
+      "oldValue": 29.106896,
+      "newValue": 30.761239,
+      "source": "https://en.wikipedia.org/wiki/Tebtunis",
+      "note": "Latitude and longitude were swapped in the source row. Tebtunis (Tell Umm el-Baragat) is at 29.107 N, 30.761 E."
+    },
+    {
+      "id": "city.Tebtunis.lat",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tebtunis"
+      },
+      "field": "lat",
+      "oldValue": 30.761239,
+      "newValue": 29.106896,
+      "source": "https://en.wikipedia.org/wiki/Tebtunis",
+      "note": "Latitude and longitude were swapped in the source row. Tebtunis (Tell Umm el-Baragat) is at 29.107 N, 30.761 E."
+    },
+    {
+      "id": "city.Adranum.lon",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Adranum"
+      },
+      "field": "lon",
+      "oldValue": 13.13773,
+      "newValue": 14.833,
+      "source": "https://en.wikipedia.org/wiki/Adrano",
+      "note": "Adrano stands at 37.667 N, 14.833 E. The source longitude put the town about 150 km west, in the middle of Sicily."
+    },
+    {
+      "id": "city.Adranum.lat",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Adranum"
+      },
+      "field": "lat",
+      "oldValue": 37.663228,
+      "newValue": 37.667,
+      "source": "https://en.wikipedia.org/wiki/Adrano",
+      "note": "Rounded to the published coordinates for Adrano."
+    },
+    {
+      "id": "city.Capitolias.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Capitolias"
+      },
+      "field": "startDate",
+      "oldValue": -323,
+      "newValue": 98,
+      "source": "https://en.wikipedia.org/wiki/Capitolias",
+      "note": "Capitolias (Beit Ras) was built in 97/98 AD; the source row dated it to 323 BC."
+    },
+    {
+      "id": "city.Eleutheropolis.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Eleutheropolis"
+      },
+      "field": "startDate",
+      "oldValue": -323,
+      "newValue": 200,
+      "source": "https://en.wikipedia.org/wiki/Bayt_Jibrin",
+      "note": "The name Eleutheropolis dates from AD 200, when Septimius Severus granted the town city status; the source row dated it to 323 BC."
+    },
+    {
+      "id": "city.Eleutheropolis.historyNote",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Eleutheropolis"
+      },
+      "field": "historyNote",
+      "oldValue": null,
+      "newValue": "Named Eleutheropolis in AD 200 by Septimius Severus; the town was Betogabris before that.",
+      "source": "https://en.wikipedia.org/wiki/Bayt_Jibrin",
+      "note": "The earlier settlement was Betogabris; the map plots the town from the year its Greek name was granted."
     }
   ]
 }
