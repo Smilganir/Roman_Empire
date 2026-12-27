@@ -1,6 +1,6 @@
 {
  "type": "FeatureCollection",
- "note": "Curated ancient street courses for the Rome city scene. Each line is an approximate course taken from the written topographical sources (Platner and Ashby 1929, cited per feature) and anchored to the modelled monuments at its ends. These are not surveyed lines: no street is drawn where the source does not give a course, and the Clivus Palatinus is left out because Platner and Ashby note the name has no ancient warranty.",
+ "note": "Curated ancient street courses for the Rome city scene. Each line is an approximate course taken from the written topographical sources (Platner and Ashby 1929, cited per feature) and anchored to the modelled monuments at its ends. These are not surveyed lines: no street is drawn where the source does not give a course, and the climb from the Velia onto the Palatine is labelled descriptively because Platner and Ashby note that the name Clivus Palatinus has no ancient warranty.",
  "features": [
   {
    "type": "Feature",
@@ -274,6 +274,41 @@
      [
       12.4764,
       41.9107
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Ramp up the Palatine",
+    "way": "curated",
+    "width": 6,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/cliva.html",
+    "note": "Course approximate. The climb from the Velia onto the Palatine, labelled descriptively: Platner and Ashby note that the Latin name Clivus Palatinus has no ancient warranty, so no Latin street name is shown."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4885,
+      41.8904
+     ],
+     [
+      12.4879,
+      41.89
+     ],
+     [
+      12.4873,
+      41.8895
+     ],
+     [
+      12.4868,
+      41.8891
+     ],
+     [
+      12.48655,
+      41.8889
      ]
     ]
    }
