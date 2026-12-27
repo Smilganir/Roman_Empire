@@ -284,7 +284,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   }
   add("city3d-buildings", scene.buildings);
   addLayer({
-    id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 11.7,
+    id: id("city3d-simulated"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 10.3,
     paint: {
       "fill-extrusion-color": ["case", ["has","tone"], ["to-color",["get","tone"]],
         ["interpolate", ["linear"], ["get", "height"], 6, "#b59b7c", 16, "#977d60"]],
@@ -347,7 +347,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   });
   add("city3d-labels", scene.labels);
   addLayer({
-    id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 11.5,
+    id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 10.3,
     filter: byYear.labels,
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 2.3, 16, 2.8],

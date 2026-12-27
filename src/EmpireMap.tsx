@@ -817,7 +817,11 @@ export default function EmpireMap({
         const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
         const activePilot = pinned ?? visible[0];
         if (activePilot && CITY_PILOTS[activePilot]) {
-          wanted = zoom >= 13.2 && !map.isMoving() ? [activePilot] : [];
+          // A curated city keeps its blocks and monuments for as long as the city
+          // view itself is up, so zooming out never leaves bare terrain where the
+          // city was. Other pilots only load once the camera is close enough.
+          const pilotFloor = pinned === activePilot ? CITY3D_ZOOM - 0.1 : 13.2;
+          wanted = zoom >= pilotFloor && !map.isMoving() ? [activePilot] : [];
         } else {
           wanted = [...visible, ...warm].filter(name => !CITY_PILOTS[name]);
         }
