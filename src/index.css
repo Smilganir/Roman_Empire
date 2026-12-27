@@ -116,10 +116,10 @@ select {
   height: 100%;
 }
 
-/* Keep persistent controls off the plotting surface without shrinking the map camera. */
+/* Continue the map behind the desktop controls. The camera keeps the original fit inset. */
 .empire-map {
   position: absolute;
-  inset: var(--map-toolbar-lane) 0 0;
+  inset: 0;
 }
 
 .year-block {
@@ -131,6 +131,7 @@ select {
   text-align: center;
   width: min(380px, 70%);
   pointer-events: none;
+  text-shadow: 0 0 3px #fffdf8, 0 0 6px #fffdf8, 0 0 6px #fffdf8;
 }
 
 .year-row {
@@ -1033,6 +1034,7 @@ select {
     transform: none;
     width: 100%;
     padding: 8px;
+    text-shadow: none;
     background: rgba(255, 255, 255, 0.9);
   }
 
@@ -1197,7 +1199,7 @@ select {
 
 .empire-camera-tools {
   position: absolute;
-  top: calc(12px - var(--map-toolbar-lane));
+  top: 12px;
   left: 12px;
   z-index: 5;
   display: flex;
@@ -1279,7 +1281,7 @@ select {
 .city-identity {
   position: absolute;
   z-index: 2;
-  top: 12px;
+  top: calc(12px + var(--map-toolbar-lane));
   right: 12px;
   max-width: calc(100% - 150px);
   padding: 6px 9px;
@@ -1362,7 +1364,7 @@ select {
 @media (max-width: 760px) {
   .empire-map[data-city-story="true"] .empire-camera-tools { flex-direction: column; align-items: flex-start; }
 }
-.city3d-status { top: 56px; }
+.city3d-status { top: calc(56px + var(--map-toolbar-lane)); }
 .map-relief-credit a { color: inherit; }
 @media (min-width: 901px) {
   .map-relief-credit.aqueduct-relief-credit { bottom: 34px; }
@@ -1663,7 +1665,10 @@ select {
     display: grid;
     grid-template-columns: minmax(144px, max-content) minmax(0, 330px) 1fr;
     grid-template-rows: auto minmax(180px, 1fr);
-    min-height: calc(100svh - var(--landscape-timeline));
+    /* After the timeline scrolls away, the toolbar and map fill the window.
+       Let the map gain height when the mobile browser's own bars retract. */
+    min-height: 100svh;
+    min-height: 100dvh;
     column-gap: 8px;
     background: #f7f7f7;
   }
