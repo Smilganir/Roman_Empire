@@ -9,6 +9,7 @@ export async function loadPilotLandscape(name: string): Promise<PilotLandscape |
   if (name === "Ephesus") return (await import("./landscapeEphesus")).default;
   if (name === "Lepcis Magna") return (await import("./landscapeLepcis")).default;
   if (name === "Caesarea Maritima") return (await import("./landscapeCaesarea")).default;
+  if (name === "Ostia") return (await import("./landscapeOstia")).default;
   return undefined;
 }
 
