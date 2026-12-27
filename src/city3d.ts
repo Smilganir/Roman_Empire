@@ -168,6 +168,9 @@ function addTimelineData(scene: CityScene) {
     return ring.map(([x, y]) => [lon + (x - lon) * factor, lat + (y - lat) * factor]);
   };
   const annotate = (feature: GeoJSON.Feature): GeoJSON.Feature[] => {
+    // Anything already recorded as post-117 context is not shown at all: the scene
+    // hides what did not exist yet instead of greying it.
+    if (feature.properties?.later === true) return [];
     const entry = byName.get(feature.properties?.name);
     if (!entry || entry.mass) return []; // Undated or replaced by a dated form below.
     const annotated = { ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false } };
@@ -291,12 +294,15 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   }
   const buried = sceneId("city3d-buried-site", name);
   if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
+  // Pompeii after the eruption: the excavated footprints stand in for the town.
+  const ruins = sceneId("city3d-ruins", name);
+  if (map.getLayer(ruins)) map.setLayoutProperty(ruins, "visibility", standing ? "none" : "visible");
 }
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -389,6 +395,14 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     add("city3d-city-boundary", scene.boundary);
     addLayer({ id: id("city3d-buried-site"), type: "line", source: id("city3d-city-boundary"),
       layout: { visibility: "none" }, paint: { "line-color": "#8d5c36", "line-width": 2.5, "line-dasharray": [2, 1.5] } });
+    if (scene.osmBuildings?.features.length) {
+      // The excavated footprints are what the site is after AD 79, so the buried
+      // state shows the ruins rather than an empty outline.
+      add("city3d-ruins", scene.osmBuildings);
+      addLayer({ id: id("city3d-ruins"), type: "fill-extrusion", source: id("city3d-ruins"),
+        layout: { visibility: "none" },
+        paint: { "fill-extrusion-color": "#c0ab90", "fill-extrusion-height": 1.8, "fill-extrusion-opacity": 0.9 } });
+    }
   }
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
     addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
@@ -414,7 +428,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     source: id("city3d-landmarks"),
     filter: byYear.landmarks,
     paint: {
-      "fill-extrusion-color": ["case", ["boolean", ["get", "later"], false], "#aeadac", ["coalesce", ["get", "stone"], landmarkTone]],
+      "fill-extrusion-color": ["coalesce", ["get", "stone"], landmarkTone],
       "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]],
       "fill-extrusion-opacity": 1,
@@ -426,7 +440,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     filter: byYear.labels,
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 2.3, 16, 2.8],
-      "circle-color": ["case", ["boolean", ["get", "later"], false], "#5e5a52", "#773f27"],
+      "circle-color": "#773f27",
       "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
     },
   });
@@ -459,7 +473,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
     },
     paint: {
-      "text-color": ["case", ["boolean", ["get", "later"], false], "#5e5a52", "#3b2d1c"],
+      "text-color": "#3b2d1c",
       "text-halo-color": "#fffaf0",
       "text-halo-width": 1.6,
     },

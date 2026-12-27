@@ -120,7 +120,7 @@ export function applyCorrections(data: AppData): AppData {
     events: events.filter((_, index) => !removedEvents.has(index)),
     timeline,
     stats,
-    stepperYears: stepperYears(timeline),
+    stepperYears: stepperYears(timeline, provinces.features.map((feature) => feature.properties.cleanYear)),
     storyCheckpoints: data.storyCheckpoints,
     storyStatusNotes: data.storyStatusNotes,
   };
@@ -160,10 +160,17 @@ function applyCaptions(timeline: TimelineRow[]): TimelineRow[] {
   return rows;
 }
 
-function stepperYears(timeline: TimelineRow[]): number[] {
+function stepperYears(timeline: TimelineRow[], provinceYears: (number | null)[]): number[] {
   const years = new Set<number>(YEAR_VALUES);
   for (const row of timeline) {
     if (row.eventTitle) years.add(Math.trunc(row.cleanYear));
+  }
+  // Every corrected province date needs its own step and tick, or the timeline
+  // tooltip would name a year the axis cannot reach.
+  for (const year of provinceYears) {
+    if (year != null && Number.isFinite(year) && year >= YEAR_VALUES[0] && year <= YEAR_VALUES[YEAR_VALUES.length - 1]) {
+      years.add(Math.trunc(year));
+    }
   }
   years.add(68);
   return [...years].sort((a, b) => a - b);

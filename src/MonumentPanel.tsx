@@ -19,7 +19,7 @@ export default function MonumentPanel({ scene, year, onZoom }: { scene: CityScen
         <span className="monument-year">{yearDisplay(year)}</span>
       </div>
       <p className="monument-caption">
-        {yearIsAfterEruption ? <>Buildings hidden from the <a href={pompeiiEruption} target="_blank" rel="noreferrer">AD 79 eruption</a>.</> :
+        {yearIsAfterEruption ? <>Ruins after the <a href={pompeiiEruption} target="_blank" rel="noreferrer">AD 79 eruption</a>: excavated footprints, no standing city.</> :
           <>Illustrative massing · {visibleCount} of {monuments.length} shown</>}
       </p>
       <div className="monument-pills" aria-label="Monument dates">
@@ -48,9 +48,9 @@ export default function MonumentPanel({ scene, year, onZoom }: { scene: CityScen
         <summary>Map key, limits and credits</summary>
         <div className="monument-method">
           <p>Monuments appear at their listed openings, dedications or approximate building phases. If a source gives a range, its later end is used when possible. This is not a day-by-day reconstruction.</p>
-          <p>Clay: dated monuments, some on mapped outlines, others on schematic site plans. Light tan: mapped but undated building outlines. Darker brown: simulated city blocks. Heights and most shapes are approximate. Unscheduled landmarks are omitted here; walls and the city edge are fixed context, not dated to the selected year.</p>
+          <p>Clay: dated monuments, some on mapped outlines, others on schematic site plans. Light tan: mapped but undated building outlines. Darker brown: simulated city blocks, thinned for readability, so their density is illustrative and not a count of ancient buildings. Heights and most shapes are approximate. Undated landmarks and the city edge are fixed context, not dated to the selected year; anything built after AD 117 is left out of the scene.</p>
           {scene.name === "Roma" && <p>Rome's illustrative outline uses the later Aurelian circuit, not the boundary of the city in the selected year.</p>}
-          {scene.name === "Pompeii" && <p>From AD 79 the standing-city massing is hidden. This follows the main map’s annual rule that a city is no longer shown in the year it ends. The 3D scene can still be opened from the city picker to inspect earlier dates.</p>}
+          {scene.name === "Pompeii" && <p>From AD 79 the standing city is replaced by the excavated footprints, drawn flat: the site as ruins, not a town. Before AD 79 the massing shows the living city.</p>}
           <p>Water, hill shading and greenery use the modern basemap. Nearby scenes, unless they have their own dated monuments, are illustrative fixed views.</p>
           <p className="city3d-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a> · OpenFreeMap · OpenMapTiles · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen relief sources</a></p>
         </div>

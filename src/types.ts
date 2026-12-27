@@ -34,6 +34,8 @@ export interface City {
   country: string | null;
   startDate: number | null;
   endDate?: number | null;
+  /** Year the site was destroyed. The town stays on the map from here on, shown as ruins. */
+  ruinFrom?: number | null;
   historyNote?: string;
   displayName?: string;
   lon: number | null;
