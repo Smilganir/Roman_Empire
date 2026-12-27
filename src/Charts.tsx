@@ -49,6 +49,7 @@ export function EmperorsArea({
     .map(([name, value]) => ({ name, label: name === "Rome" ? REPUBLIC_DISPLAY_LABEL : name, value }));
 
   const max = 2_000_000;
+  const [open, setOpen] = useState(true);
   const [tip, setTip] = useState<{
     name: string;
     area: string;
@@ -75,10 +76,17 @@ export function EmperorsArea({
   }
 
   return (
-    <div className="emperors-card">
+    <div className="emperors-card" data-collapsed={!open}>
+      <button type="button" className="card-collapse" aria-expanded={open}
+        aria-label={open ? "Collapse the areas list" : "Expand the areas list"}
+        title={open ? "Collapse the areas list" : "Expand the areas list"}
+        onClick={() => setOpen(on => !on)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+      </button>
       <h2>
         Area of attributed map shapes <span style={{ fontSize: 12 }}>(km²)</span>
       </h2>
+      <div hidden={!open}>
       <div style={{ borderTop: "1px solid #ccc", marginBottom: 6 }} />
       {rows.map((r) => {
         const dim = Boolean(highlight.emperor && highlight.emperor !== r.name);
@@ -144,6 +152,7 @@ export function EmperorsArea({
           </button>
         );
       })}
+      </div>
       {tip && (
         <VizTooltip x={tip.x} y={tip.y}>
           <TipRows
@@ -189,6 +198,7 @@ export function RoadsPie({
         onSlice={onClass}
         format={formatRoadK}
       />
+      <div className="donut-foot" aria-hidden="true" />
     </div>
   );
 }
@@ -226,6 +236,10 @@ export function AreaPie({
         onSlice={onGroup}
         format={formatAreaPie}
       />
+      <div className="donut-foot">
+        <span className="donut-foot-swatch" aria-hidden="true" />
+        <span>Hatched teal: land with no dated ruler</span>
+      </div>
     </div>
   );
 }
@@ -359,6 +373,7 @@ function Donut<Key extends string>({
 }
 
 export function SizeLegend() {
+  const [open, setOpen] = useState(true);
   const items = [
     { n: "0", d: 4 },
     { n: "5", d: 11 },
@@ -367,14 +382,22 @@ export function SizeLegend() {
     { n: "17.83", d: 18 },
   ];
   return (
-    <div className="legend-size">
-      <div>Cities Area (km²)</div>
-      {items.map(({ n, d }) => (
-        <div key={n}>
-          <span className="dot" style={{ width: d, height: d }} />
-          {n}
-        </div>
-      ))}
+    <div className="legend-size" data-collapsed={!open}>
+      <button type="button" className="card-collapse" aria-expanded={open}
+        aria-label={open ? "Collapse the city size legend" : "Expand the city size legend"}
+        title={open ? "Collapse the city size legend" : "Expand the city size legend"}
+        onClick={() => setOpen(on => !on)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
+      </button>
+      <div hidden={!open}>
+        <div>Cities Area (km²)</div>
+        {items.map(({ n, d }) => (
+          <div key={n}>
+            <span className="dot" style={{ width: d, height: d }} />
+            {n}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
