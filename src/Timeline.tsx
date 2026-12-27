@@ -230,6 +230,14 @@ export default function Timeline({
   }
 
   const cursorX = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
+  // A selected era stays fully lit up to its end: the mask that fades the
+  // timeline after the current year moves to the era boundary, and the era's
+  // own medal and event dots read as active. The year pin itself does not move.
+  const activeIndex = highlight.dynastyOrder ? DYNASTIES.findIndex(d => d.order === highlight.dynastyOrder) : -1;
+  const activeEra = activeIndex >= 0 ? DYNASTIES[activeIndex] : undefined;
+  const activeEnd = activeEra ? (DYNASTIES[activeIndex + 1]?.year ?? RULE_MAX) : undefined;
+  const activeStart = activeEra?.year;
+  const cutX = activeEnd != null ? TRACK_INSET + REIGN_TRACK_WIDTH * pct(activeEnd) / 100 : cursorX;
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const axis = axisRef.current;
@@ -264,7 +272,7 @@ export default function Timeline({
       <div ref={scrollRef} className="timeline-scroll" data-following={canFollow && !!arrowFocus}>
         <div className="timeline-scroll-rail"><div className="timeline-board" ref={boardRef}>
           <div className="timeline-layers" style={year < RULE_MAX
-            ? { "--timeline-cut": `${cursorX}px` } as CSSProperties : undefined}>
+            ? { "--timeline-cut": `${cutX}px` } as CSSProperties : undefined}>
           <div
             className="timeline-track"
             ref={axisRef}
@@ -292,7 +300,9 @@ export default function Timeline({
               return (
                 <span
                   key={y}
-                  className={`axis-tick${mapped ? " axis-tick-mapped" : ""}`}
+                  className={`axis-tick${mapped ? " axis-tick-mapped" : ""}${activeStart != null
+                    ? (y < activeStart || y > (activeEnd ?? RULE_MAX) ? " tick-outside" : " tick-inside")
+                    : ""}`}
                   style={{ left: `${pct(y)}%` }}
                   data-tick-year={y}
                   {...hoverProps(node)}
@@ -340,7 +350,7 @@ export default function Timeline({
                 <button
                   key={d.order}
                   type="button"
-                  className={`dynasty-mark${dim ? " dim" : ""}`}
+                  className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}`}
                   style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
                   onClick={(ev) => {
                     ev.stopPropagation();

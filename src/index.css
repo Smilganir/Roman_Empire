@@ -613,6 +613,28 @@ select {
 .reign.dim {
   opacity: 0.32;
 }
+/* The selected era reads as active: full-strength medal with a warm halo, a
+   darker label, and its own event dots slightly enlarged. */
+.dynasty-mark.active {
+  opacity: 1;
+  z-index: 4;
+}
+.dynasty-mark.active .dynasty-label {
+  color: #5d2b23;
+  font-weight: 700;
+}
+.dynasty-mark.active .dynasty-medal img {
+  filter: drop-shadow(0 0 3px #c08a3e) drop-shadow(0 0 7px #c08a3e88);
+}
+.dynasty-mark.active .dynasty-medal b {
+  color: #fffdf6;
+}
+.axis-tick.tick-outside {
+  opacity: 0.3;
+}
+.axis-tick.tick-inside .axis-map-event {
+  transform: scale(1.35);
+}
 
 .dynasty-medal {
   position: relative;

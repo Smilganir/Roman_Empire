@@ -105,6 +105,19 @@ export function styleReliefAcrossTerritory(map: Map) {
 const MAJOR_CITIES = ["London", "Tunis", "Milan", "Rome", "Istanbul", "Alexandria", "Antakya", "Córdoba"];
 const EXTRA_CITIES = ["Athens", "Tarragona", "Lyon", "Thessaloniki", "Lebda"];
 const DETAIL_LAYERS = ["cities", "city-labels", "province-label", "legion-label"];
+// The settlements / major-cities split applies to the globe view too. The
+// flags live here so a style pass can pick them up without threading props
+// through every call site.
+let cityGroups = { settlements: true, major: true };
+export function setObliqueCityGroups(settlements: boolean, major: boolean) {
+  cityGroups = { settlements, major };
+}
+function cityGroupFilter() {
+  return ["any",
+    ["all", ["!", ["get", "central"]], cityGroups.settlements],
+    ["all", ["get", "central"], cityGroups.major]] as unknown as FilterSpecification;
+}
+
 export function styleObliqueMapDetails(map: Map, show: boolean) {
   for (const id of DETAIL_LAYERS) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", show ? "none" : "visible");
@@ -140,10 +153,10 @@ export function styleObliqueMapDetails(map: Map, show: boolean) {
     });
   }
   // Exclude modern names that coincide with other ancient sites in the dataset.
-  const keep = ["all", filter, ["get", "obliqueLandmark"], ["!=", ["get", "ancient"], "Roma"]] as unknown as FilterSpecification;
+  const keep = ["all", filter, ["get", "obliqueLandmark"], ["!=", ["get", "ancient"], "Roma"], cityGroupFilter()] as unknown as FilterSpecification;
   // Keep all date-eligible city points; select labels separately to avoid clutter.
   map.setFilter("oblique-city-labels", keep);
-  map.setFilter("oblique-city-points", ["!=", ["get", "ancient"], "Roma"]);
+  map.setFilter("oblique-city-points", ["all", ["!=", ["get", "ancient"], "Roma"], cityGroupFilter()] as unknown as FilterSpecification);
 }
 
 export function styleOverviewRoads(map: Map, show: boolean, selected?: string | null) {

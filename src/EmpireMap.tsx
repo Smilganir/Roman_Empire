@@ -4,10 +4,10 @@ import CityCatalogue, { CityCatalogueMobile, cityCatalogueName } from "./CityCat
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
-import { frameObliqueEmpire, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
+import { frameObliqueEmpire, setObliqueCityGroups, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
 import { cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
-import type { CameraOptions } from "maplibre-gl";
+import type { CameraOptions, FilterSpecification } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
@@ -254,7 +254,12 @@ export default function EmpireMap({
   const cityRoadsVisible = useRef(roadsVisible);
   cityRoadsVisible.current = roadsVisible;
   const [mountainsVisible, setMountainsVisible] = useState(true);
-  const [citiesVisible, setCitiesVisible] = useState(true);
+  // Two independent city layers: every ordinary settlement, and the curated
+  // major cities with their medallions. The combined value still gates the
+  // hit-testing and the "any city layer on" checks below.
+  const [settlementsVisible, setSettlementsVisible] = useState(true);
+  const [majorCitiesVisible, setMajorCitiesVisible] = useState(true);
+  const citiesVisible = settlementsVisible || majorCitiesVisible;
   const citiesVisibility = useRef(citiesVisible);
   citiesVisibility.current = citiesVisible;
   const [aqueductOverview, setAqueductOverview] = useState(true);
@@ -1344,13 +1349,28 @@ export default function EmpireMap({
         const flatOnly = id === "cities" || id === "city-labels";
         setVisible(id, citiesVisible && (onGlobe ? oblique : !flatOnly || !oblique));
       }
+      // The two city layers share one source, so the split is a filter rather
+      // than a visibility switch: settlements are the ordinary places, major
+      // cities are the curated medallion set. Rome's badge follows the major
+      // cities. The globe view keeps the combined behaviour (see empireOblique).
+      const cityGroups = ["any",
+        ["all", ["!", ["get", "central"]], settlementsVisible],
+        ["all", ["get", "central"], majorCitiesVisible]] as unknown as FilterSpecification;
+      if (map.getLayer("cities")) map.setFilter("cities", cityGroups);
+      if (map.getLayer("city-labels")) map.setFilter("city-labels", cityGroups);
+      if (!focused && !majorCitiesVisible) {
+        setVisible("roma-coin", false);
+        setVisible("roma-label", false);
+      }
+      setObliqueCityGroups(settlementsVisible, majorCitiesVisible);
+      if (oblique && !focused) styleObliqueMapDetails(map, true);
       refreshScene.current();
     };
 
     if (map.getSource("cities") || map.isStyleLoaded()) apply();
     else map.once("load", apply);
     return () => { map.off("load", apply); };
-  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, citiesVisible, eventsVisible, oblique]);
+  }, [provinces, roads, cities, events, year, highlight, empGroup, lateGap, active3D, polygonsVisible, roadsVisible, settlementsVisible, majorCitiesVisible, eventsVisible, oblique]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1630,10 +1650,15 @@ export default function EmpireMap({
             <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
             <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
             <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
-            <LayerSwitch label="Cities" checked={citiesVisible} onChange={() => {
+            <LayerSwitch label="Settlements" checked={settlementsVisible} onChange={() => {
               cityRequest.current++;
               hoverRefs.current.onDismissMapTip();
-              setCitiesVisible(on => !on);
+              setSettlementsVisible(on => !on);
+            }} />
+            <LayerSwitch label="Major cities" checked={majorCitiesVisible} onChange={() => {
+              cityRequest.current++;
+              hoverRefs.current.onDismissMapTip();
+              setMajorCitiesVisible(on => !on);
             }} />
             <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
             <LayerSwitch label="Events" checked={eventsVisible} onChange={() => {
