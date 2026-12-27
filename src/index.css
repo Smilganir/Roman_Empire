@@ -401,22 +401,15 @@ select {
 /* Collapsed, the legend's bare chevron must clear the credits line under it. */
 .legend-size[data-collapsed="true"] { bottom: 62px; }
 
-/* The two bottom-left stat cards are left-anchored, so they mirror the layer
-   panel directly: chevron outside the right edge, and on collapse it travels to
-   the left screen margin. Their footprint stays, so the pair never reflows. */
+/* The two bottom-left stat cards share one chevron (round 15). It sits outside
+   the right edge of the pair, and on collapse both cards fold together while the
+   bare chevron travels to the left screen margin, mirroring the layer panel. */
 .donut-card { overflow: visible; }
-.donut-card .card-collapse { top: 0; left: auto; right: -35px; }
-.donut-card[data-collapsed="true"] {
-  background: none;
-  box-shadow: none;
-  pointer-events: none;
-}
-.donut-card[data-collapsed="true"]::before { display: none; }
-.donut-card[data-collapsed="true"] .card-collapse {
-  pointer-events: auto;
-  right: auto;
-  left: 0;
-}
+.pies-cards { display: flex; gap: 10px; }
+/* display:flex would beat the hidden attribute, so the collapsed pair hides explicitly. */
+.pies[data-collapsed="true"] .pies-cards { display: none; }
+.pies > .card-collapse { top: 0; left: auto; right: -35px; }
+.pies[data-collapsed="true"] > .card-collapse { right: auto; left: 0; }
 
 .donut-label:disabled { cursor: default; }
 
