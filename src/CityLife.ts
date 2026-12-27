@@ -22,6 +22,7 @@ const vertex = `#version 300 es
 uniform mat4 u_mvp;
 uniform float u_time;
 uniform float u_px;
+uniform float u_bias;
 layout(location=0) in vec2 a_corner;
 layout(location=1) in vec3 a_pos;
 layout(location=2) in vec3 a_col;
@@ -32,7 +33,10 @@ void main() {
   vec4 clip = u_mvp * vec4(a_pos.x + sway, a_pos.y, a_pos.z, 1.0);
   // Figures are tall and thin: full u_px of height, a third of it across.
   clip.xy += vec2((a_corner.x - 0.5) * 0.34, a_corner.y) * u_px * clip.w;
+  // The Colosseum mesh pushes itself toward the camera to clear the modern ground;
+  // match and slightly exceed it, or the figures sink behind the seat surface.
   gl_Position = clip;
+  gl_Position.z -= gl_Position.w * u_bias;
   v_col = a_col;
 }`;
 const fragment = `#version 300 es
@@ -44,7 +48,8 @@ void main() { outColor = vec4(v_col, 1.0); }`;
 type Buffers = {
   program: WebGLProgram; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[];
   shaders: WebGLShader[]; mvp: WebGLUniformLocation | null;
-  time: WebGLUniformLocation | null; px: WebGLUniformLocation | null; count: number;
+  time: WebGLUniformLocation | null; px: WebGLUniformLocation | null;
+  bias: WebGLUniformLocation | null; count: number;
 };
 
 const TUNICS: [number, number, number][] = [
@@ -130,6 +135,7 @@ function build(gl: WebGL2RenderingContext): Buffers {
     mvp: gl.getUniformLocation(program, "u_mvp"),
     time: gl.getUniformLocation(program, "u_time"),
     px: gl.getUniformLocation(program, "u_px"),
+    bias: gl.getUniformLocation(program, "u_bias"),
   };
 }
 
@@ -163,6 +169,7 @@ export function lifeLayer(map: Map): CustomLayerInterface {
       gl.uniformMatrix4fv(gpu.mvp, false, mvp);
       gl.uniform1f(gpu.time, step);
       // Screen-size scale: about 3 px per figure at the gate zoom, growing gently.
+      gl.uniform1f(gpu.bias, 0.0032);
       gl.uniform1f(gpu.px, Math.min(0.014, 0.0053 * Math.pow(2, map.getZoom() - MIN_ZOOM)));
       gl.bindVertexArray(gpu.vao);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, gpu.count);
