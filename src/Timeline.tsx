@@ -485,7 +485,16 @@ export default function Timeline({
             </button>
           </div>
           </div>
-          <span className="axis-pin" style={{ left: cursorX }} title={String(year)}>
+          <span
+            className="axis-pin"
+            style={{
+              left: cursorX,
+              // Keep the label inside the strip at either end, where it would otherwise
+              // run over the end-of-rail arrow.
+              transform: pct(year) > 97 ? "translateX(-100%)" : pct(year) < 3 ? "translateX(0)" : "translateX(-50%)",
+            }}
+            title={String(year)}
+          >
             {Math.abs(year)} {year < 0 ? "BC" : "AD"}
           </span>
         </div></div>
