@@ -324,33 +324,41 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     pad([oval(0,-d*.18,w*.21,d*.10)]);
     if (form === "theatre") add([rect(0,-d*.32,w*.33,d*.074)],height*.68);
   } else if (form === "circus") {
-    // Chariot circus: long arena, tiered banks on the long sides and the curved
-    // end, a central spina with obelisks, and starting gates at the open end.
-    const trackHalf = w * 0.34, halfD = d * 0.5;
-    const trackRing = (half: number, reach: number) => {
-      const straight = reach - half;
-      return [[-half, -straight], [half, -straight], [half, straight],
-        ...Array.from({ length: 19 }, (_, i) => {
-          const a = (i + 1) * Math.PI / 19;
-          return [half * Math.cos(a), straight + half * Math.sin(a)];
-        })];
-    };
+    // A chariot circus on the real plan: two near-parallel straights, one
+    // semicircular end, and a straight open end closed by the starting gates.
+    // Every tier shares that same open end, so the arena cannot flare.
+    const halfW = w * 0.30;              // track half-width
+    const west = -d * 0.46;              // the straight, open (starting) end
+    const curve = d * 0.46 - halfW;      // centre of the semicircular end
+    const horseshoe = (half: number) => [
+      [-half, west] as number[],
+      ...Array.from({ length: 25 }, (_, i) => {
+        const a = Math.PI - i * Math.PI / 24;
+        return [half * Math.cos(a), curve + half * Math.sin(a)];
+      }),
+      [half, west] as number[],
+    ];
     const pave = "#e7d8b6", seat = "#d5bd93", rim = "#c8ab7e";
-    add([trackRing(trackHalf, halfD)], 0.4, 0, "track");
-    for (let i = 0; i < 4; i++) {
-      const inner = trackRing(trackHalf + i * (w * 0.045), halfD - 2 + i * (w * 0.03));
-      const outer = trackRing(trackHalf + (i + 1) * (w * 0.045), halfD - 2 + (i + 1) * (w * 0.03));
-      add([[...outer, ...inner.slice().reverse(), outer[0]]], height * (i + 1) / 5, 0, "landmark", i % 2 ? seat : pave);
+    add([horseshoe(halfW)], 0.4, 0, "track");
+    const tiers = 6, bank = w * 0.5 - halfW;
+    for (let i = 0; i < tiers; i++) {
+      const inner = horseshoe(halfW + bank * i / tiers);
+      const outer = horseshoe(halfW + bank * (i + 1) / tiers);
+      add([[...outer, ...inner.slice().reverse(), outer[0]]], height * (i + 1) / tiers, 0, "landmark", i % 2 ? seat : pave);
     }
-    // Outer arcade and the roofed rim of the seating.
-    add([[...trackRing(trackHalf + w * 0.215, halfD + 1), ...trackRing(trackHalf + w * 0.18, halfD).slice().reverse()]], height, 0, "landmark", rim);
-    // Spina down the middle, with obelisks and turning posts.
-    add([rect(0, d * 0.02, 3.4, d * 0.27)], 1.9, 0, "landmark", pave);
-    for (const y of [-d * 0.2, d * 0.24]) add([rect(0, y, 1.6, 1.6)], height * 1.35, 1.9, "landmark", "#efe4c8");
-    for (const y of [-d * 0.27, d * 0.31]) add([oval(0, y, 3.2, 2.4, 8)], 3.4, 0, "landmark", pave);
-    // Starting gates across the open end.
-    for (let i = -3; i <= 3; i++) add([rect(i * w * 0.052, -halfD + 4, w * 0.014, 2.4)], height * 0.62, 0, "landmark", pave);
-    add([rect(0, -halfD + 4, w * 0.19, 1.6)], height * 0.7, height * 0.6, "landmark", rim);
+    // Roofed outer arcade above the top tier of seats.
+    const rimOuter = horseshoe(halfW + bank), rimInner = horseshoe(halfW + bank - 3.4);
+    add([[...rimOuter, ...rimInner.slice().reverse(), rimOuter[0]]], height + 3.2, height, "landmark", rim);
+    // Spina down the middle of the track, with obelisks and turning posts.
+    const mid = (west + curve) / 2, spine = (curve - west) * 0.30;
+    add([rect(0, mid, 3.6, spine)], 2.2, 0, "landmark", pave);
+    for (const y of [mid - spine, mid + spine]) add([oval(0, y, 3.9, 3.1, 10)], 3.6, 0, "landmark", pave);
+    for (const y of [mid - spine * 0.42, mid + spine * 0.46]) add([rect(0, y, 1.7, 1.7)], height * 1.25, 2.2, "landmark", "#efe4c8");
+    // Starting gates: a roofed block across the straight open end, with the
+    // individual carceres in front of it.
+    add([rect(0, west + 5, halfW + 7, 5)], height * 0.62, 0, "landmark", pave);
+    add([rect(0, west + 5, halfW + 5, 3.2)], height * 0.74, height * 0.6, "landmark", rim);
+    for (let i = -5; i <= 5; i++) if (i) add([rect(i * halfW * 0.17, west - 1.5, halfW * 0.05, 1.8)], height * 0.46, 0, "landmark", pave);
   } else if (form === "hippodrome") {
     // An elongated race track with a curved southern end and straight northern
     // starting gates. Deliberately omit the spina from the Herodian phase.

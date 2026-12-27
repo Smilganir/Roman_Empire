@@ -385,9 +385,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     add("city3d-aqueduct-anchors", {
       type: "FeatureCollection", features: scene.aqueducts.features.map(route => {
         const path = route.geometry.coordinates;
-        // Select an actual point on the route near its spatial middle, regardless of vertex density.
-        const middle = [(path[0][0] + path[path.length - 1][0]) / 2, (path[0][1] + path[path.length - 1][1]) / 2];
-        const distance = ([x, y]: GeoJSON.Position) => (x - middle[0]) ** 2 + (y - middle[1]) ** 2;
+        // Anchor the label on the route vertex nearest the city, so the aqueduct
+        // can be found from the city view instead of only far out in the hills.
+        const [cx, cy] = scene.center;
+        const distance = ([x, y]: GeoJSON.Position) => ((x - cx) * Math.cos(cy * Math.PI / 180)) ** 2 + (y - cy) ** 2;
         const coordinates = path.reduce((best, p) => distance(p) < distance(best) ? p : best);
         return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
       }),

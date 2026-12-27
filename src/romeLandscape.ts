@@ -74,7 +74,7 @@ export function romeTreeCollection(scene: CityScene): GeoJSON.FeatureCollection<
   const xs = rim.map((p: Position) => p[0]), ys = rim.map((p: Position) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
-  const target = 1500;
+  const target = 2000;
   for (let attempt = 0; attempt < 26000 && features.length < target; attempt++) {
     const p: Position = [x0 + rng() * (x1 - x0), y0 + rng() * (y1 - y0)];
     if (!pointInRing(p[0], p[1], rim) || holes.some(ring => pointInRing(p[0], p[1], ring))) continue;
@@ -109,7 +109,7 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
       const kx = 111320 * Math.cos(ay * Math.PI / 180), ky = 110540;
       const dx = (bx - ax) * kx, dy = (by - ay) * ky;
       const length = Math.hypot(dx, dy);
-      const steps = Math.max(1, Math.round(length / 34));
+      const steps = Math.max(1, Math.round(length / 15));
       const angle = Math.atan2(dx, dy);
       const cos = Math.cos(angle), sin = Math.sin(angle);
       for (let s = 0; s < steps; s++) {
@@ -117,10 +117,11 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
         const toRing = (hx: number, hy: number): Position[] => [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy], [-hx, -hy]]
           .map(([x, y]) => [lon + (x * cos + y * sin) / kx, lat + (-x * sin + y * cos) / ky]);
-        const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#e2d2ad", aqueduct: true };
-        // Piers and the channel above them read as an arcade from the city view.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.4, 3.4)] }, properties: { ...base, base: 0, height: 13 } });
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.6, 7.4)] }, properties: { ...base, base: 13, height: 2.4 } });
+        const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#dcc9a0", aqueduct: true };
+        // Tall piers carrying the channel: at 20 m the arcade reads from the
+        // city view instead of sinking into the hillside behind it.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.7, 4.2)] }, properties: { ...base, base: 0, height: 20 } });
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [toRing(2.9, 8.4)] }, properties: { ...base, base: 20, height: 2.6 } });
       }
     }
   }

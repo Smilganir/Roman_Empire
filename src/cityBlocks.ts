@@ -32,7 +32,10 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // result is a visual approximation, not a population or building count.
   const density = 260 + 25 * Math.log2(1 + area / 0.25);
   const styled = !!pilot || textured;
-  const target = Math.min(textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1)));
+  // Rome is drawn as a packed city: more blocks, a tighter grid and fewer
+  // street breaks than the other settlements.
+  const packed = scene.name === "Roma";
+  const target = Math.min(packed ? 9000 : textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1) * (packed ? 2.1 : 1)));
   const rng = visualRandom(scene.name);
   const angle = pilot ? pilot.rotation * Math.PI / 180 : rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -54,7 +57,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
-  const spacing = Math.max(pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (pilot ? 0.72 : 0.64));
+  const spacing = Math.max(packed ? 11 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.52 : pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
@@ -65,7 +68,8 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
-      if (pilot ? (row % 5 === 0 || column % 7 === 0 || ((row+2) % 11 === 0 && column % 3 === 0))
+      if (packed ? (row % 9 === 0 || column % 11 === 0 || ((row+3) % 17 === 0 && column % 4 === 0))
+                : pilot ? (row % 5 === 0 || column % 7 === 0 || ((row+2) % 11 === 0 && column % 3 === 0))
                 : row % 5 === 0 || column % 6 === 0) continue;
       const x = (column + (rng() - 0.5) * 0.18) * spacing;
       const y = (row + (rng() - 0.5) * 0.18) * spacing;
