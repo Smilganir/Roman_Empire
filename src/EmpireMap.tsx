@@ -47,6 +47,7 @@ const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
 const CITY_FOCUS_PITCH = 53;
+const CITY_PILOT_FLOOR = CITY3D_ZOOM - 0.1;
 // MapLibre's public setter merges keys instead of clearing them. An omitted original
 // style value means the documented default, so restore those keys explicitly.
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
@@ -804,7 +805,6 @@ export default function EmpireMap({
         const pinned = focus.current?.name;
         const primary = pinned ?? lastPublished[0]?.name;
         const nearest = plottedCities.current.flatMap((city) => {
-          if (zoom < 11.65 && city.ancient !== pinned) return [];
           // At a low angle the map corner rays can miss the elevated ground.
           // Keep the explicitly chosen, date-eligible site loaded regardless.
           if (city.ancient === pinned) return [{ name: city.ancient, distance: 0, inView: true, warm: true }];
@@ -824,15 +824,15 @@ export default function EmpireMap({
         visible = nearest.filter((city) => city.inView).slice(0, 8).map((city) => city.name);
         const warm = nearest.filter((city) => city.warm && !city.inView).slice(0, MAX_BUFFER_SCENES).map((city) => city.name);
         const activePilot = pinned ?? visible[0];
-        if (activePilot && CITY_PILOTS[activePilot]) {
-          // A curated city keeps its blocks and monuments for as long as the city
-          // view itself is up, so zooming out never leaves bare terrain where the
-          // city was. Other pilots only load once the camera is close enough.
-          const pilotFloor = pinned === activePilot ? CITY3D_ZOOM - 0.1 : 13.2;
-          wanted = zoom >= pilotFloor && !map.isMoving() ? [activePilot] : [];
-        } else {
-          wanted = [...visible, ...warm].filter(name => !CITY_PILOTS[name]);
-        }
+        // The city view is on, so every city in the frame draws its own scene. A
+        // curated city you clicked still loads first, at the entry zoom; the rest
+        // wait for a slightly closer camera so the first frame is not eight scenes
+        // at once. This used to exclude the curated cities entirely until zoom
+        // 13.2, which left a band where the layout was on and the cities were bare.
+        const pilotFloor = pinned === activePilot ? CITY3D_ZOOM - 0.1 : CITY_PILOT_FLOOR;
+        wanted = zoom >= pilotFloor && !map.isMoving()
+          ? [...new Set([...(activePilot && CITY_PILOTS[activePilot] ? [activePilot] : []), ...visible, ...warm])]
+          : [];
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
         keep = new Set([...wanted, ...retained]);
       } else {
@@ -1675,7 +1675,7 @@ export default function EmpireMap({
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
-      {active3D && identity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
+      {active3D && cityIdentity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
         <div>{identity === "Pompeii" && !showMonumentAtYear("Pompeii", -Infinity, year) ? "Pompeii site" : (identityCity ? cityCatalogueName(identityCity) : CITY_MONUMENT_NAMES[identity] ?? cityLabel(identity))}</div>
         {shortStory && <><p>{shortStory.text}</p><a href={shortStory.source} target="_blank" rel="noreferrer">Story source</a></>}
         {canVisitVenue && cityVenue && <button type="button" className="city-venue-action" onClick={visitVenue}>{atVenue ? "Back to city" : cityVenue.caption}</button>}

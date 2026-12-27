@@ -1711,7 +1711,7 @@ select {
    Scroll beyond the map for the unchanged analysis cards. */
 .succession-close { display: none; }
 @media (max-width: 600px) and (orientation: portrait) {
-  .dash-fit { --portrait-header: 49px; --portrait-timeline: 169px; }
+  .dash-fit { --portrait-header: 49px; --portrait-timeline: 181px; }
   .dash-inner { grid-template-rows: var(--portrait-header) var(--portrait-timeline) auto auto; }
   .top-bar { align-items: center; padding: 0 7px; }
   .top-bar .icon-btn { width: 44px; height: 44px; padding: 3px; }
@@ -1720,7 +1720,7 @@ select {
 
   .timeline-wrap { padding: 0 6px; }
   .timeline-board { height: var(--portrait-timeline); }
-  .timeline-track { height: 72px; }
+  .timeline-track { top: 12px; height: 72px; }
   .dynasty-mark { top: 2px; transform: translateX(-16px); }
   .dynasty-medal { width: 32px; height: 32px; }
   .dynasty-medal b { font-size: 16px; }
@@ -1728,8 +1728,8 @@ select {
   .axis-tick { top: 42px; }
   .axis-bronze { top: 29px; }
   .axis-arrow { top: 34px; }
-  .axis-pin { top: 0; --pin-drop: 113px; height: 13px; padding: 0 5px; font: 700 8px/13px system-ui, sans-serif; }
-  .reign-row { top: 52px; height: 111px; }
+  .axis-pin { top: 0; --pin-drop: 125px; height: 13px; padding: 0 5px; font: 700 8px/13px system-ui, sans-serif; }
+  .reign-row { top: 64px; height: 111px; }
   .reign-bust-slot { top: 10px; height: 48px; }
   .reign-bust-guides { height: 62px; }
   .reign-band, .reign-bar-slot { top: 62px; height: 15px; }
