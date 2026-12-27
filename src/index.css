@@ -1110,6 +1110,7 @@ select {
     min-height: auto;
     height: auto;
     grid-template-rows: auto auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dash-bg {
@@ -1120,6 +1121,16 @@ select {
 
   .timeline-wrap {
     padding: 0 8px;
+  }
+
+  .pies-cards {
+    flex-wrap: wrap;
+  }
+
+  /* The collapse handle hangs outside the card on desktop; on a phone that
+     handle is what pushed the document past the viewport. */
+  .pies > .card-collapse {
+    right: 0;
   }
 
   .timeline-board {
