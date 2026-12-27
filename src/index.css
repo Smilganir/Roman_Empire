@@ -1264,19 +1264,23 @@ select {
 .map-stage:has([data-oblique="true"], [data-cities-visible="false"]) .legend-size { display: none; }
 .map-exit-city {
   min-height: 36px;
-  padding: 0 10px;
-  background: #fffaf1;
-  color: #633e28;
-  font: 600 13px/1 system-ui, sans-serif;
-  border: 1px solid #cab6a0;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
+  padding: 0 13px;
+  color: #171715;
+  font: 650 13px/1 system-ui, sans-serif;
+  background: linear-gradient(180deg, #e3e1dcd9, #fffef9ed);
+  border: 1px solid #fffffff0;
+  border-radius: 999px;
+  box-shadow: inset 0 2px 5px #40382e42, inset 0 -1px 1px #fff, 0 1px 3px #322a2029;
+  backdrop-filter: blur(7px);
+  white-space: nowrap;
   cursor: pointer;
 }
+.map-exit-city:hover { filter: brightness(.97); }
+.map-exit-city:active { filter: brightness(.92); }
 @media (max-width: 900px) {
   .map-exit-city { min-height: 44px; }
 }
-.map-exit-city:focus-visible { outline: 2px solid #8e582d; outline-offset: 1px; }
+.map-exit-city:focus-visible { outline: 2px solid var(--bordo); outline-offset: 2px; }
 .map-stage:has([data-buildings-active="true"]) :is(.legend-size, .territory-comparison, .event-title, .story-status-note) { display: none; }
 .city-identity {
   position: absolute;

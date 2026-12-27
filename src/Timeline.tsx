@@ -344,7 +344,12 @@ export default function Timeline({
                   style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
                   onClick={(ev) => {
                     ev.stopPropagation();
-                    onDynasty(highlight.dynastyOrder === d.order ? null : d.order);
+                    const next = highlight.dynastyOrder === d.order ? null : d.order;
+                    onDynasty(next);
+                    // Opening an era also moves the map to it, the way a click on
+                    // the track moves it to a year. The medal's year is the era's
+                    // start, snapped to a stepper year so the arrows keep working.
+                    if (next) onYear(nearestYear(d.year, stepperYears));
                   }}
                   {...(node ? hoverProps(node, true) : {})}
                 >
