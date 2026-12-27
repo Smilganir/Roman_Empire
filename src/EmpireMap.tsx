@@ -261,16 +261,6 @@ export default function EmpireMap({
     onAqueductYears([...new Set([...routes, ...overview].map(route => route.properties.from))]);
   }, [active3D, aqueductScene, onAqueductYears, aqueductOverview, empireAqueducts]);
   const aqueductsThisYear = aqueductScene?.aqueducts?.features.filter(route => route.properties.from <= year) ?? [];
-  const frameAqueducts = () => {
-    const map = mapRef.current;
-    if (!map || !aqueductScene || !aqueductsThisYear.length) return;
-    const site = new maplibregl.LngLat(...aqueductScene.center);
-    const camera = cityFocusCamera(map, site, {
-      ...aqueductScene, boundary: { type: "FeatureCollection", features: aqueductsThisYear },
-    }, aqueductScene.name);
-    // Give the outer dashed sections and their labels room at the edges on phones.
-    map.easeTo({ ...camera, zoom: Math.max(10.5, camera.zoom - 0.55) });
-  };
   const [cityIdentity, setCityIdentity] = useState("");
   const [venueCity, setVenueCity] = useState("");
   const venuePhase = useRef("");
@@ -688,7 +678,7 @@ export default function EmpireMap({
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
-          const ready = filtered.get(name);
+          const ready = filtered.get(name) ?? scene.buildings;
           layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
           installed.add(name);
           mounted.set(name, scene);
@@ -1590,8 +1580,7 @@ export default function EmpireMap({
             {aqueductLoadFailed && <span className="map-layer-error" role="status">Aqueduct layer unavailable</span>}
           </div>
         </div>}
-        {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Exit 3D view</button>}
-        {active3D && aqueductsThisYear.length > 0 && <button type="button" className="map-exit-city" onClick={frameAqueducts}>Aqueducts</button>}
+        {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && identity && <div className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`}>
