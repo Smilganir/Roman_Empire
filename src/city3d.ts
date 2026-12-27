@@ -1,5 +1,5 @@
 import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
-import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
 import { cityWaterMask } from "./cityWater";
@@ -22,6 +22,8 @@ export interface CityScene {
   buildings: GeoJSON.FeatureCollection;
   osmBuildings: GeoJSON.FeatureCollection;
   streets?: GeoJSON.FeatureCollection<GeoJSON.LineString>;
+  /** Paved consular roads running into the city, drawn above the blocks. */
+  roads?: GeoJSON.FeatureCollection<GeoJSON.LineString>;
   trees?: GeoJSON.FeatureCollection<GeoJSON.Point>;
   labels: GeoJSON.FeatureCollection;
   walls: GeoJSON.FeatureCollection;
@@ -86,6 +88,8 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       scene.aqueducts = routes;
       scene.aqueductArches = aqueductArcade(routes);
     }
+    const roads = await fetch(asset("data/city-roads-rome.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
+    if (roads?.type === "FeatureCollection") scene.roads = roads;
     scene.trees = romeTreeCollection(scene);
   }
   recentScenes.set(name, scene);
@@ -235,8 +239,8 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -293,6 +297,21 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "fill-extrusion-opacity": 0.88,
     },
   });
+  if (scene.roads?.features.length) {
+    // Paved consular roads. A dark kerb, a pale limestone surface and a jointed
+    // slab band on top read as Roman stone paving; screen-space widths keep the
+    // four-metre road visible at city scale.
+    add("city3d-roads", scene.roads);
+    const roadLayout = { "line-join": "round" as const, "line-cap": "round" as const };
+    const roadWidth = (k: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 11, 1.6 * k, 14, 2.9 * k, 16, 4.3 * k, 18, 6.6 * k];
+    addLayer({ id: id("city3d-road-kerb"), type: "line", source: id("city3d-roads"), layout: roadLayout,
+      paint: { "line-color": "#6f6759", "line-opacity": 0.92, "line-blur": 0.3, "line-width": roadWidth(1.32) } });
+    addLayer({ id: id("city3d-road-paving"), type: "line", source: id("city3d-roads"), layout: roadLayout,
+      paint: { "line-color": "#dccbaa", "line-opacity": 0.96, "line-width": roadWidth(1) } });
+    addLayer({ id: id("city3d-road-joints"), type: "line", source: id("city3d-roads"),
+      layout: { "line-join": "round" as const, "line-cap": "butt" as const },
+      paint: { "line-color": "#9c8f79", "line-opacity": 0.7, "line-dasharray": [1.2, 0.5], "line-width": roadWidth(1) } });
+  }
   if (scene.trees?.features.length) {
     const sprite = ensureTreeSprite(map);
     if (sprite) {

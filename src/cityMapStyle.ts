@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap, LineLayerSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap, LineLayerSpecification } from "maplibre-gl";
 import { ROAD_BASE_OPACITY, ROAD_INK } from "./constants";
 
 const DEM = "city-relief-elevation";
@@ -64,7 +64,9 @@ export function styleCityRoadHighlight(map: MapLibreMap, selected?: string | nul
   }
 }
 
-export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighlight?: string | null) {
+const PAVED_IDS = ["city-major-roads-bed", "city-major-roads-surface", "city-major-roads-joints"];
+
+export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighlight?: string | null, paved = false) {
   if (!show) setCityTerrain(map, false);
   if (map.getLayer("background")) map.setPaintProperty("background", "background-color", show ? "#e3e2d9" : "#f4f4f4");
   if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", show ? "#b5cdca" : "#dce5e4");
@@ -108,5 +110,20 @@ export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighligh
     setVisibility(map, original, !show);
     setVisibility(map, id, show);
   }
+  // Rome's consular roads read as stone-paved highways on the approach and
+  // through the city, so the dark line gains a kerb, a limestone surface and a
+  // jointed slab band. Other cities keep the plain line.
+  if (show && paved && !map.getLayer(PAVED_IDS[0]) && map.getSource("roads") && map.getLayer("cities")) {
+    const major = ["==", ["get", "class"], "Major Road"] as FilterSpecification;
+    const layout = { "line-join": "round" as const, "line-cap": "round" as const };
+    const width = (k: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 10, 1.5 * k, 14, 2.6 * k, 17, 4.6 * k];
+    map.addLayer({ id: PAVED_IDS[0], type: "line", source: "roads", filter: major, layout,
+      paint: { "line-color": "#6f6759", "line-opacity": 0.9, "line-blur": 0.3, "line-width": width(1.35) } }, "cities");
+    map.addLayer({ id: PAVED_IDS[1], type: "line", source: "roads", filter: major, layout,
+      paint: { "line-color": "#dccbaa", "line-opacity": 0.95, "line-width": width(1) } }, "cities");
+    map.addLayer({ id: PAVED_IDS[2], type: "line", source: "roads", filter: major, layout,
+      paint: { "line-color": "#9c8f79", "line-opacity": 0.7, "line-dasharray": [1.2, 0.5], "line-width": width(1) } }, "cities");
+  }
+  for (const id of PAVED_IDS) setVisibility(map, id, show && paved);
   styleCityRoadHighlight(map, roadHighlight);
 }

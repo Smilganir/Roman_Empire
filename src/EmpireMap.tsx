@@ -665,7 +665,7 @@ export default function EmpireMap({
       if (sceneVisible.current === show) return;
       sceneVisible.current = show;
       setActive3D(show);
-      styleCityLandscape(map!, show, roadHighlight.current);
+      styleCityLandscape(map!, show, roadHighlight.current, show && focus.current?.name === "Roma");
       if (!show) setCityIdentity("");
       if (show) {
         outsideLight = { ...MAP_DEFAULT_LIGHT, ...map!.getLight() };
@@ -1657,6 +1657,7 @@ export default function EmpireMap({
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
+        {active3D && scenes.some(scene => scene.name === "Roma" && scene.roads?.features.length) && <> · Paved consular roads: approximate courses</>}
         {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
