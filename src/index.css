@@ -850,23 +850,50 @@ select {
 
 .axis-pin {
   position: absolute;
-  top: 66px;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
-  background: #ab0404;
-  border-radius: 50%;
-  z-index: 3;
+  top: 40px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 15px;
+  padding: 0 5px;
+  background: #fffdf8;
+  color: #ab0404;
+  border: 1px solid #d9b9b4;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px #3c1e1422;
+  font: 700 9px/15px system-ui, sans-serif;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  z-index: 4;
   pointer-events: none;
 }
 
+/* Downward pointer under the year label: a rotated square whose upper half sits
+   behind the label, so only the outlined triangle shows. */
+.axis-pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4.5px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background: #fffdf8;
+  border-right: 1px solid #d9b9b4;
+  border-bottom: 1px solid #d9b9b4;
+  transform: rotate(45deg);
+}
+
+/* Short stem from the pointer tip down to the axis line. */
 .axis-pin::after {
   content: "";
   position: absolute;
-  left: 7.5px;
-  top: 15px;
+  left: 50%;
+  top: calc(100% + 5px);
   width: 1.5px;
   height: 12px;
+  margin-left: -0.75px;
   background: #ab0404;
 }
 

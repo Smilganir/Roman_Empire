@@ -485,7 +485,9 @@ export default function Timeline({
             </button>
           </div>
           </div>
-          <span className="axis-pin" style={{ left: cursorX }} title={String(year)} />
+          <span className="axis-pin" style={{ left: cursorX }} title={String(year)}>
+            {Math.abs(year)} {year < 0 ? "BC" : "AD"}
+          </span>
         </div></div>
       </div>
       {showSuccession && (
