@@ -76,8 +76,22 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
+  // Rome's curated streets are loaded before the blocks: the block grid is drawn
+  // against them, so building it twice would only throw the first grid away.
+  let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;
+  if (name === "Roma") {
+    const [roads, streets] = await Promise.all([
+      fetch(asset("data/city-roads-rome.v1.geojson")).then(r => r.ok ? r.json() : undefined).catch(() => undefined),
+      fetch(asset("data/city-streets-roma.v1.geojson")).then(r => r.ok ? r.json() : undefined).catch(() => undefined),
+    ]);
+    if (roads?.type === "FeatureCollection") scene.roads = roads;
+    if (streets?.type === "FeatureCollection") { scene.streets = streets; romaStreets = streets; }
+  }
   const schematic = !!pilot?.streets.length && pilot.streets.every(street => street.way === "schematic");
-  scene.buildings = buildIllustrativeBlocks(scene, pilot && {rotation: pilot.rotation, streetDistance: p => nearestStreet(pilot,p), reach: schematic ? 75 : undefined}, !!CENTRAL_MONUMENTS[name] || name === "Roma");
+  const grid = romaStreets
+    ? { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
+    : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined };
+  scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   if (pilot) {
     scene.streets = streetCollection(pilot);
@@ -91,18 +105,44 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       scene.aqueductArches = aqueductArcade(routes);
     }
   }
-  if (name === "Roma") {
-    const roads = await fetch(asset("data/city-roads-rome.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
-    if (roads?.type === "FeatureCollection") scene.roads = roads;
-    // Rome's ancient streets are a curated set, not a mapped street grid: each line
-    // comes from a written source and its course is approximate.
-    const streets = await fetch(asset("data/city-streets-roma.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
-    if (streets?.type === "FeatureCollection") scene.streets = streets;
-    scene.trees = romeTreeCollection(scene);
-  }
+  if (name === "Roma") scene.trees = romeTreeCollection(scene);
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
   return scene;
+}
+
+/** Distance in metres from a point to the nearest curated street centreline. */
+function nearestCuratedStreet(streets: GeoJSON.FeatureCollection<GeoJSON.LineString>, [lon, lat]: [number, number]) {
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  let dist = Infinity;
+  for (const feature of streets.features) {
+    const points = feature.geometry.coordinates as [number, number][];
+    for (let i = 1; i < points.length; i++) {
+      const x0 = (points[i-1][0] - lon) * kx, y0 = (points[i-1][1] - lat) * ky;
+      const x1 = (points[i][0] - lon) * kx, y1 = (points[i][1] - lat) * ky;
+      const dx = x1 - x0, dy = y1 - y0, span = dx*dx + dy*dy;
+      const t = span ? Math.max(0, Math.min(1, -(x0*dx + y0*dy) / span)) : 0;
+      dist = Math.min(dist, Math.hypot(x0 + t*dx, y0 + t*dy));
+    }
+  }
+  return dist;
+}
+
+/** Grid bearing in degrees, from the length-weighted mean of the street courses mod 90. */
+function streetGridAngle(streets: GeoJSON.FeatureCollection<GeoJSON.LineString>) {
+  let sx = 0, sy = 0;
+  for (const feature of streets.features) {
+    const points = feature.geometry.coordinates as [number, number][];
+    for (let i = 1; i < points.length; i++) {
+      const kx = 111320 * Math.cos(points[i-1][1] * Math.PI / 180);
+      const dx = (points[i][0] - points[i-1][0]) * kx, dy = (points[i][1] - points[i-1][1]) * 110540;
+      const length = Math.hypot(dx, dy);
+      const angle = 4 * Math.atan2(dy, dx);
+      sx += length * Math.cos(angle);
+      sy += length * Math.sin(angle);
+    }
+  }
+  return Math.atan2(sy, sx) / 4 * 180 / Math.PI;
 }
 
 const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
@@ -292,11 +332,11 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     const layout = { "line-join": "round" as const, "line-cap": "round" as const,
       visibility: streetsVisible ? "visible" as const : "none" as const };
     addLayer({ id: id("city3d-street-edge"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
-      paint: {"line-color":"#ac8b64","line-opacity":0.9,
-        "line-width":["interpolate",["linear"],["zoom"],13.2,2.4,16,["+",2,["*",0.65,["get","width"]]],18,["+",4,["get","width"]]]} });
+      paint: {"line-color":"#8a7350","line-opacity":0.95,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,3.2,16,["+",3,["*",0.9,["get","width"]]],18,["+",5,["get","width"]]]} });
     addLayer({ id: id("city3d-street-paving"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
-      paint: {"line-color":"#e4cdaa","line-opacity":0.96,
-        "line-width":["interpolate",["linear"],["zoom"],13.2,1.4,16,["*",0.65,["get","width"]],18,["+",1,["get","width"]]]} });
+      paint: {"line-color":"#f0dcb8","line-opacity":1,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,2,16,["*",0.85,["get","width"]],18,["+",1.5,["get","width"]]]} });
     addLayer({ id:id("city3d-street-names"), type:"symbol", source:id("city3d-streets"), minzoom:14.75,
       layout:{visibility:layout.visibility,"symbol-placement":"line","symbol-spacing":520,"text-field":["get","name"],
         "text-size":10,"text-font":["Noto Sans Bold"],"text-offset":[0,0.9],"text-padding":4,"text-optional":true},
@@ -352,7 +392,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   }
   if (scene.landmarks.features.some(feature => feature.properties?.kind === "outline")) {
     addLayer({ id: id("city3d-outline-fill"), type: "fill", source: id("city3d-landmarks"), filter: byYear.outline,
-      paint: { "fill-color": "#b98b5b", "fill-opacity": 0.36 } });
+      paint: { "fill-color": "#c9b391", "fill-opacity": 0.5 } });
     addLayer({ id: id("city3d-outline"), type: "line", source: id("city3d-landmarks"), filter: byYear.outline,
       paint: { "line-color": "#875235", "line-width": 2.6, "line-dasharray": [2, 1.2] } });
   }

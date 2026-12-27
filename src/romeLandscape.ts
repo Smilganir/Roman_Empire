@@ -112,11 +112,14 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
   // that many openings with a mullion between them; `slices` is the resolution of
   // one arch curve.
   const RANGES = [
-    { spring: 1.4, crown: 13.5, top: 14.5, arches: 1, slices: 10 },
-    { spring: 14.85, crown: 26.5, top: 27.5, arches: 1, slices: 10 },
-    { spring: 27.85, crown: 30.8, top: 32.0, arches: 2, slices: 6 },
+    { spring: 1.4, crown: 11.2, top: 14.5, arches: 1, slices: 12 },
+    { spring: 14.85, crown: 24.2, top: 27.5, arches: 1, slices: 12 },
   ];
-  const PIER_HALF = 2.0;   // half the thickness of a pier along the run
+  // The attic is a solid parapet, not a third row of small arches: the small
+  // openings read as a serrated comb on the skyline at city zoom, and a level
+  // parapet is what the arcade's silhouette needs to stay smooth.
+  const ATTIC = { spring: 27.85, top: 32.0 };
+  const PIER_HALF = 1.45;  // half the thickness of a pier along the run
   const MULLION_HALF = 0.9; // half the thickness of the pier between attic arches
   const WALL_HALF = 3.1;   // half the width of the arcade across the run
   const COURSE = 0.35;     // height of a string course
@@ -164,6 +167,8 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
             if (j > 0) block(ua - MULLION_HALF, ua + MULLION_HALF, WALL_HALF, range.spring - 1, range.top);
           }
         }
+        // The solid attic parapet over the upper range.
+        block(-bay / 2 - 0.3, bay / 2 + 0.3, WALL_HALF, ATTIC.spring, ATTIC.top);
         // A string course under every range above the lowest, a little proud of the wall.
         for (const range of RANGES.slice(1)) block(-bay / 2, bay / 2, WALL_HALF + 0.3, range.spring - COURSE, range.spring);
         // The channel itself, continuous over the joints.
