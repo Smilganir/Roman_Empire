@@ -354,11 +354,11 @@ select {
   background: repeating-linear-gradient(45deg, #8fa3ab 0 1.5px, #e9eef0 1.5px 4px);
 }
 
-/* Collapse chevrons mirror the map-layer control, on the card's top-right corner. */
+/* Collapse chevrons mirror the map-layer control: at the card's left edge, half outside it. */
 .card-collapse {
   position: absolute;
-  top: 5px;
-  right: 6px;
+  top: 6px;
+  left: -13px;
   z-index: 4;
   display: grid;
   place-items: center;
@@ -374,6 +374,21 @@ select {
 }
 .card-collapse svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .card-collapse:focus-visible { outline: 2px solid var(--bordo); outline-offset: 2px; }
+
+/* Collapsed, the card leaves only the bare chevron: no title, no surface, no border. */
+.emperors-card[data-collapsed="true"],
+.legend-size[data-collapsed="true"] {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  pointer-events: none;
+}
+.emperors-card[data-collapsed="true"]::before,
+.legend-size[data-collapsed="true"]::before { display: none; }
+.emperors-card[data-collapsed="true"] .card-collapse,
+.legend-size[data-collapsed="true"] .card-collapse { pointer-events: auto; }
+/* Collapsed, the legend's bare chevron must clear the credits line under it. */
+.legend-size[data-collapsed="true"] { bottom: 62px; }
 
 .donut-label:disabled { cursor: default; }
 

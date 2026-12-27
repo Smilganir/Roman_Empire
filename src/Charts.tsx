@@ -83,7 +83,7 @@ export function EmperorsArea({
         onClick={() => setOpen(on => !on)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d={open ? "m12 4-6 6 6 6" : "m8 4 6 6-6 6"} /></svg>
       </button>
-      <h2>
+      <h2 hidden={!open}>
         Area of attributed map shapes <span style={{ fontSize: 12 }}>(km²)</span>
       </h2>
       <div hidden={!open}>
