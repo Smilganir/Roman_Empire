@@ -82,12 +82,15 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     scene.streets = streetCollection(pilot);
     scene.trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
   }
-  if (name === "Roma") {
-    const routes = await fetch(asset("data/city-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
+  const aqueductFile = CITY_AQUEDUCT_FILES[name];
+  if (aqueductFile) {
+    const routes = await fetch(asset(aqueductFile)).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") {
       scene.aqueducts = routes;
       scene.aqueductArches = aqueductArcade(routes);
     }
+  }
+  if (name === "Roma") {
     const roads = await fetch(asset("data/city-roads-rome.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (roads?.type === "FeatureCollection") scene.roads = roads;
     scene.trees = romeTreeCollection(scene);
@@ -101,6 +104,11 @@ const monumentColors = { landmark: "#dcad83", open: "#c8a47c" };
 // Cities whose public buildings read as pale limestone or marble rather than the
 // shared tan default. Rome and Ephesus are both documented marble cities.
 const MARBLE_CITIES = new Set(["Roma", "Ephesus", "Lepcis Magna"]);
+// Cities whose aqueducts are drawn raised in the 3D scene, from their own sourced course file.
+const CITY_AQUEDUCT_FILES: Record<string, string> = {
+  Roma: "data/city-aqueducts.v1.geojson",
+  Ephesus: "data/city-aqueducts-ephesus.v1.geojson",
+};
 
 function addTimelineData(scene: CityScene) {
   const entries = CITY_MONUMENTS[scene.name];
@@ -440,7 +448,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     addLayer({
       id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
       layout: {
-        "text-field": ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]],
+        // Republican aqueducts carry negative years, so the era word has to follow the sign.
+        "text-field": ["case", ["<", ["get", "from"], 0],
+          ["concat", ["get", "name"], " · ", ["to-string", ["abs", ["get", "from"]]], " BC"],
+          ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]]],
         "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.55, "text-padding": 4,
       },
       paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
