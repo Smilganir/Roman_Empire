@@ -1058,7 +1058,9 @@ export default function EmpireMap({
           id: "legion-label",
           type: "symbol",
           source: "provinces",
-          filter: ["<=", ["length", ["get", "name"]], 4],
+          // Only the numbered legionary regions. A short real name such as Asia
+          // would otherwise be drawn once per part of its multipolygon.
+          filter: ["in", ["get", "name"], ["literal", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]]],
           layout: {
             "text-field": ["get", "name"],
             "text-size": 12,
