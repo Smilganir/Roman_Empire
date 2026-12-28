@@ -155,7 +155,7 @@ export const CITY_MONUMENTS: Record<string, readonly CityMonument[]> = {
   "Antiochia (Syria)": [...CENTRAL_MONUMENTS["Antiochia (Syria)"], /* round 3 */
     { id:"antioch-theatre", title:"Theatre", from:-47, dateLabel:"Caesarian period", dateNote:"The city's main theatre stood on the slope of Mount Silpius. Malalas credits its construction to Julius Caesar, so -47 is the traditional threshold, not a recorded dedication; the mass is schematic and the cavea is not reconstructed.", source:"https://www.theatrum.de/1963.html", mass:{center:[36.1680,36.2080],span:[120,90],height:18,form:"theatre",bearing:-90,locationSource:"https://www.theatrum.de/1963.html"} },
   ],
-  Lugdunum: [...CENTRAL_MONUMENTS.Lugdunum, /* round 3 */
+  Lugdunum: [ /* round 3 */
     { id:"lugdunum-altar", title:"Altar of Rome and Augustus", from:-12, dateLabel:"dedicated 12 BC", dateNote:"The altar of the Three Gauls was dedicated at Condate in 12 BC and became the centre of the provincial cult. The block is a schematic precinct, not a reconstruction of the altar's sculpture.", source:"https://en.wikipedia.org/wiki/Sanctuary_of_the_Three_Gauls", mass:{center:[4.8330,45.7700],span:[45,45],height:8,form:"plaza",bearing:0,locationSource:"https://en.wikipedia.org/wiki/Sanctuary_of_the_Three_Gauls"} },
   ],
   Londinium: [...CENTRAL_MONUMENTS.Londinium, /* round 3 */
