@@ -1052,7 +1052,7 @@ export default function EmpireMap({
           paint: {
             "line-color": ROAD_KERB,
             "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Minor Road"]],
-            "line-opacity": ["*", ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9], ROAD_BASE_OPACITY["Minor Road"]],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9 * ROAD_BASE_OPACITY["Minor Road"]],
           },
         });
         map.addLayer({
@@ -1074,7 +1074,7 @@ export default function EmpireMap({
           paint: {
             "line-color": ROAD_KERB,
             "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Major Road"]],
-            "line-opacity": ["*", ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9], ROAD_BASE_OPACITY["Major Road"]],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9 * ROAD_BASE_OPACITY["Major Road"]],
           },
         });
         map.addLayer({

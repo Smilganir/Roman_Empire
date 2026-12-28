@@ -6,6 +6,7 @@ export const AQUEDUCT_FILE = "data/empire-aqueducts.v1.geojson";
 const ROUTES = "empire-aqueduct-routes";
 const POINTS = "empire-aqueduct-points";
 const ROME_POINTS = "empire-aqueduct-points-rome";
+const ARCADE = "empire-aqueduct-arcade";
 export const AQUEDUCT_COLOR = "#286d70";
 export interface EmpireAqueductProperties extends AqueductProperties { place: string; era: string; }
 export type EmpireAqueducts = GeoJSON.FeatureCollection<GeoJSON.LineString, EmpireAqueductProperties>;
@@ -14,6 +15,21 @@ export async function loadEmpireAqueducts(signal: AbortSignal): Promise<EmpireAq
   const res = await fetch(asset(AQUEDUCT_FILE), { signal });
   if (!res.ok) throw new Error("Aqueduct data unavailable");
   return res.json();
+}
+
+/** One arch bay, drawn once and repeated along every route at city zoom. */
+function ensureAqueductSprite(map: MapLibreMap) {
+  const name = "empire-aqueduct-arch";
+  if (map.hasImage(name)) return name;
+  const surface = document.createElement("canvas"); surface.width = 24; surface.height = 18;
+  const ctx = surface.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.fillStyle = "#dccba6"; ctx.fillRect(0, 0, 24, 18);
+  ctx.fillStyle = "#c3ae87"; ctx.fillRect(0, 0, 24, 3);
+  ctx.fillStyle = "#8a7a5f";
+  ctx.beginPath(); ctx.moveTo(5, 18); ctx.lineTo(5, 10); ctx.arc(12, 10, 7, Math.PI, 0); ctx.lineTo(19, 18); ctx.closePath(); ctx.fill();
+  map.addImage(name, ctx.getImageData(0, 0, 24, 18), { pixelRatio: 2 });
+  return name;
 }
 
 export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
@@ -30,8 +46,16 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
     map.addSource(id, { type: "geojson", data });
   }
   const hidden = { visibility: "none" } as const;
+  // At city zoom a dashed line does not say "aqueduct". A rhythm of arches along
+  // the route reads as a built arcade; the masonry itself is illustrative, and the
+  // card says so.
+  const sprite = ensureAqueductSprite(map);
   map.addLayer({ id: ROUTES, type: "line", source: ROUTES, layout: hidden,
     paint: { "line-color": AQUEDUCT_COLOR, "line-width": 3.3, "line-dasharray": [2, 1.6] } });
+  if (sprite) map.addLayer({ id: ARCADE, type: "symbol", source: ROUTES, minzoom: 11.5,
+    layout: { ...hidden, "symbol-placement": "line", "symbol-spacing": 14, "icon-image": sprite,
+      "icon-allow-overlap": true, "icon-ignore-placement": true,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 11.5, 0.5, 14, 1.1, 17, 2.2] } });
   for (const id of [POINTS, ROME_POINTS]) map.addLayer({ id, type: "circle", source: POINTS, layout: hidden,
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4.5, 8, 4, 14, 2.7],
       "circle-color": AQUEDUCT_COLOR, "circle-stroke-width": 1.25, "circle-stroke-color": "#fffdf3",
@@ -42,7 +66,7 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
 export function updateEmpireAqueducts(map: MapLibreMap, year: number, on: boolean, rome3d: boolean) {
   const filter: FilterSpecification = ["all", ["<=", ["get", "from"], year],
     rome3d ? ["!=", ["get", "place"], "Rome"] : ["has", "place"]];
-  for (const id of [ROUTES, POINTS, ROME_POINTS]) if (map.getLayer(id)) {
+  for (const id of [ROUTES, ARCADE, POINTS, ROME_POINTS]) if (map.getLayer(id)) {
     map.setFilter(id, id === ROUTES ? filter : ["all", filter, [id === ROME_POINTS ? "==" : "!=", ["get", "place"], "Rome"]]);
     map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   }
