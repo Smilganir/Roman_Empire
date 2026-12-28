@@ -1,4 +1,5 @@
 import CityCatalogue, { cityCatalogueName } from "./CityCatalogue";
+import FallApp from "./romeFall/FallApp";
 import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import CitySearch from "./CitySearch";
@@ -20,6 +21,7 @@ const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [story, setStory] = useState<"rise" | "fall">("fall");
   const [year, setYear] = useState<number>(LAST_YEAR);
   const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
   const [statsOpen, setStatsOpen] = useState(true);
@@ -150,6 +152,7 @@ export default function App() {
       : { ...h, emperor: name, dimEmperor: name, group: null, dynastyOrder: null });
   }
 
+  if (story === "fall") return <FallApp onExit={() => setStory("rise")} />;
   if (error) return <div className="app-shell">{error}</div>;
   if (!data || !yearStats || !visibleRoads || !finalTotals) return <div className="app-shell">Loading…</div>;
 
@@ -176,6 +179,9 @@ export default function App() {
             <button type="button" className="icon-btn map-video-button" aria-label="Watch explanatory video" aria-haspopup="dialog" onClick={() => setPanel("video")}>
               <img src={asset("images/timeline/white-button.png")} alt="" />
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5 16 10 6 16.5z" /></svg>
+            </button>
+            <button type="button" className="fall-story-switch" onClick={() => setStory("fall")}>
+              The fall, AD 117-476
             </button>
           </div>
 
