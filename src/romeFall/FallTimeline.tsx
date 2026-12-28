@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   FALL_CHAPTERS,
   FALL_EMPERORS,
@@ -29,6 +29,15 @@ export default function FallTimeline({
   mobile?: boolean;
 }) {
   const width = mobile ? 900 : TRACK_WIDTH;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // On a phone the strip is wider than the screen: keep the selected year in
+  // view whenever the year changes, so stepping never leaves the marker off-screen.
+  useEffect(() => {
+    const view = scrollRef.current;
+    if (!view || view.scrollWidth <= view.clientWidth + 4) return;
+    const x = (pct(year) / 100) * view.scrollWidth;
+    view.scrollTo({ left: Math.max(0, x - view.clientWidth / 2), behavior: "smooth" });
+  }, [year]);
   const chapter = fallChapterFor(year);
 
   const periods = useMemo(() => {
@@ -39,7 +48,7 @@ export default function FallTimeline({
 
   return (
     <div className="fall-timeline">
-      <div className="fall-timeline-scroll">
+      <div className="fall-timeline-scroll" ref={scrollRef}>
         <div className="fall-track" style={{ width, minWidth: width }}>
           <div className="fall-chapters" aria-label="Chapters">
             {FALL_CHAPTERS.map((entry) => (
@@ -106,11 +115,19 @@ export default function FallTimeline({
             <span className="fall-now" style={{ left: `${pct(year)}%` }} aria-hidden="true" />
           </div>
 
-          <div className="fall-axis" aria-hidden="true">
+          <div className="fall-axis" aria-label="Jump to a year">
             {AXIS_YEARS.map((tick) => (
-              <span key={tick} className="fall-tick" style={{ left: `${pct(tick)}%` }}>
+              <button
+                key={tick}
+                type="button"
+                className="fall-tick"
+                style={{ left: `${pct(tick)}%`, background: "none", border: "none", padding: 0, cursor: "pointer" }}
+                aria-label={`Go to ${tick} AD`}
+                title={`Go to ${tick} AD`}
+                onClick={() => onYear(tick)}
+              >
                 {tick}
-              </span>
+              </button>
             ))}
           </div>
         </div>
@@ -129,9 +146,10 @@ export default function FallTimeline({
       <div className="fall-chapter-note">
         <b style={{ color: "#7c332c" }}>{chapter.roman}</b> {chapter.lines.join(" · ")} — {chapter.summary}
       </div>
-      <div className="fall-legend" style={{ opacity: 0.75 }}>
+      <div className="fall-legend fall-steps-line" style={{ opacity: 0.75 }}>
         {FALL_YEARS.length} dated steps · click a reign, an event or a chapter to move the year
       </div>
+      <div className="fall-scroll-hint">Swipe the strip sideways for the later chapters →</div>
     </div>
   );
 }
