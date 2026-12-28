@@ -207,7 +207,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setInfoOpen(true)}>
                 <img src={asset("images/i-button.png")} alt="" />
               </button>
-              <button type="button" className="fall-story-switch" onClick={onExit}>
+              <button type="button" className="fall-story-switch fall-switch-top" onClick={onExit}>
                 Rise, 79 BC – AD 117
               </button>
             </div>
@@ -319,6 +319,9 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               <span>
                 <b>Design:</b> Nir Smilga
               </span>
+              <button type="button" className="fall-story-switch fall-switch-foot" onClick={onExit}>
+                Rise, 79 BC – AD 117
+              </button>
               <span className="footer-social">
                 <a href="https://www.linkedin.com/in/%E2%80%ABnir-smilga%E2%80%AC%E2%80%8E-1a744631/" target="_blank" rel="noreferrer">
                   <img src={asset("images/linkedin.png")} alt="LinkedIn" />
