@@ -37,8 +37,11 @@ interface StageProps {
 
 const EMPTY_ROADS: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
-function stageEmperor(region: StageProps["region"]): string {
-  return region === "west" ? "West" : region === "east" ? "East" : "Empire";
+/** The stage's own key (empire/west/east) drives its era colour; the display
+ *  region in the data file is capitalised, so the key is what we key on. */
+function stageEmperor(stageKey: string): string {
+  const key = stageKey.toLowerCase();
+  return key === "west" ? "West" : key === "east" ? "East" : "Empire";
 }
 
 /** Each stage polygon stays on the map until its own successor begins. 395 has
@@ -123,7 +126,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
     if (!stages) return null;
     const features = stages.features.map((feature) => {
       const props = feature.properties;
-      const emperor = stageEmperor(props.region);
+      const emperor = stageEmperor(props.stageKey);
       const provinceProps: ProvinceProps = {
         name: "",
         established: null,
@@ -134,7 +137,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
         areaKm2: props.areaKm2,
         displayLabel: "",
         sourceScope: "rome-fall",
-        territoryVisibleUntil: stageUntil(props.stageYear, props.region),
+        territoryVisibleUntil: stageUntil(props.stageYear, props.stageKey),
       };
       return { type: "Feature" as const, geometry: feature.geometry, properties: provinceProps };
     });
@@ -162,10 +165,11 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
     let total = 0;
     for (const feature of stages.features) {
       const props = feature.properties;
-      const until = stageUntil(props.stageYear, props.region);
+      const until = stageUntil(props.stageYear, props.stageKey);
       if (!(props.stageYear <= year && (until === undefined || year < until))) continue;
       total += props.areaKm2;
-      byRegion.set(props.region, (byRegion.get(props.region) ?? 0) + props.areaKm2);
+      const key = props.stageKey.toLowerCase();
+      byRegion.set(key, (byRegion.get(key) ?? 0) + props.areaKm2);
     }
     const order = ["empire", "west", "east"];
     const regions = [...byRegion.entries()]
