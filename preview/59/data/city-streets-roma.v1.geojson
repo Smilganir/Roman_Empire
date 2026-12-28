@@ -1,0 +1,317 @@
+{
+ "type": "FeatureCollection",
+ "note": "Curated ancient street courses for the Rome city scene. Each line is an approximate course taken from the written topographical sources (Platner and Ashby 1929, cited per feature) and anchored to the modelled monuments at its ends. These are not surveyed lines: no street is drawn where the source does not give a course, and the climb from the Velia onto the Palatine is labelled descriptively because Platner and Ashby note that the name Clivus Palatinus has no ancient warranty.",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Via Sacra",
+    "way": "curated",
+    "width": 9,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Sacra_Via.html",
+    "note": "Course approximate. Runs from the Velia west along the north side of the Forum to the foot of the Capitoline."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4887,
+      41.8904
+     ],
+     [
+      12.488,
+      41.8911
+     ],
+     [
+      12.4872,
+      41.8917
+     ],
+     [
+      12.4866,
+      41.892
+     ],
+     [
+      12.4858,
+      41.8923
+     ],
+     [
+      12.485,
+      41.8924
+     ],
+     [
+      12.4843,
+      41.8925
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Via Nova",
+    "way": "curated",
+    "width": 7,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Nova_Via.html",
+    "note": "Course approximate. Follows the north foot of the Palatine between the Forum and the Velia."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4862,
+      41.8916
+     ],
+     [
+      12.4868,
+      41.8912
+     ],
+     [
+      12.4874,
+      41.8908
+     ],
+     [
+      12.4881,
+      41.8905
+     ],
+     [
+      12.4887,
+      41.8903
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Clivus Capitolinus",
+    "way": "curated",
+    "width": 7,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Clivus_Capitolinus.html",
+    "note": "Course approximate. The climb from the west end of the Forum to the Capitoline summit."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4843,
+      41.8925
+     ],
+     [
+      12.4838,
+      41.8928
+     ],
+     [
+      12.4833,
+      41.8932
+     ],
+     [
+      12.4829,
+      41.8936
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Clivus Victoriae",
+    "way": "curated",
+    "width": 6,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/cliva.html",
+    "note": "Course approximate. The climb along the north-west flank of the Palatine from the Velabrum side."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4849,
+      41.8905
+     ],
+     [
+      12.4854,
+      41.8907
+     ],
+     [
+      12.4859,
+      41.8905
+     ],
+     [
+      12.4861,
+      41.8901
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Vicus Tuscus",
+    "way": "curated",
+    "width": 6,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Vicus_Tuscus.html",
+    "note": "Course approximate. Runs from the Forum between the Temple of Castor and the Basilica Julia toward the Velabrum."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4856,
+      41.8919
+     ],
+     [
+      12.4848,
+      41.8912
+     ],
+     [
+      12.484,
+      41.8904
+     ],
+     [
+      12.4833,
+      41.8897
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Vicus Iugarius",
+    "way": "curated",
+    "width": 6,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Vicus_Jugarius.html",
+    "note": "Course approximate. Runs from the Forum past the Temple of Saturn toward the Carmental gate and the Forum Holitorium."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4842,
+      41.8921
+     ],
+     [
+      12.4836,
+      41.8916
+     ],
+     [
+      12.483,
+      41.8909
+     ],
+     [
+      12.4826,
+      41.8903
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Argiletum",
+    "way": "curated",
+    "width": 7,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Argiletum.html",
+    "note": "Course approximate. Shown as the axis of the Forum Transitorium, from the Forum between the Curia and the Basilica Aemilia into the Subura."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4856,
+      41.893
+     ],
+     [
+      12.486,
+      41.8934
+     ],
+     [
+      12.4866,
+      41.8939
+     ],
+     [
+      12.4872,
+      41.8945
+     ],
+     [
+      12.4879,
+      41.8951
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Via Lata",
+    "way": "curated",
+    "width": 9,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/Via_Flaminia.html",
+    "note": "Course approximate. The straight urban stretch of the Via Flaminia across the Campus Martius, followed today by the Via del Corso."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4823,
+      41.896
+     ],
+     [
+      12.4808,
+      41.8995
+     ],
+     [
+      12.4796,
+      41.9025
+     ],
+     [
+      12.4783,
+      41.906
+     ],
+     [
+      12.4772,
+      41.909
+     ],
+     [
+      12.4764,
+      41.9107
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Ramp up the Palatine",
+    "way": "curated",
+    "width": 6,
+    "source": "https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP*/cliva.html",
+    "note": "Course approximate. The climb from the Velia onto the Palatine, labelled descriptively: Platner and Ashby note that the Latin name Clivus Palatinus has no ancient warranty, so no Latin street name is shown."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.4885,
+      41.8904
+     ],
+     [
+      12.4879,
+      41.89
+     ],
+     [
+      12.4873,
+      41.8895
+     ],
+     [
+      12.4868,
+      41.8891
+     ],
+     [
+      12.48655,
+      41.8889
+     ]
+    ]
+   }
+  }
+ ]
+}
