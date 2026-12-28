@@ -206,16 +206,24 @@ export const FALL_EVENTS: FallEvent[] = [
     text: "Caracalla is murdered on campaign against the Parthians." },
   { year: 235, label: "235", place: "Mogontiacum", lat: 49.99, lon: 8.28,
     text: "The army proclaims Maximinus Thrax. The Crisis of the Third Century begins." },
+  { year: 238, label: "238", place: "Rome", lat: 41.89, lon: 12.49,
+    text: "The Year of the Six Emperors. The Senate names two of them itself, the first time it has made an emperor." },
+  { year: 250, label: "250", place: "Rome", lat: 41.89, lon: 12.49,
+    text: "Decius orders every inhabitant of the empire to sacrifice to the gods. Christians who refuse are executed or imprisoned." },
   { year: 251, label: "251", place: "Abritus", lat: 43.59, lon: 26.37,
     text: "Decius is killed fighting the Goths, the first emperor to die in battle against a foreign enemy." },
   { year: 260, label: "260", place: "Edessa", lat: 37.15, lon: 38.8,
     text: "Valerian is defeated and captured by Shapur I, the only emperor taken prisoner." },
   { year: 260, label: "260", place: "Trier", lat: 49.76, lon: 6.64,
     text: "Postumus sets up the Gallic Empire in the West; Palmyra takes the East." },
+  { year: 267, label: "267", place: "Athens", lat: 37.98, lon: 23.73,
+    text: "A Heruli fleet comes down through the Bosphorus and raids the Aegean. Athens is defended by its own militia." },
   { year: 268, label: "268", place: "Naissus", lat: 43.3, lon: 21.9,
     text: "Gallienus and Aurelian defeat a Gothic coalition at Naissus." },
   { year: 271, label: "271", place: "Sarmizegetusa", lat: 45.51, lon: 22.79,
     text: "Aurelian abandons Dacia north of the Danube and withdraws the army to the river." },
+  { year: 271, label: "271", place: "Rome", lat: 41.89, lon: 12.49,
+    text: "Aurelian begins the wall that will ring Rome, the first fortification of the city in centuries." },
   { year: 272, label: "272", place: "Palmyra", lat: 34.55, lon: 38.27,
     text: "Aurelian takes Palmyra and brings the East back under Rome." },
   { year: 274, label: "274", place: "Rome", lat: 41.89, lon: 12.49,
@@ -282,8 +290,8 @@ export const FALL_EVENTS: FallEvent[] = [
 
 /** Years the year arrows and the timeline can stop on. */
 export const FALL_YEARS: number[] = [
-  117, 122, 132, 138, 161, 166, 180, 193, 200, 211, 217, 222, 235, 238, 244, 249, 251,
-  253, 260, 268, 270, 271, 274, 284, 300, 301, 303, 312, 313, 325, 330, 337, 363,
+  117, 122, 132, 138, 161, 166, 180, 193, 200, 211, 217, 222, 235, 238, 244, 249, 250, 251,
+  253, 260, 267, 268, 270, 271, 274, 284, 300, 301, 303, 312, 313, 325, 330, 337, 363,
   364, 376, 378, 380, 382, 395, 402, 406, 408, 410, 418, 429, 435, 439, 451, 455, 468, 476,
 ];
 
