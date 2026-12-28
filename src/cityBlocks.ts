@@ -92,8 +92,10 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
 
   for (let row = Math.floor(Math.min(...ys) / spacing); row <= Math.ceil(Math.max(...ys) / spacing); row++) {
     for (let column = Math.floor(Math.min(...xs) / spacing); column <= Math.ceil(Math.max(...xs) / spacing); column++) {
+      // Whole-row and whole-column thinning leaves long empty strips between the
+      // streets; where a street grid sets the layout, thin block by block instead.
       if (packed ? (row % 9 === 0 || column % 11 === 0 || ((row+3) % 17 === 0 && column % 4 === 0))
-                : pilot ? (row % 5 === 0 || column % 7 === 0 || ((row+2) % 11 === 0 && column % 3 === 0))
+                : pilot ? rng() < 0.14
                 : row % 5 === 0 || column % 6 === 0) continue;
       const x = (column + (rng() - 0.5) * 0.18) * spacing;
       const y = (row + (rng() - 0.5) * 0.18) * spacing;
