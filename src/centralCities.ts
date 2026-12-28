@@ -28,7 +28,7 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
   const entries = CENTRAL_MONUMENTS[name];
   const venueEntry = entries.find(entry => entry.id === anchor)!;
   const alternate = name === "Capua" ? {id:"capua-old-arena",caption:"See the Republican arena",text:"Excavated remains mark the earlier arena. The low ellipse does not reconstruct its lost elevation.",zoom:17.65,narrowZoom:17.2,bearing:30} : undefined;
-  const compact = name === "Rhodus" ? {center:[28.2127,36.4405] as [number,number],zoom:14.8,bearing:-18} : {zoom:compactZoom};
+  const compact = name === "Rhodus" ? {zoom:14.8,bearing:-18} : {zoom:compactZoom};
   return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
     stories:[geographicIntro,...entries.filter(entry=>entry.from>=-79).sort((a,b)=>a.from-b.from)
@@ -49,8 +49,8 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     "alex-pharos","See Pharos",17.45,intro("Alexandria stood on a low strip between the Mediterranean and Lake Mareotis. Pharos guarded the harbour entrance. Today’s shore is not the ancient waterfront.","https://www.cealex.org/valorisation/expositions/ports-dalexandrie/antiquite/"),-30),
   "Antiochia (Syria)":extended("Antiochia (Syria)",[36.1749,36.2060],15.23,14.66,27,
     "antioch-porticoes","See the street",17.54,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
-  Carthago:extended("Carthago",[10.32458,36.8491],15,14.50,-17,
-    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),
+  Carthago:{...extended("Carthago",[10.32458,36.8491],15,14.50,-17,
+    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),compact:{center:[10.32458,36.8491] as [number,number],zoom:14.50}},
   Corinthia:extended("Corinthia",[22.8788,37.9039],15.39,14.95,11,
     "corinth-peirene","See the fountain",17.5,intro("Ancient Corinth occupied an inland terrace below Acrocorinth. The Lechaion Road led north toward the port. The Roman colony dates to 44 BC, not the start of the timeline.","https://ascsa.edu.gr/excavations/ancient-corinth/about-the-excavations-1/history-timeline"),-63),
   Rhodus:extended("Rhodus",[28.2150,36.4421],15.05,14.53,-28,

@@ -57,6 +57,29 @@ export interface CityIndexEntry {
 let cityIndex: Promise<Record<string, CityIndexEntry>> | undefined;
 const recentScenes = new Map<string, CityScene>();
 
+async function cityEntry(name: string): Promise<CityIndexEntry | undefined> {
+  cityIndex ??= fetch(asset("data/cities3d/index.json"))
+    .then((res) => {
+      if (!res.ok) throw new Error("City index unavailable");
+      return res.json() as Promise<Record<string, CityIndexEntry>>;
+    })
+    .catch((err) => {
+      cityIndex = undefined;
+      throw err;
+    });
+  return (await cityIndex)[name];
+}
+
+/** The drawn city outline alone, for fitting a phone camera before the blocks load. */
+export async function loadCityBoundary(name: string): Promise<GeoJSON.FeatureCollection | undefined> {
+  const entry = await cityEntry(name);
+  if (!entry) return undefined;
+  const res = await fetch(asset(`data/cities3d/${entry.file}`));
+  if (!res.ok) return undefined;
+  const scene = await res.json() as { boundary?: GeoJSON.FeatureCollection };
+  return scene.boundary;
+}
+
 export async function loadCityScene(name: string): Promise<CityScene | null> {
   const cached = recentScenes.get(name);
   if (cached) {

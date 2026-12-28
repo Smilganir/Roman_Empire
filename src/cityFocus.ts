@@ -93,3 +93,46 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   }
   return { ...options, center: best.center, zoom: best.zoom };
 }
+
+/**
+ * Phone framing for a curated city: take the centre from the drawn city outline
+ * instead of a hardcoded point, so a coastal or lopsided town lands in the
+ * frame rather than in the water beside it. The zoom frames a fixed slice of
+ * ground, because fitting a whole circuit on a phone turns the blocks into a
+ * carpet of dots. Curated per-city compact cameras still win over this.
+ */
+const FRAME_METRES = 1100;
+
+export function boundaryFocusCamera(map: Map, boundary: GeoJSON.FeatureCollection | undefined, bearing = 0) {
+  const points: LngLat[] = [];
+  const collect = (positions: unknown) => {
+    if (!Array.isArray(positions)) return;
+    if (typeof positions[0] === "number" && typeof positions[1] === "number") {
+      if (Number.isFinite(positions[0]) && Number.isFinite(positions[1])) points.push(new LngLat(positions[0], positions[1]));
+    } else positions.forEach(collect);
+  };
+  for (const { geometry } of boundary?.features ?? []) {
+    if (geometry && "coordinates" in geometry) collect(geometry.coordinates);
+  }
+  if (points.length < 3) return null;
+  const lngs = points.map(p => p.lng), lats = points.map(p => p.lat);
+  const origin = new LngLat((Math.min(...lngs) + Math.max(...lngs)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2);
+  const t = map.transform.clone();
+  t.setTransitionState(0, 0);
+  t.setPadding(EMPTY_PADDING);
+  t.setBearing(bearing);
+  t.setPitch(PITCH);
+  const usable = Math.max(120, t.width - 24);
+  const top = 78, bottom = t.height - 54;
+  if (bottom <= top) return null;
+  const screenCenter = new Point(t.width / 2, (top + bottom) / 2);
+  // MapLibre draws 512px tiles: ground metres per pixel at this latitude and zoom.
+  const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(),
+    Math.log2(156543.03392 * Math.cos(origin.lat * Math.PI / 180) * usable / FRAME_METRES) - 1));
+  t.setZoom(zoom);
+  t.setCenter(origin);
+  // Sit the outline's centre where the city should read, then take the camera
+  // centre back so the flight keeps that framing.
+  t.setLocationAtPoint(origin, screenCenter);
+  return { center: t.center, zoom, bearing, pitch: PITCH, padding: { ...EMPTY_PADDING }, duration: 850 };
+}

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
 import { frameObliqueEmpire, setObliqueCityGroups, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
-import { cityFocusCamera } from "./cityFocus";
+import { boundaryFocusCamera, cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions, FilterSpecification } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
@@ -492,10 +492,19 @@ export default function EmpireMap({
     setCityIdentity(city.ancient);
     const narrow = map.getCanvas().clientWidth < 550;
     const compact = narrow ? pilot?.compact : undefined;
-    const camera = pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
+    // A phone frames a curated city from its drawn outline unless that city has
+    // its own tuned compact camera, so a coastal or lopsided town lands in the
+    // frame instead of in the water beside it.
+    let fit: ReturnType<typeof boundaryFocusCamera> = null;
+    if (pilot && narrow && !compact?.center) {
+      const boundary = await import("./city3d").then(({ loadCityBoundary }) => loadCityBoundary(city.ancient)).catch(() => undefined);
+      if (request !== cityRequest.current || mapRef.current !== map || focus.current?.name !== city.ancient) return;
+      fit = boundaryFocusCamera(map, boundary, compact?.bearing ?? pilot.bearing);
+    }
+    const camera = fit ?? (pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
       zoom: (compact?.zoom ?? pilot.zoom) + (narrow ? 0.6 : 0),
       pitch: 52, padding: { top: 74, right: 0, bottom: 0, left: 0 }, duration: 850 }
-      : cityFocusCamera(map, cityPoint(city), scene, city.ancient);
+      : cityFocusCamera(map, cityPoint(city), scene, city.ancient));
     if (camera.pitch > 60) {
       // Let elevation and the local tile frame settle at an ordinary pitch
       // before lowering the view toward the ridge. A near-horizon flight
