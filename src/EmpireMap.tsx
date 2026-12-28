@@ -175,10 +175,13 @@ function cityPoint(city: MappedCity) {
 
 const MAJOR_CITY_COLOR = "#c9a13b";
 
-function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, disabled = false }: {
-  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; disabled?: boolean;
+function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, event = false, disabled = false }: {
+  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; event?: boolean; disabled?: boolean;
 }) {
-  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : undefined;
+  // Each layer's switch takes the colour of what it draws, so the on state is
+  // recognisable at a glance: aqueducts teal, major cities gold, events the
+  // same pink-red as the event pins on the map.
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? EVENT_MARKER.fill : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
     <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
@@ -1718,7 +1721,7 @@ export default function EmpireMap({
               setMajorCitiesVisible(on => !on);
             }} />
             <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
-            <LayerSwitch label="Events" checked={eventsVisible} onChange={() => {
+            <LayerSwitch label="Events" event checked={eventsVisible} onChange={() => {
               hoverRefs.current.onDismissMapTip();
               setEventsVisible(on => !on);
             }} />
