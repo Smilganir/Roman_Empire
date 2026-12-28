@@ -316,6 +316,17 @@
   max-width: 100%;
 }
 
+/* The hint line sits at the bottom of the strip, where a second line would be
+   clipped; on a phone it truncates with an ellipsis instead of cutting a word. */
+@media (max-width: 900px) {
+  .fall-scroll-hint span {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 /* On a phone the top bar sits over the title, so the story switch moves into the
    footer instead of covering the lettering. */
 .fall-switch-foot { display: none; }
