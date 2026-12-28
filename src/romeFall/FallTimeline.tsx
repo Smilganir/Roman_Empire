@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FALL_CHAPTERS,
   FALL_EMPERORS,
@@ -10,6 +10,7 @@ import {
   fallChapterFor,
   fallReignLabel,
 } from "./fallData";
+import type { FallEmperor } from "./fallData";
 
 const TRACK_WIDTH = 1200;
 
@@ -38,6 +39,7 @@ export default function FallTimeline({
     const x = (pct(year) / 100) * view.scrollWidth;
     view.scrollTo({ left: Math.max(0, x - view.clientWidth / 2), behavior: "smooth" });
   }, [year]);
+  const [picked, setPicked] = useState<FallEmperor | null>(null);
   const chapter = fallChapterFor(year);
 
   const periods = useMemo(() => {
@@ -90,9 +92,16 @@ export default function FallTimeline({
                     border: "none",
                     padding: 0,
                   }}
-                  title={`${emperor.name} · ${fallReignLabel(emperor)}${emperor.realm === "east" ? " · East" : emperor.realm === "west" ? " · West" : ""}`}
+                  title={`${emperor.name} · ${fallReignLabel(emperor)}${emperor.realm === "east" ? " · East" : emperor.realm === "west" ? " · West" : ""}${emperor.note ? ` · ${emperor.note}` : ""}`}
                   aria-label={`${emperor.name}, ${fallReignLabel(emperor)}`}
-                  onClick={() => onYear(Math.min(Math.max(start, FALL_FIRST_YEAR), FALL_LAST_YEAR))}
+                  onMouseEnter={() => setPicked(emperor)}
+                  onMouseLeave={() => setPicked(null)}
+                  onFocus={() => setPicked(emperor)}
+                  onBlur={() => setPicked(null)}
+                  onClick={() => {
+                    setPicked(emperor);
+                    onYear(Math.min(Math.max(start, FALL_FIRST_YEAR), FALL_LAST_YEAR));
+                  }}
                 />
               );
             })}
@@ -147,7 +156,15 @@ export default function FallTimeline({
         <b style={{ color: "#7c332c" }}>{chapter.roman}</b> {chapter.lines.join(" · ")} — {chapter.summary}
       </div>
       <div className="fall-legend fall-steps-line" style={{ opacity: 0.75 }}>
-        {FALL_YEARS.length} dated steps · click a reign, an event or a chapter to move the year
+        {picked ? (
+          <span>
+            <b style={{ color: "#7c332c" }}>{picked.name}</b> · {fallReignLabel(picked)}
+            {picked.realm === "east" ? " · East" : picked.realm === "west" ? " · West" : ""}
+            {picked.note ? ` — ${picked.note}` : ""}
+          </span>
+        ) : (
+          <span>{FALL_YEARS.length} dated steps · tap a reign for the emperor, or an event, to move the year</span>
+        )}
       </div>
       <div className="fall-scroll-hint">Swipe the strip sideways for the later chapters →</div>
     </div>
