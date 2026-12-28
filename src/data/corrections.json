@@ -181,18 +181,6 @@
       "note": "Annexed by Caesar in 46 BC."
     },
     {
-      "id": "province.Numidia.group",
-      "dataset": "provinces",
-      "match": {
-        "name": "Numidia"
-      },
-      "field": "group",
-      "oldValue": "Republic",
-      "newValue": "Republic",
-      "source": "https://en.wikipedia.org/wiki/Numidia_(Roman_province)",
-      "note": "Annexed by Julius Caesar in 46 BC, when Rome was still a republic, so the area donut groups it with the Republic. The map still colours it as Caesar's conquest."
-    },
-    {
       "id": "province.Numidia.eventTitle",
       "dataset": "provinces",
       "match": {
@@ -417,18 +405,6 @@
       "field": "emperor",
       "oldValue": "Julius Caesar",
       "newValue": "Rome",
-      "source": "https://en.wikipedia.org/wiki/Gallia_Narbonensis",
-      "note": "Province from about 121 BC."
-    },
-    {
-      "id": "province.Narbonensis.group",
-      "dataset": "provinces",
-      "match": {
-        "name": "Narbonensis"
-      },
-      "field": "group",
-      "oldValue": "Empire",
-      "newValue": "Republic",
       "source": "https://en.wikipedia.org/wiki/Gallia_Narbonensis",
       "note": "Province from about 121 BC."
     },
@@ -11879,42 +11855,6 @@
       "note": "The Rhine frontier was held from Augustus' campaigns, so the polygon keeps its Augustan date (10 BC). It became a formal province c. AD 85; the map shows territory, not the later administrative title."
     },
     {
-      "id": "province.Lugdunensis.group",
-      "dataset": "provinces",
-      "match": {
-        "name": "Lugdunensis"
-      },
-      "field": "group",
-      "oldValue": "Empire",
-      "newValue": "Republic",
-      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
-      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. The map still colours it as Caesar's conquest."
-    },
-    {
-      "id": "province.Aquitania.group",
-      "dataset": "provinces",
-      "match": {
-        "name": "Aquitania"
-      },
-      "field": "group",
-      "oldValue": "Empire",
-      "newValue": "Republic",
-      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
-      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. The map still colours it as Caesar's conquest."
-    },
-    {
-      "id": "province.Belgica.group",
-      "dataset": "provinces",
-      "match": {
-        "name": "Belgica"
-      },
-      "field": "group",
-      "oldValue": "Empire",
-      "newValue": "Republic",
-      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
-      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. The map still colours it as Caesar's conquest."
-    },
-    {
       "id": "city.Tebtunis.lon",
       "dataset": "cities",
       "match": {
@@ -11999,6 +11939,66 @@
       "newValue": "Named Eleutheropolis in AD 200 by Septimius Severus; the town was Betogabris before that.",
       "source": "https://en.wikipedia.org/wiki/Bayt_Jibrin",
       "note": "The earlier settlement was Betogabris; the map plots the town from the year its Greek name was granted."
+    },
+    {
+      "id": "province.Aquitania.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Aquitania · after the Gallic Wars"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
+      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. Matched on the story-patch feature name, which is what the map and the area donut actually read. The map still colours it as Caesar's conquest."
+    },
+    {
+      "id": "province.Lugdunensis.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Lugdunensis · after the Gallic Wars"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
+      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. Matched on the story-patch feature name, which is what the map and the area donut actually read. The map still colours it as Caesar's conquest."
+    },
+    {
+      "id": "province.Belgica.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Belgica · after the Gallic Wars"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallic_Wars",
+      "note": "Conquered by Julius Caesar in 58-50 BC, when Rome was still a republic; the Empire begins in 27 BC. Matched on the story-patch feature name, which is what the map and the area donut actually read. The map still colours it as Caesar's conquest."
+    },
+    {
+      "id": "province.Africa Nova.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Africa Nova (schematic)"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Numidia_(Roman_province)",
+      "note": "Caesar annexed eastern Numidia in 46 BC, when Rome was still a republic. Matched on the story-patch feature name, which replaced the workbook's Numidia polygon."
+    },
+    {
+      "id": "province.Narbonensis.group",
+      "dataset": "provinces",
+      "match": {
+        "name": "Narbonensis · Republican province"
+      },
+      "field": "group",
+      "oldValue": "Empire",
+      "newValue": "Republic",
+      "source": "https://en.wikipedia.org/wiki/Gallia_Narbonensis",
+      "note": "Roman from 121 BC, two centuries before the Principate. Matched on the story-patch feature name."
     }
   ]
 }
