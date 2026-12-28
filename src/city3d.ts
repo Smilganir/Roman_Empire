@@ -120,6 +120,21 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       scene.aqueducts = routes;
       scene.aqueductArches = aqueductArcade(routes);
     }
+  } else {
+    // A city without its own aqueduct file still gets the empire routes the
+    // sources put above ground near it, so the arcade reads as masonry here
+    // instead of only as the distant sprite.
+    const empire = await fetch(asset("data/empire-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
+    if (empire?.type === "FeatureCollection") {
+      const [cx, cy] = scene.center;
+      const near = empire.features.filter((f: GeoJSON.Feature<GeoJSON.LineString>) => f.properties?.arches === true
+        && (f.geometry.coordinates as [number, number][]).some(([x, y]) => Math.abs(x - cx) < 0.16 && Math.abs(y - cy) < 0.16));
+      if (near.length) {
+        const routes = { ...empire, features: near };
+        scene.aqueducts = routes;
+        scene.aqueductArches = aqueductArcade(routes);
+      }
+    }
   }
   if (name === "Roma") scene.trees = romeTreeCollection(scene);
   recentScenes.set(name, scene);

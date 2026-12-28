@@ -62,7 +62,9 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
     paint: { "line-color": AQUEDUCT_COLOR, "line-width": 3.3, "line-dasharray": [2, 1.6] } });
   // Only routes whose source supports a standing arcade carry arches; a course that
   // ran underground keeps its dashed line and meets the built structure at a point.
-  if (sprite) map.addLayer({ id: ARCADE, type: "symbol", source: ROUTES, minzoom: 11.5,
+  // Past this zoom the city scene draws the arcade as extruded masonry, so the
+  // sprite would double it as a row of icons.
+  if (sprite) map.addLayer({ id: ARCADE, type: "symbol", source: ROUTES, minzoom: 11.5, maxzoom: 13.5,
     filter: ["==", ["get", "arches"], true],
     layout: { ...hidden, "symbol-placement": "line", "symbol-spacing": 14, "icon-image": sprite,
       "icon-allow-overlap": true, "icon-ignore-placement": true,
