@@ -3,7 +3,7 @@ import { CITY_PILOTS } from "./centralCities";
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
-import { cityWaterMask } from "./cityWater";
+import { cityWaterMask, cityWaterLineMask } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
 import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
@@ -593,7 +593,14 @@ export function visibleCityWaterMask(map: MapLibreMap) {
   const water = map.querySourceFeatures(source, { sourceLayer: "water" });
   const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
     .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
-  return cityWaterMask(water, waterways);
+  return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways) };
+}
+
+/** Replace a city's street geometry, for the schematic grids that get cut at
+ * the mapped modern shoreline. */
+export function setCityStreets(map: MapLibreMap, name: string, streets: GeoJSON.FeatureCollection<GeoJSON.LineString>) {
+  const source = map.getSource(sceneId("city3d-streets", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  source?.setData(streets);
 }
 
 export function setSimulatedBuildings(map: MapLibreMap, name: string, buildings: GeoJSON.FeatureCollection) {

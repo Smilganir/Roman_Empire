@@ -713,6 +713,7 @@ export default function EmpireMap({
     const mounted = new globalThis.Map<string, CityScene>();
     const prepared = new globalThis.Map<string, CityScene>();
     const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
+    const filteredStreets = new globalThis.Map<string, GeoJSON.FeatureCollection<GeoJSON.LineString>>();
     const installed = new Set<string>();
     const pending = new Set<string>();
     const failed = new Set<string>();
@@ -936,11 +937,26 @@ export default function EmpireMap({
         const scene = mounted.get(name);
         if (!scene) continue;
         const previous = filtered.get(name);
-        const next = mask(scene.buildings);
+        const next = mask.buildings(scene.buildings);
         const same = previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i]);
-        if (same && installed.has(name)) continue;
+        // A schematic street grid is drawn across the whole outline, and part of
+        // that outline is modern water today, so the grid takes the same mask.
+        // A traced network is left as surveyed.
+        const grid = scene.streets?.features.length
+          && scene.streets.features.every(feature => feature.properties?.way === "schematic-grid")
+          ? scene.streets : undefined;
+        const cutStreets = grid ? mask.lines(grid) : undefined;
+        const previousStreets = filteredStreets.get(name);
+        const sameStreets = !cutStreets || (previousStreets
+          && previousStreets.features.length === cutStreets.features.length
+          && previousStreets.features.every((feature, i) => feature === cutStreets.features[i]));
+        if (same && sameStreets && installed.has(name)) continue;
         filtered.set(name, next);
         layers.setSimulatedBuildings(map, name, next);
+        if (cutStreets && !sameStreets) {
+          filteredStreets.set(name, cutStreets);
+          layers.setCityStreets(map, name, cutStreets);
+        }
         installed.add(name);
       }
     };

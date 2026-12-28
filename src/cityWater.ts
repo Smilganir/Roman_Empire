@@ -53,3 +53,37 @@ export function cityWaterMask(water: GeoJSON.Feature[], streams: GeoJSON.Feature
     return features.length === buildings.features.length ? buildings : { type: "FeatureCollection", features };
   };
 }
+
+/** The same mask for line work: a schematic street grid is drawn across the
+ * whole outline, and part of that outline is modern water today (Syracuse's
+ * Great Harbour, for one). Cutting the grid at the mapped water keeps the
+ * lattice off the sea without touching a traced street network. */
+export function cityWaterLineMask(water: GeoJSON.Feature[], streams: GeoJSON.Feature[]) {
+  const mask = [...shapes(water, true), ...shapes(streams, false)];
+  return (lines: GeoJSON.FeatureCollection<GeoJSON.LineString>): GeoJSON.FeatureCollection<GeoJSON.LineString> => {
+    const out: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+    for (const feature of lines.features) {
+      const points = feature.geometry.coordinates as P[];
+      let run: P[] = [];
+      const flush = () => {
+        if (run.length > 1) out.push({ type: "Feature", properties: feature.properties, geometry: { type: "LineString", coordinates: run } });
+        run = [];
+      };
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        const kx = 111320 * Math.cos((b[1] * Math.PI) / 180), ky = 110540;
+        const steps = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky) / 40));
+        for (let s = 0; s < steps; s++) {
+          const p0: P = [a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps];
+          const p1: P = [a[0] + ((b[0] - a[0]) * (s + 1)) / steps, a[1] + ((b[1] - a[1]) * (s + 1)) / steps];
+          const segment = shape([[p0, p1]], false);
+          if (segment && mask.some(water => crosses(segment, water))) { flush(); continue; }
+          if (!run.length) run.push(p0);
+          run.push(p1);
+        }
+      }
+      flush();
+    }
+    return out.length === lines.features.length ? lines : { type: "FeatureCollection", features: out };
+  };
+}
