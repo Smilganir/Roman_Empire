@@ -12849,6 +12849,132 @@
       "newValue": "Sicilia",
       "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
       "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Vesunna.0.721994.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vesunna",
+        "lon": 0.721994,
+        "lat": 45.183546
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rigueux",
+      "note": "English Wikipedia (Périgueux): in 200 BC the Petrocorii came from the north and settled at Périgueux, the site of Roman Vesunna."
+    },
+    {
+      "id": "city.Segodunum.2.573786.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Segodunum",
+        "lon": 2.573786,
+        "lat": 44.351011
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -500,
+      "source": "https://en.wikipedia.org/wiki/Rodez",
+      "note": "English Wikipedia (Rodez): the site existed from at least the 5th century BC."
+    },
+    {
+      "id": "city.Lucus Augusti (Hispania Tarraconensis).-7.557873.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lucus Augusti (Hispania Tarraconensis)",
+        "lon": -7.557873,
+        "lat": 43.011212
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -13,
+      "source": "https://en.wikipedia.org/wiki/Lugo",
+      "note": "English Wikipedia (Lugo): the place was named Lucus Augusti in 13 BC on the positioning of a Roman military camp."
+    },
+    {
+      "id": "city.Fanum Martis.3.517835.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Fanum Martis",
+        "lon": 3.517835,
+        "lat": 50.311862
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -10,
+      "source": "https://en.wikipedia.org/wiki/Corseul",
+      "note": "English Wikipedia (Corseul): Fanum Martis was founded in 10 BC."
+    },
+    {
+      "id": "city.Cenabum.1.903976.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Cenabum",
+        "lon": 1.903976,
+        "lat": 47.901387
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/Orl%C3%A9ans",
+      "note": "English Wikipedia (Orléans): the city was founded in the 2nd century BC as a trade emporium on the Loire."
+    },
+    {
+      "id": "city.Avaricum.2.39449.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Avaricum",
+        "lon": 2.39449,
+        "lat": 47.07325
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -400,
+      "source": "https://en.wikipedia.org/wiki/Bourges",
+      "note": "English Wikipedia (Bourges): in the 4th century BC the area was the centre of a Gallic confederacy, the Avaricum of Caesar."
+    },
+    {
+      "id": "city.Divodurum.6.175634.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Divodurum",
+        "lon": 6.175634,
+        "lat": 49.120221
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -52,
+      "source": "https://en.wikipedia.org/wiki/Metz",
+      "note": "English Wikipedia (Metz): before Caesar conquered Gaul in 52 BC it was the oppidum of the Celtic Mediomatrici."
+    },
+    {
+      "id": "city.Tolosa.1.436275.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tolosa",
+        "lon": 1.436275,
+        "lat": 43.61905
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/Toulouse",
+      "note": "English Wikipedia (Toulouse): Tolosa enters the historical period in the 2nd century BC as a Roman military outpost."
+    },
+    {
+      "id": "city.Agedincum.3.287659.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Agedincum",
+        "lon": 3.287659,
+        "lat": 48.24754
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -53,
+      "source": "https://en.wikipedia.org/wiki/Sens",
+      "note": "English Wikipedia (Sens): Caesar wintered six legions south of the city in 53 BC, so the place existed then; the Roman city was built in the 1st century BC."
     }
   ]
 }
