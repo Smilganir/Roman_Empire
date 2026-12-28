@@ -30,7 +30,17 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
   const alternate = name === "Capua" ? {id:"capua-old-arena",caption:"See the Republican arena",text:"Excavated remains mark the earlier arena. The low ellipse does not reconstruct its lost elevation.",zoom:17.65,narrowZoom:17.2,bearing:30} : undefined;
   // Rhodus: the acropolis stadium and Apollo temple sit west of the town, so the
   // phone camera keeps both in frame instead of centring on the houses alone.
-  const compact = name === "Rhodus" ? {center:[28.2145,36.4405] as [number,number],zoom:13.75,bearing:-18} : {zoom:compactZoom};
+  const compact = name === "Rhodus" ? {center:[28.2145,36.4405] as [number,number],zoom:13.75,bearing:-18}
+    // Athens: the outline fit pulls back to the whole ancient circuit, which
+    // leaves the Acropolis and the Roman Agora as small labels in a pale field.
+    // The phone camera sits just south of the Acropolis so the hill fills the
+    // frame and the Agora stays in the upper half.
+    : name === "Athenae" ? {center:[23.7257,37.9708] as [number,number],zoom:15.60}
+    // Alexandria: the same fit shows a uniform block carpet with no label in
+    // frame, so the phone camera sits on the Serapeum site at the south-west of
+    // the drawn city, the one monument the sources place here.
+    : name === "Alexandria (Aegyptus)" ? {center:[29.8975,31.1840] as [number,number],zoom:14.60}
+    : {zoom:compactZoom};
   return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
     stories:[geographicIntro,...entries.filter(entry=>entry.from>=-79).sort((a,b)=>a.from-b.from)
