@@ -42,10 +42,11 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
     : name === "Alexandria (Aegyptus)" ? {center:[29.8975,31.1840] as [number,number],zoom:14.60}
     // Capua and Pompeii: the outline fit leaves the drawn city as a small patch
     // in a pale field, so both get a camera on the city itself.
-    : name === "Capua" ? {center:[14.2563,41.0814] as [number,number],zoom:14.35}
+    : name === "Capua" ? {center:[14.2515,41.0848] as [number,number],zoom:14.60}
     : name === "Pompeii" ? {center:[14.4886,40.7510] as [number,number],zoom:14.85}
     // Corinth: the outline fit ran the block carpet off every edge, so the phone
-    // camera frames the whole drawn city, monuments included.
+    // camera frames the whole drawn city, monuments included, with the
+    // Acrocorinth ridge filling the foreground.
     : name === "Corinthia" ? {center:[22.8752,37.8938] as [number,number],zoom:14.30}
     : {zoom:compactZoom};
   return { center, zoom, bearing, compact,

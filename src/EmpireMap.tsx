@@ -28,6 +28,8 @@ const LANDSCAPE_CAMERA = { center: [14.56, 38.65] as LngLatLike, zoom: 3.10, wid
 // Roman Britain and Elephantine together, with both sides of the empire visible.
 const DESKTOP_CAMERA = { center: [16.73, 40.17] as LngLatLike, zoom: 4.00, width: 1330, height: 976 };
 const CITY3D_ZOOM = 10.4;
+// The excavated heart of Pompeii, used to place the site tag on screen.
+const POMPEII_SITE: [number, number] = [14.4886, 40.7510];
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
@@ -232,6 +234,9 @@ export default function EmpireMap({
   const [showReset, setShowReset] = useState(false);
   const [active3D, setActive3D] = useState(false);
   const [sceneStatus, setSceneStatus] = useState("");
+  // Pompeii has no standing monument at AD 117, so nothing on the map carries a
+  // label for the buried site. A small tag tracks the site on screen instead.
+  const [siteTag, setSiteTag] = useState<{ x: number; y: number } | null>(null);
   // A big city scene can take many seconds on a phone; say so instead of leaving
   // the map looking empty.
   const [cityLoading, setCityLoading] = useState(false);
@@ -976,6 +981,21 @@ export default function EmpireMap({
       refreshScene.current = () => {};
     };
   }, []);
+
+  const pompeiiSite = active3D && identity === "Pompeii";
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !pompeiiSite) { setSiteTag(null); return; }
+    const update = () => {
+      const point = map.project(POMPEII_SITE);
+      const x = Math.round(point.x), y = Math.round(point.y);
+      setSiteTag(previous => previous && Math.abs(previous.x - x) < 1 && Math.abs(previous.y - y) < 1 ? previous : { x, y });
+    };
+    update();
+    map.on("move", update);
+    map.on("moveend", update);
+    return () => { map.off("move", update); map.off("moveend", update); };
+  }, [pompeiiSite, mapReady]);
 
   const lastFramedStoryYear = useRef(year);
   useEffect(() => {
@@ -1817,9 +1837,14 @@ export default function EmpireMap({
             <img src={asset("images/i-button.png")} alt="" />
           </button>)}
       {(sceneStatus || cityLoading) && <div className="city3d-status" role="status">{sceneStatus || "Loading the city…"}</div>}
+      {pompeiiSite && siteTag && (
+        <div className="city3d-site-tag" style={{ left: siteTag.x, top: siteTag.y }} role="note">
+          Pompeii{year >= 79 ? " · buried AD 79" : ""}
+        </div>
+      )}
       {active3D && identity === "Pompeii" && year >= 79 && (
         <div className="city3d-note" role="note">
-          Vesuvius buried Pompeii in AD 79. The dashed line marks the site; the houses and trees drawn here are illustrative, not the town as it stood at this date.
+          Vesuvius buried Pompeii in AD 79. The dashed line marks the site; the excavated street grid and the trees drawn over it are illustrative, not the town as it stood at this date.
           {" "}<a href="https://pompeiisites.org/en/archaeological-park-of-pompeii/press-kit/" target="_blank" rel="noreferrer">Source</a>
         </div>
       )}

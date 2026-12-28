@@ -1246,6 +1246,24 @@ select {
 
 .city3d-note a { color: #7a4a24; }
 
+/* Pompeii's buried site has no standing monument to label, so the site itself
+   carries a tag drawn like the map's own labels. */
+.city3d-site-tag {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  padding: 0 2px;
+  color: #463321;
+  font-family: "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 2px #fff7e6, 0 0 2px #fff7e6, 0 0 3px #fff7e6;
+}
+
 .city3d-key-heading {
   display: flex;
   align-items: center;
