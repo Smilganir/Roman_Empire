@@ -12443,6 +12443,132 @@
       "newValue": -1100,
       "source": "https://en.wikipedia.org/wiki/Palmyra",
       "note": "Tadmor/Palmyra appears in Assyrian records of the 12th-11th century BC; -27 marked the Roman period, not the city's existence."
+    },
+    {
+      "id": "city.Verona.10.997047.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Verona",
+        "lon": 10.997047,
+        "lat": 45.442663
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -550,
+      "source": "https://en.wikipedia.org/wiki/Verona",
+      "note": "Verona was an Euganei town taken by the Cenomani in 550 BC; 89 BC is the Roman colonia, not the town."
+    },
+    {
+      "id": "city.Mediolanum (Italia (XI Transpadana)).9.188141.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Mediolanum (Italia (XI Transpadana))",
+        "lon": 9.188141,
+        "lat": 45.463689
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -590,
+      "source": "https://en.wikipedia.org/wiki/Mediolanum",
+      "note": "Settled by the Insubres around 590 BC; 89 BC records the Roman grant of Latin rights."
+    },
+    {
+      "id": "city.Brixia.10.219836.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Brixia",
+        "lon": 10.219836,
+        "lat": 45.539406
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -700,
+      "source": "https://en.wikipedia.org/wiki/Brescia",
+      "note": "Capital of the Cenomani from the 7th century BC; 89 BC is the Roman colony."
+    },
+    {
+      "id": "city.Vicetia.11.54551.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vicetia",
+        "lon": 11.54551,
+        "lat": 45.547333
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -300,
+      "source": "https://en.wikipedia.org/wiki/Vicenza",
+      "note": "Settled by the Euganei and then the Veneti in the 3rd-2nd centuries BC; the name Vicetia is 2nd century BC."
+    },
+    {
+      "id": "city.Patavium.11.876589.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Patavium",
+        "lon": 11.876589,
+        "lat": 45.409568
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -1000,
+      "source": "https://en.wikipedia.org/wiki/Patavium",
+      "note": "Archaeology puts the foundation of the centre in the 11th-10th centuries BC; 50 BC records the municipium."
+    },
+    {
+      "id": "city.Altinum.12.400964.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Altinum",
+        "lon": 12.400964,
+        "lat": 45.549242
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -500,
+      "source": "https://en.wikipedia.org/wiki/Altinum",
+      "note": "A Venetic sacred area of the late 6th century BC underlies the town; 50 BC is not its origin."
+    },
+    {
+      "id": "city.Opitergum.12.490642.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Opitergum",
+        "lon": 12.490642,
+        "lat": 45.781115
+      },
+      "field": "startDate",
+      "oldValue": -100,
+      "newValue": -1000,
+      "source": "https://en.wikipedia.org/wiki/Oderzo",
+      "note": "Earliest settlement on the site is Iron Age, around the 10th century BC."
+    },
+    {
+      "id": "city.Vercellae.8.422795.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vercellae",
+        "lon": 8.422795,
+        "lat": 45.325287
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -600,
+      "source": "https://en.wikipedia.org/wiki/Vercelli",
+      "note": "One of the oldest urban sites in northern Italy, founded around 600 BC as the capital of the Libici."
+    },
+    {
+      "id": "city.Castulo.-3.623611.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Castulo",
+        "lon": -3.623611,
+        "lat": 38.035833
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -600,
+      "source": "https://en.wikipedia.org/wiki/Castulo",
+      "note": "Seat of the Oretani, settled from the sixth century BC; 50 BC is the Roman date, not the town."
     }
   ]
 }
