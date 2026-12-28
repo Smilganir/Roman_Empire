@@ -66,6 +66,14 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // settlement. Size the grid to the actual drawing area, not its metadata.
   const spacing = Math.max(packed ? 13 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.6 : pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rims.flat().map(([x, y]) => Math.hypot(x, y)));
+  // Each polygon is scored around its own centre, so a small separate quarter
+  // (Syracuse's island) keeps its blocks instead of losing them all to the
+  // mainland when the candidate list is trimmed.
+  const rimMeta = rims.map((ring) => {
+    const cx = ring.reduce((sum, [x]) => sum + x, 0) / ring.length;
+    const cy = ring.reduce((sum, [, y]) => sum + y, 0) / ring.length;
+    return { cx, cy, radius: Math.max(...ring.map(([x, y]) => Math.hypot(x - cx, y - cy))) || 1 };
+  });
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
@@ -108,13 +116,15 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const footprint = corners.map(([px, py]) => toLngLat(px, py));
       footprint.push(footprint[0]);
       // Retain more blocks in the center, with street breaks and lower density toward the edge.
-      const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
+      const owner = rims.length > 1 ? Math.max(0, rims.findIndex((ring) => pointInRing(x, y, ring))) : 0;
+      const meta = rimMeta[owner] ?? { cx: 0, cy: 0, radius: maxRadius };
+      const score = rng() - 0.45 * Math.hypot(x - meta.cx, y - meta.cy) / meta.radius;
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
       const variant = styled ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
       // Rome grows outward from the Forum. Each block carries the year it appears,
       // so the timeline can add and drop blocks by attribute instead of rebuilding
       // the city: the core stands from 79 BC, the edges fill in toward AD 117.
-      const reach = Math.hypot(x, y) / maxRadius;
+      const reach = Math.hypot(x - meta.cx, y - meta.cy) / meta.radius;
       const built = packed
         ? Math.round(-79 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 196 + ((variant >>> 3) % 11) - 5)
         : undefined;
