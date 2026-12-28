@@ -256,7 +256,9 @@ function addTimelineData(scene: CityScene) {
     return true;
   });
   for (const entry of entries) {
-    if (entry.site) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
+    // A monument that also draws a mass is labelled on the mass itself; a site
+    // label at the same spot would print the name twice.
+    if (entry.site && !entry.mass) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
     if (!entry.mass) continue;
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
