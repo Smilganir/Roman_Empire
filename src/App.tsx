@@ -180,7 +180,7 @@ export default function App() {
               <img src={asset("images/timeline/white-button.png")} alt="" />
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5 16 10 6 16.5z" /></svg>
             </button>
-            <button type="button" className="fall-story-switch" onClick={() => setStory("fall")}>
+            <button type="button" className="fall-story-switch fall-switch-top" onClick={() => setStory("fall")}>
               The fall, AD 117-476
             </button>
           </div>
@@ -333,6 +333,9 @@ export default function App() {
             <span>
               <b>Design:</b> Nir Smilga
             </span>
+            <button type="button" className="fall-story-switch fall-switch-foot" onClick={() => setStory("fall")}>
+              The fall, AD 117-476
+            </button>
             <span className="footer-social">
               <a href="https://www.linkedin.com/in/%E2%80%ABnir-smilga%E2%80%AC%E2%80%8E-1a744631/" target="_blank" rel="noreferrer">
                 <img src={asset("images/linkedin.png")} alt="LinkedIn" />
