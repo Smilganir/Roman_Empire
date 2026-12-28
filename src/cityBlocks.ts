@@ -79,7 +79,9 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
   // field: pale travertine fronts, washed plaster, and roofs that range from new
   // tile to weathered grey-brown.
-  const walls = scene.name === "Lepcis Magna"
+  const walls = scene.name === "Carthago"
+    ? ["#efe7d4", "#f2ead9", "#e6dcc6", "#eadfc9", "#dfd2b8", "#f0e4cd", "#e3d3b6", "#d8c8ad", "#f4ecdc", "#e8d8bd"]
+    : scene.name === "Lepcis Magna"
     ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
     : scene.name === "Roma"
     ? ["#efe3c6", "#e8d5b0", "#e0d4bd", "#f2e6c9", "#d9cdb6", "#d3b18c", "#cfc0a6", "#e6c39b", "#c8b9a2", "#dbcbaa"]
@@ -132,7 +134,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const properties = { ...(scene.destroyedFrom != null ? { until: scene.destroyedFrom } : {}), height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
       let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
-      const roofShare = scene.name === "Roma" ? 5 : textured ? 2 : 4;
+      const roofShare = scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 7 : textured ? 2 : 4;
       if (styled && (variant >>> 13) % 10 < roofShare) {
         const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
         roofs = pieces;

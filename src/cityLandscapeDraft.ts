@@ -8,6 +8,7 @@ const treeSprite = "city-tree-canopy-v1";
 export async function loadPilotLandscape(name: string): Promise<PilotLandscape | undefined> {
   if (name === "Ephesus") return (await import("./landscapeEphesus")).default;
   if (name === "Lepcis Magna") return (await import("./landscapeLepcis")).default;
+  if (name === "Carthago") return (await import("./landscapeCarthago")).default;
   if (name === "Caesarea Maritima") return (await import("./landscapeCaesarea")).default;
   if (name === "Ostia") return (await import("./landscapeOstia")).default;
   return undefined;
