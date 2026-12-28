@@ -1164,7 +1164,7 @@ export default function EmpireMap({
             "circle-radius": [
               "interpolate",
               ["linear"],
-              ["coalesce", ["get", "area"], 20],
+              ["coalesce", ["get", "area"], 0.5],
               0,
               2.6,
               1.25,
@@ -1755,4 +1755,5 @@ function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
   if (h.group && territoryDisplayGroup(p.group) !== h.group) return true;
   return false;
 }
+
 
