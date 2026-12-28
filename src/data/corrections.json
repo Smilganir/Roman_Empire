@@ -12401,6 +12401,48 @@
       "newValue": -27,
       "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
       "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "city.Gaza.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Gaza",
+        "lon": 34.468099,
+        "lat": 31.511559
+      },
+      "field": "startDate",
+      "oldValue": -58,
+      "newValue": -1450,
+      "source": "https://biblical-archaeology.org/en/locations/gaza/",
+      "note": "Gaza is named in Egyptian records of the 15th century BC, so the city existed long before its -58 date; shown from its existence, per the agreed policy."
+    },
+    {
+      "id": "city.Petra.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Petra",
+        "lon": 35.442275,
+        "lat": 30.328981
+      },
+      "field": "startDate",
+      "oldValue": -8,
+      "newValue": -312,
+      "source": "https://www.penn.museum/sites/expedition/the-city-of-petra/",
+      "note": "Petra was occupied by the Nabataeans in the late 4th century BC, well before the -8 date (which marked Roman annexation)."
+    },
+    {
+      "id": "city.Palmyra.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Palmyra",
+        "lon": 38.267749,
+        "lat": 34.551677
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -1100,
+      "source": "https://en.wikipedia.org/wiki/Palmyra",
+      "note": "Tadmor/Palmyra appears in Assyrian records of the 12th-11th century BC; -27 marked the Roman period, not the city's existence."
     }
   ]
 }
