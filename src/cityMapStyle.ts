@@ -65,6 +65,9 @@ export function styleCityRoadHighlight(map: MapLibreMap, selected?: string | nul
 }
 
 const PAVED_IDS = ["city-major-roads-bed", "city-major-roads-surface", "city-major-roads-joints"];
+// Inside a city the road is close enough to read as built stone, not as the dark
+// ink line the empire view uses at a distance.
+const CITY_ROAD_STONE = "#bda98a";
 
 export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighlight?: string | null, paved = false) {
   if (!show) setCityTerrain(map, false);
@@ -100,7 +103,7 @@ export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighligh
       const layer: LineLayerSpecification = {
         id, type: "line", source: "roads", filter: ["==", ["get", "class"], kind],
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": ROAD_INK,
+        paint: { "line-color": paved ? ROAD_INK : CITY_ROAD_STONE,
           "line-width": ["interpolate", ["linear"], ["zoom"], 10, major ? 1.55 : 0.8, 14, major ? 2.45 : 1.3, 17, major ? 3.95 : 2.15],
         },
       };
@@ -109,6 +112,7 @@ export function styleCityLandscape(map: MapLibreMap, show: boolean, roadHighligh
     }
     setVisibility(map, original, !show);
     setVisibility(map, id, show);
+    if (map.getLayer(id)) map.setPaintProperty(id, "line-color", paved ? ROAD_INK : CITY_ROAD_STONE);
   }
   // Rome's consular roads read as stone-paved highways on the approach and
   // through the city, so the dark line gains a kerb, a limestone surface and a
