@@ -1159,26 +1159,24 @@ export default function EmpireMap({
               "#8d6a4a",
               "#323a48",
             ],
-            // Every plotted city has an area of 25 km2 or more, and the old ramp
-            // topped out at 17.83 km2, so every dot was drawn at the maximum
-            // radius: Tarsus (45 km2) covered its neighbours and its own label.
-            // Size on sqrt(area) instead so the dots stay small and in proportion.
+            // Matches production exactly: the ramp tops out at 17.83 km2, and every
+            // plotted city is at 25 km2 or more, so all dots are drawn at 15.2 px.
             "circle-radius": [
               "interpolate",
               ["linear"],
-              ["sqrt", ["coalesce", ["get", "area"], 60]],
+              ["coalesce", ["get", "area"], 20],
+              0,
+              2.6,
+              1.25,
+              3.5,
               5,
-              3.2,
-              7.75,
-              4.3,
-              12.65,
-              5.6,
-              18.5,
-              7.1,
-              31.2,
-              10.1,
-              42.2,
-              12.6,
+              8.2,
+              9.72,
+              10,
+              15,
+              14.2,
+              17.83,
+              15.2,
             ],
             "circle-stroke-color": ["case", ["all", ["get", "central"], ["!=", ["get", "roma"], 1]], "#efbf61", "#d4d4d4"],
             "circle-stroke-width": ["case", ["all", ["get", "central"], ["!=", ["get", "roma"], 1]], 2.1, 0.6],
@@ -1757,3 +1755,4 @@ function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
   if (h.group && territoryDisplayGroup(p.group) !== h.group) return true;
   return false;
 }
+
