@@ -175,10 +175,13 @@ function cityPoint(city: MappedCity) {
 
 const MAJOR_CITY_COLOR = "#c9a13b";
 
-function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, disabled = false }: {
-  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; disabled?: boolean;
+function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, event = false, disabled = false }: {
+  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; event?: boolean; disabled?: boolean;
 }) {
-  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : undefined;
+  // Each layer's switch takes the colour of what it draws, so the on state is
+  // recognisable at a glance: aqueducts teal, major cities gold, events the
+  // same pink-red as the event pins on the map.
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? EVENT_MARKER.fill : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
     <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
@@ -313,6 +316,10 @@ export default function EmpireMap({
   const [cityIdentity, setCityIdentity] = useState("");
   const [venueCity, setVenueCity] = useState("");
   const venuePhase = useRef("");
+  // Set while a venue camera owns the view, so the city camera pipeline does not
+  // cancel it (the 3D tilt is applied after the scene mounts, which on a slow
+  // connection lands after the venue flight).
+  const venueGuard = useRef(false);
   const identity = cityIdentity || mainScene?.name || "";
   const identityCity = identity ? cities.find(city => city.ancient === identity) : undefined;
   const preferredVenue = CITY_PILOTS[identity]?.venue;
@@ -432,6 +439,7 @@ export default function EmpireMap({
 
   function returnFromVenue() {
     monumentPopup.current?.remove();
+    venueGuard.current = false;
     setVenueCity("");
     const map = mapRef.current;
     const city = plottedCities.current.find(entry => entry.ancient === identity);
@@ -457,8 +465,19 @@ export default function EmpireMap({
     const top = agoraMobile ? Math.round(map.getCanvas().clientHeight*.58)
       : compactNewCity ? Math.round(Math.min(235, map.getCanvas().clientHeight*.44)) : 112;
     const bottom = compactNewCity ? 6 : 42;
-    map.easeTo({ center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
-      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: {top,bottom,left:0,right:0}, duration: 660 }, { cityFocus: identity });
+    const target = { center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
+      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: { top, bottom, left: 0, right: 0 } };
+    venueGuard.current = true;
+    map.easeTo({ ...target, duration: 660 }, { cityFocus: identity });
+    // Anything that reaches the camera after this flight (a late scene mount, the
+    // 3D tilt, a terrain style change) cancels it and leaves the city view up, so
+    // put the venue camera back once the map settles.
+    const settle = () => {
+      if (mapRef.current !== map || venuePhase.current !== cityVenue.id) return;
+      map.jumpTo(target);
+    };
+    map.once("idle", settle);
+    window.setTimeout(settle, 1400);
   }
 
   const consumedSearchSelection = useRef<typeof citySearchSelection>(null);
@@ -813,7 +832,7 @@ export default function EmpireMap({
           map.jumpTo({ pitch: 0, bearing: 0 });
           return;
         }
-        if (use3D && tiltPending) {
+        if (use3D && tiltPending && !venueGuard.current) {
           if (map.getPitch() >= Math.min(tiltPending - 0.01, 35)) tiltPending = 0;
           else map.easeTo({ pitch: tiltPending, duration: 350 });
         }
@@ -1702,7 +1721,7 @@ export default function EmpireMap({
               setMajorCitiesVisible(on => !on);
             }} />
             <LayerSwitch label="Mountains" checked={mountainsVisible} onChange={() => setMountainsVisible(on => !on)} />
-            <LayerSwitch label="Events" checked={eventsVisible} onChange={() => {
+            <LayerSwitch label="Events" event checked={eventsVisible} onChange={() => {
               hoverRefs.current.onDismissMapTip();
               setEventsVisible(on => !on);
             }} />
