@@ -11,7 +11,7 @@ import type { CameraOptions, FilterSpecification } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
-import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
+import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_INK, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
@@ -1052,7 +1052,7 @@ export default function EmpireMap({
           paint: {
             "line-color": ROAD_KERB,
             "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Minor Road"]],
-            "line-opacity": ["*", 0.9, ROAD_BASE_OPACITY["Minor Road"]],
+            "line-opacity": ["*", ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9], ROAD_BASE_OPACITY["Minor Road"]],
           },
         });
         map.addLayer({
@@ -1061,7 +1061,7 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
-            "line-color": ROAD_STONE,
+            "line-color": ["interpolate", ["linear"], ["zoom"], 4, ROAD_INK, 7.5, ROAD_STONE],
             "line-width": ROAD_FLAT_WIDTH["Minor Road"],
             "line-opacity": ROAD_BASE_OPACITY["Minor Road"],
           },
@@ -1074,7 +1074,7 @@ export default function EmpireMap({
           paint: {
             "line-color": ROAD_KERB,
             "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Major Road"]],
-            "line-opacity": ["*", 0.9, ROAD_BASE_OPACITY["Major Road"]],
+            "line-opacity": ["*", ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9], ROAD_BASE_OPACITY["Major Road"]],
           },
         });
         map.addLayer({
@@ -1083,7 +1083,7 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
-            "line-color": ROAD_STONE,
+            "line-color": ["interpolate", ["linear"], ["zoom"], 4, ROAD_INK, 7.5, ROAD_STONE],
             "line-width": ROAD_FLAT_WIDTH["Major Road"],
             "line-opacity": ROAD_BASE_OPACITY["Major Road"],
           },
@@ -1094,7 +1094,7 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "approximate"], true],
           paint: {
-            "line-color": ROAD_STONE,
+            "line-color": ["interpolate", ["linear"], ["zoom"], 4, ROAD_INK, 7.5, ROAD_STONE],
             "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.2, 8, 2.4],
             "line-dasharray": [2, 2],
             "line-opacity": 0.75,
