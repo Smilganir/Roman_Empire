@@ -290,8 +290,10 @@ export const FALL_STAGES: FallStage[] = [
     note: "The published AD 200 outline without Dacia and the Agri Decumates, drawn schematically." },
   { year: 395, label: "AD 395", name: "The final division", kind: "schematic",
     note: "The 395 division between West and East, drawn schematically along the documented provincial boundary." },
+  { year: 410, label: "AD 410", name: "Britain given up", kind: "schematic",
+    note: "The West without Britain, which the empire stopped defending about 410." },
   { year: 439, label: "AD 439", name: "Africa lost", kind: "schematic",
-    note: "The West without Britain (abandoned c. 410) and without its African provinces (lost by 439)." },
+    note: "The West without Britain and without its African provinces, taken by the Vandals by 439." },
   { year: 476, label: "AD 476", name: "The West ends", kind: "schematic",
     note: "The Eastern empire stands; the Western empire is gone." },
 ];
