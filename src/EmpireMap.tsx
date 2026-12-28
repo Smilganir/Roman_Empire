@@ -232,6 +232,9 @@ export default function EmpireMap({
   const [showReset, setShowReset] = useState(false);
   const [active3D, setActive3D] = useState(false);
   const [sceneStatus, setSceneStatus] = useState("");
+  // A big city scene can take many seconds on a phone; say so instead of leaving
+  // the map looking empty.
+  const [cityLoading, setCityLoading] = useState(false);
   const [oblique, setOblique] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [polygonsVisible, setPolygonsVisible] = useState(true);
@@ -403,6 +406,7 @@ export default function EmpireMap({
       savedCamera.current = readFlatCamera(map);
       obliqueView.current = true;
       focus.current = null;
+    setCityLoading(false);
       map.setProjection({ type: "globe" });
       styleObliqueMapDetails(map, true);
       styleOverviewRoads(map, true, roadHighlight.current);
@@ -490,6 +494,7 @@ export default function EmpireMap({
       !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
     focus.current = { name: city.ancient };
     setCityIdentity(city.ancient);
+    setCityLoading(true);
     const narrow = map.getCanvas().clientWidth < 550;
     const compact = narrow ? pilot?.compact : undefined;
     // A phone frames a curated city from its drawn outline unless that city has
@@ -767,6 +772,7 @@ export default function EmpireMap({
         lastPublished = onScreen;
         setScenes(onScreen);
       }
+      if (focus.current && mounted.has(focus.current.name)) setCityLoading(false);
       setSceneStatus(visible.some((name) => failed.has(name)) ? "Some city details could not load" : "");
     }
 
@@ -1794,7 +1800,7 @@ export default function EmpireMap({
             aria-expanded={false} aria-controls="city-identity-card" data-city-card="closed" onClick={() => setCityCardOpen(true)}>
             <img src={asset("images/i-button.png")} alt="" />
           </button>)}
-      {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
+      {(sceneStatus || cityLoading) && <div className="city3d-status" role="status">{sceneStatus || "Loading the city…"}</div>}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}

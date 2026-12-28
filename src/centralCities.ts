@@ -28,7 +28,9 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
   const entries = CENTRAL_MONUMENTS[name];
   const venueEntry = entries.find(entry => entry.id === anchor)!;
   const alternate = name === "Capua" ? {id:"capua-old-arena",caption:"See the Republican arena",text:"Excavated remains mark the earlier arena. The low ellipse does not reconstruct its lost elevation.",zoom:17.65,narrowZoom:17.2,bearing:30} : undefined;
-  const compact = name === "Rhodus" ? {zoom:14.8,bearing:-18} : {zoom:compactZoom};
+  // Rhodus: the acropolis stadium and Apollo temple sit west of the town, so the
+  // phone camera keeps both in frame instead of centring on the houses alone.
+  const compact = name === "Rhodus" ? {center:[28.2145,36.4405] as [number,number],zoom:13.75,bearing:-18} : {zoom:compactZoom};
   return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
     stories:[geographicIntro,...entries.filter(entry=>entry.from>=-79).sort((a,b)=>a.from-b.from)
