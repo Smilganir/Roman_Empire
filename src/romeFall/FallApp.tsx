@@ -13,7 +13,6 @@ import {
   FALL_EVENTS,
   FALL_FIRST_YEAR,
   FALL_LAST_YEAR,
-  FALL_STAGES,
   FALL_YEARS,
   fallChapterFor,
   fallStageFor,
@@ -42,10 +41,21 @@ function stageEmperor(region: StageProps["region"]): string {
   return region === "west" ? "West" : region === "east" ? "East" : "Empire";
 }
 
-/** A stage stays on the map until the next stage begins. */
-function stageUntil(year: number): number | undefined {
-  const index = FALL_STAGES.findIndex((stage) => stage.year === year);
-  return index >= 0 && index < FALL_STAGES.length - 1 ? FALL_STAGES[index + 1].year : undefined;
+/** Each stage polygon stays on the map until its own successor begins. 395 has
+ *  two parts with different successors, so the span is keyed by year and region
+ *  rather than by position in the list. */
+const STAGE_UNTIL: Record<string, number | undefined> = {
+  "117:empire": 200,
+  "200:empire": 300,
+  "300:empire": 395,
+  "395:west": 439,
+  "395:east": 476,
+  "439:west": 476,
+  "476:east": undefined,
+};
+
+function stageUntil(year: number, region: string): number | undefined {
+  return STAGE_UNTIL[`${year}:${region}`];
 }
 
 export default function FallApp({ onExit }: { onExit: () => void }) {
@@ -124,7 +134,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
         areaKm2: props.areaKm2,
         displayLabel: "",
         sourceScope: "rome-fall",
-        territoryVisibleUntil: stageUntil(props.stageYear),
+        territoryVisibleUntil: stageUntil(props.stageYear, props.region),
       };
       return { type: "Feature" as const, geometry: feature.geometry, properties: provinceProps };
     });
@@ -152,7 +162,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
     let total = 0;
     for (const feature of stages.features) {
       const props = feature.properties;
-      const until = stageUntil(props.stageYear);
+      const until = stageUntil(props.stageYear, props.region);
       if (!(props.stageYear <= year && (until === undefined || year < until))) continue;
       total += props.areaKm2;
       byRegion.set(props.region, (byRegion.get(props.region) ?? 0) + props.areaKm2);
