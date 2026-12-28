@@ -65,8 +65,8 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     "london-arena","See the timber arena",17.5,intro("Early Roman London grew at a Thames crossing. The first harbour sat inland of today’s north-bank frontage; the later city walls are left out.","https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/"),56),
   Capua:extended("Capua",[14.25255,41.0844],15.77,15.35,13,
     "capua-campanian","See the later arena",17.14,intro("Ancient Capua lay on the Campanian plain at present-day Santa Maria Capua Vetere. Its Republican amphitheatre stood just southeast of the arena that replaced it.","https://reggiadicaserta.cultura.gov.it/en/discover-the-complex/the-archaeological-circuit-of-ancient-capua/"),32),
-  Syracusae:extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
-    "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),
+  Syracusae:{...extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
+    "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),compact:{center:[15.2845,37.0705] as [number,number],zoom:14.9}},
   Roma: {
     center: [12.4891, 41.89245], zoom: 13.4, bearing: 38,
     compact: { center: [12.48883, 41.89245], zoom: 14.15 },
