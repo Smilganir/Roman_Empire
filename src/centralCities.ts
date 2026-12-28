@@ -42,13 +42,13 @@ const templePlatform = "https://www.eisenbrauns.org/sample_chapter/Baruch_Chapte
 const ephesusTheatre = "https://www.ephesus.net/great-theatre/";
 
 export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
-  "Caesarea Maritima":extended("Caesarea Maritima",[34.8935,32.5025],15.15,14.70,-8,
+  "Caesarea Maritima":extended("Caesarea Maritima",[34.8905,32.4995],15.15,14.70,-8,
     "caesarea-temple","See the temple platform",17.35,intro("Herod built Caesarea on the bare shore at Straton's Tower between 22 and 10/9 BC, with an artificial harbour, a street grid, a temple to Rome and Augustus, a theatre and the palace on the promontory. The street grid in this view is schematic: no modern streets survive over the ancient city, so the blocks follow the excavated cardo and decumanus alignment rather than mapped roads.","https://bibleinterp.arizona.edu/articles/pat358031"),-8),
   Ostia:{center:[12.2892,41.7548],zoom:15.55,bearing:-20,compact:{zoom:14.85},stories:[intro("Ostia was Rome's harbour city at the Tiber mouth, with warehouses, the Forum at the crossing of the Decumanus and Cardo, and the theatre and Square of the Corporations behind the river front. The houses are illustrative. The street lines follow the mapped course of the excavated streets, from the Decumano Massimo and the Cardo Massimo to the minor lanes of the park.","https://www.ostia-antica.org/introduction/ostia-early-imperial.htm")]},
   "Alexandria (Aegyptus)":extended("Alexandria (Aegyptus)",[29.8948,31.1971],13.85,13.42,-16,
     "alex-pharos","See Pharos",17.45,intro("Alexandria stood on a low strip between the Mediterranean and Lake Mareotis. Pharos guarded the harbour entrance. Today’s shore is not the ancient waterfront.","https://www.cealex.org/valorisation/expositions/ports-dalexandrie/antiquite/"),-30),
   "Antiochia (Syria)":extended("Antiochia (Syria)",[36.1749,36.2060],15.23,14.66,27,
-    "antioch-porticoes","See the street",18.0,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
+    "antioch-porticoes","See the street",17.54,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
   Carthago:extended("Carthago",[10.32458,36.8491],15,14.50,-17,
     "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),
   Corinthia:extended("Corinthia",[22.8788,37.9039],15.39,14.95,11,
