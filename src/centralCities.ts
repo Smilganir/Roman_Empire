@@ -58,7 +58,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   Athenae:extended("Athenae",[23.7252,37.9736],15.96,15.43,2,
     "athens-agora","See the Roman Agora",17.43,intro("The new Roman marketplace developed below the north slope of the Acropolis, beside the older Greek Agora. Later versions of the Roman market and Odeion are not shown.","https://www.odap.gr/wp-content/uploads/demo_products/012_Romaiki_Agora_Athens_ENG.pdf"),-25),
   Lugdunum:extended("Lugdunum",[4.82498,45.76545],14.82,14.28,40,
-    "lyon-theatre","See Fourvière theatre",16.6,intro("The colony occupied Fourvière hill. The Three Gauls arena was outside it on the Croix-Rousse slope. The Rhône and Saône basemap shows modern channels.","https://lugdunum.grandlyon.com/fr/content/download/542/3736/DOSSIER_RESSOURCE_Architecture%20et%20urbanisme.pdf?version=6"),61),
+    "lyon-theatre","See Fourvière theatre",17.42,intro("The colony occupied Fourvière hill. The Three Gauls arena was outside it on the Croix-Rousse slope. The Rhône and Saône basemap shows modern channels.","https://lugdunum.grandlyon.com/fr/content/download/542/3736/DOSSIER_RESSOURCE_Architecture%20et%20urbanisme.pdf?version=6"),61),
   Londinium:extended("Londinium",[-.08962,51.51225],15.64,15.0,4,
     "london-arena","See the timber arena",17.5,intro("Early Roman London grew at a Thames crossing. The first harbour sat inland of today’s north-bank frontage; the later city walls are left out.","https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/"),56),
   Capua:extended("Capua",[14.25255,41.0844],15.77,15.35,13,
