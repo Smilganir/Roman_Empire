@@ -14,7 +14,7 @@ stays on the map.
   emperors sit on the upper half of the reign track and the Eastern ones below it.
 - 46 map events with dates and places.
 - A one-line note on every reign, shown when a reign bar is hovered or tapped.
-- Seven dated territory stages: 117, 200, 300, 395 (West and East), 410, 439, 476.
+- Eight dated territory stages: 117, 118, 165, 300, 395 (West and East), 410, 439, 476.
 
 ## How much material there is (assessment)
 
@@ -26,7 +26,18 @@ stays on the map.
   This is the strongest material of the three.
 - **Events.** Rich and well dated. Every event on the map was checked against its Wikipedia
   article (dates and places; the list is at the bottom of this file).
-- **Territory.** The real constraint. The Ancient World Mapping Center, which supplies the
+- **Territory, and what the two published outlines actually contain.** Measured, not assumed: the
+AWMC AD 117 file carries a single eastern block of about 116,000 km2 reaching to 40.8 N that the
+AD 200 file does not have - Trajan's provinces of 114-116, Armenia and Mesopotamia. The AD 200
+file carries about 22,000 km2 more in Britain, north to the Antonine Wall, and about 23,000 km2
+more on the middle Euphrates. So 117 is drawn as published, 118 is that outline cut back to the
+Euphrates (Hadrian's evacuation), and 165 restores upper Mesopotamia after the war of 161-166
+(Nisibis stayed Roman from 165, though the province was organised only in 198). From 165 on the
+Antonine strip in Britain is cut away again, since Rome gave it up about 162. Point tests on the
+finished polygons: Zeugma, Samosata, Melitene and Satala stay inside at 118; Nisibis, Singara,
+Amida and Edessa fall outside at 118 and come back at 165.
+
+**Territory.** The real constraint. The Ancient World Mapping Center, which supplies the
   rise story's borders, publishes dated outlines only for 60 BC, 117 and 200. There is no
   published outline for 271, 395 or 476 in that dataset. Later stages therefore had to be
   built by cutting the published AD 200 outline along documented boundaries; they are labelled
