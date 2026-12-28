@@ -12,7 +12,7 @@ stays on the map.
 - A five-chapter timeline: 117–235, 235–284, 284–376, 376–410, 410–476.
 - Every emperor from Hadrian to Zeno, with reign bars coloured by period; after 395 the Western
   emperors sit on the upper half of the reign track and the Eastern ones below it.
-- 46 map events with dates and places.
+- 50 map events with dates and places.
 - A one-line note on every reign, shown when a reign bar is hovered or tapped.
 - Eight dated territory stages: 117, 118, 165, 300, 395 (West and East), 410, 439, 476.
 
@@ -109,7 +109,9 @@ Thessalonica (Edict of Thessalonica); 395 Theodosius dies (Theodosius I); 406 Rh
 Aurelius); 382 Treaty of 382, Goths settled as federates (Treaty of 382); 402 court moves to
 Ravenna (Honorius, Ravenna); 408 Stilicho executed (Stilicho); 410 last Roman troops leave
 Britain (End of Roman rule in Britain); 435 treaty at Hippo Regius (Vandal conquest of Roman
-Africa).
+Africa); 238 Year of the Six Emperors (Year of the Six Emperors); 250 the Decian edict (Decian
+persecution); 267 the Heruli raid the Aegean and reach Athens (Heruli); 271 the Aurelian Walls
+begun (Aurelian Walls).
 
 Reign dates: Wikipedia "List of Roman emperors", rows checked one by one against the parsed
 table (Hadrian to Zeno). The one-line reign notes are the same table's short description of each
