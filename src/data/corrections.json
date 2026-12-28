@@ -12569,6 +12569,62 @@
       "newValue": -600,
       "source": "https://en.wikipedia.org/wiki/Castulo",
       "note": "Seat of the Oretani, settled from the sixth century BC; 50 BC is the Roman date, not the town."
+    },
+    {
+      "id": "city.Urso.-5.103412.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Urso",
+        "lon": -5.103412,
+        "lat": 37.237271
+      },
+      "field": "startDate",
+      "oldValue": -45,
+      "newValue": -211,
+      "source": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0006:entry%3Durso",
+      "note": "PECS (Princeton Encyclopedia of Classical Sites), entry URSO: Appian (Hisp. 16) has the Scipios wintering between Urso and Castulo in 211 BC, so the town existed well before the Caesarian colony; 45 BC records the colony."
+    },
+    {
+      "id": "city.Malaca.-4.416667.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Malaca",
+        "lon": -4.416667,
+        "lat": 36.716667
+      },
+      "field": "startDate",
+      "oldValue": -200,
+      "newValue": -770,
+      "source": "https://en.wikipedia.org/wiki/M%C3%A1laga",
+      "note": "Phoenicians from Tyre founded the colony of Malake about 770 BC; 50 BC records the Roman city, not the origin."
+    },
+    {
+      "id": "city.Scallabis.-8.687059.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Scallabis",
+        "lon": -8.687059,
+        "lat": 39.236177
+      },
+      "field": "startDate",
+      "oldValue": -49,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/Santar%C3%A9m%2C_Portugal",
+      "note": "The town is attributed to the Romans who occupied the region in the 2nd century BC and named it Scalabis; -49 records the later colony."
+    },
+    {
+      "id": "city.Copia.16.490517.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Copia",
+        "lon": 16.490517,
+        "lat": 39.715622
+      },
+      "field": "startDate",
+      "oldValue": -194,
+      "newValue": -443,
+      "source": "https://en.wikipedia.org/wiki/Thurii",
+      "note": "Thurii was founded on the site as an Athenian colony with Sybaris exiles in 443 BC; Copia is the Roman colony of 193 BC."
     }
   ]
 }
