@@ -112,6 +112,10 @@ export const ROAD_COLORS = {
 export const ROAD_BASE_OPACITY = { "Major Road": 0.8, "Minor Road": 0.25 } as const;
 export const ROAD_FLAT_WIDTH = { "Major Road": 1.5, "Minor Road": 0.65 } as const;
 
+/** Roman road surfaces on the empire map: a weathered kerb under pale limestone. */
+export const ROAD_KERB = "#7a705f";
+export const ROAD_STONE = "#d6cdb8";
+
 export const COIN_EMPERORS = [
   "Rome",
   "Augustus",

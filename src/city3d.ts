@@ -361,10 +361,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     // kept thin so the streets read as lanes rather than as ribbons.
     addLayer({ id: id("city3d-street-edge"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
       paint: {"line-color":"#8d8578","line-opacity":0.8,
-        "line-width":["interpolate",["linear"],["zoom"],13.2,1.2,16,["+",1,["*",0.34,["get","width"]]],18,["+",1.6,["*",0.42,["get","width"]]]]} });
+        "line-width":["interpolate",["linear"],["zoom"],13.2,1.3,16,["+",1.1,["*",0.40,["get","width"]]],18,["+",1.8,["*",0.48,["get","width"]]]]} });
     addLayer({ id: id("city3d-street-paving"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
       paint: {"line-color":"#cdc8ba","line-opacity":0.95,
-        "line-width":["interpolate",["linear"],["zoom"],13.2,0.7,16,["*",0.42,["get","width"]],18,["+",0.7,["*",0.5,["get","width"]]]]} });
+        "line-width":["interpolate",["linear"],["zoom"],13.2,0.9,16,["*",0.52,["get","width"]],18,["+",0.9,["*",0.60,["get","width"]]]]} });
     addLayer({ id:id("city3d-street-names"), type:"symbol", source:id("city3d-streets"), minzoom:14.75,
       layout:{visibility:layout.visibility,"symbol-placement":"line","symbol-spacing":520,"text-field":["get","name"],
         "text-size":10,"text-font":["Noto Sans Bold"],"text-offset":[0,0.9],"text-padding":4,"text-optional":true},

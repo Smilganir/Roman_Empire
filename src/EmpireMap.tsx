@@ -11,22 +11,7 @@ import type { CameraOptions, FilterSpecification } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
-import {
-  EMPEROR_COLORS,
-  EVENT_MARKER,
-  GROUP_COLORS,
-  MAP_BOUNDS,
-  MAP_VIEW_BOUNDS,
-  ROAD_BASE_OPACITY,
-  ROAD_FLAT_WIDTH,
-  ROAD_INK,
-  asset,
-  cityLabel,
-  isDatedBy,
-  isTerritoryVisible,
-  provinceLabel,
-  territoryDisplayGroup,
-} from "./constants";
+import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
@@ -446,41 +431,6 @@ export default function EmpireMap({
     if (map && city) void openCity(map, city);
   }
 
-  // The map canvas runs taller than the window on most screens (the page scrolls),
-  // and the venue card covers one side of it, so the venue camera aims at the middle
-  // of the part a visitor can actually see rather than the middle of the whole canvas.
-  function venueCamera() {
-    const map = mapRef.current;
-    if (!map || !cityVenue || !venueMonument?.mass) return null;
-    const rect = map.getContainer().getBoundingClientRect();
-    const canvas = map.getCanvas();
-    const narrow = canvas.clientWidth < 550;
-    const compactNewCity = narrow && !!CENTRAL_MONUMENTS[identity];
-    const agoraMobile = compactNewCity && cityVenue.id === "athens-agora";
-    const vw = window.innerWidth || document.documentElement.clientWidth;
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    const card = document.getElementById("city-identity-card")?.getBoundingClientRect();
-    // The card is docked on the right on wide screens and across the top on narrow ones.
-    const cardRight = card && !narrow ? Math.min(rect.width*.5, Math.max(0, vw - card.left) + 12) : 0;
-    const cardTop = card && narrow ? Math.min(rect.height*.7, Math.max(0, card.bottom - rect.top) + 10) : 0;
-    const visibleTop = Math.max(0, -rect.top) + cardTop;
-    const visibleBottom = Math.min(rect.height, vh - rect.top);
-    // Padding moves the padded centre onto the middle of the visible band: the centre
-    // sits at (top + (height - top - bottom) / 2) from the canvas top.
-    const band = visibleBottom - visibleTop;
-    let padTop = 0, padBottom = 0;
-    if (band > 120) {
-      padBottom = Math.round(rect.height - (visibleTop + visibleBottom));
-      if (padBottom < 0) { padTop = -padBottom; padBottom = 0; }
-    }
-    // The Agora sits against the Acropolis terrain. Give its whole courtyard room
-    // below the card on narrow screens instead of zooming into one edge.
-    if (agoraMobile && padTop < Math.round(canvas.clientHeight*.58)) padTop = Math.round(canvas.clientHeight*.58);
-    return { center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
-      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing,
-      padding: { top: padTop, bottom: padBottom, left: 0, right: Math.round(cardRight) } };
-  }
-
   function visitVenue() {
     if (atVenue) return returnFromVenue();
     const map = mapRef.current;
@@ -492,18 +442,24 @@ export default function EmpireMap({
     setCityIdentity(identity);
     venuePhase.current = cityVenue.id;
     setVenueCity(identity);
-    const target = venueCamera();
-    if (!target) return;
+    const narrow = map.getCanvas().clientWidth < 550;
+    const compactNewCity = narrow && !!CENTRAL_MONUMENTS[identity];
+    const agoraMobile = compactNewCity && cityVenue.id === "athens-agora";
+    // The Agora sits against the Acropolis terrain. Give its whole courtyard
+    // room below the card on narrow screens instead of zooming into one edge.
+    const top = agoraMobile ? Math.round(map.getCanvas().clientHeight*.58)
+      : compactNewCity ? Math.round(Math.min(235, map.getCanvas().clientHeight*.44)) : 112;
+    const bottom = compactNewCity ? 6 : 42;
+    const target = { center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
+      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: { top, bottom, left: 0, right: 0 } };
     venueGuard.current = true;
     map.easeTo({ ...target, duration: 660 }, { cityFocus: identity });
     // Anything that reaches the camera after this flight (a late scene mount, the
     // 3D tilt, a terrain style change) cancels it and leaves the city view up, so
-    // put the venue camera back once the map settles. The card is on screen by then,
-    // so the framing is measured again here.
+    // put the venue camera back once the map settles.
     const settle = () => {
       if (mapRef.current !== map || venuePhase.current !== cityVenue.id) return;
-      const next = venueCamera();
-      if (next) map.jumpTo(next);
+      map.jumpTo(target);
     };
     map.once("idle", settle);
     window.setTimeout(settle, 1400);
@@ -1086,15 +1042,39 @@ export default function EmpireMap({
           },
           layout: { visibility: "none" },
         });
+        // Roman roads across the empire: a weathered kerb under a pale limestone
+        // surface, so the network reads as paved stone rather than an ink line.
+        map.addLayer({
+          id: "minor-road-kerb",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "class"], "Minor Road"],
+          paint: {
+            "line-color": ROAD_KERB,
+            "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Minor Road"]],
+            "line-opacity": ["*", 0.9, ROAD_BASE_OPACITY["Minor Road"]],
+          },
+        });
         map.addLayer({
           id: "minor-roads",
           type: "line",
           source: "roads",
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
-            "line-color": ROAD_INK,
+            "line-color": ROAD_STONE,
             "line-width": ROAD_FLAT_WIDTH["Minor Road"],
             "line-opacity": ROAD_BASE_OPACITY["Minor Road"],
+          },
+        });
+        map.addLayer({
+          id: "major-road-kerb",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "class"], "Major Road"],
+          paint: {
+            "line-color": ROAD_KERB,
+            "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Major Road"]],
+            "line-opacity": ["*", 0.9, ROAD_BASE_OPACITY["Major Road"]],
           },
         });
         map.addLayer({
@@ -1103,7 +1083,7 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
-            "line-color": ROAD_INK,
+            "line-color": ROAD_STONE,
             "line-width": ROAD_FLAT_WIDTH["Major Road"],
             "line-opacity": ROAD_BASE_OPACITY["Major Road"],
           },
@@ -1431,7 +1411,7 @@ export default function EmpireMap({
       for (const layer of map.getStyle().layers ?? []) {
         if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
       }
-      for (const id of ["major-roads", "minor-roads"]) setVisible(id, roadsVisible && !focused);
+      for (const id of ["major-road-kerb", "major-roads", "minor-road-kerb", "minor-roads"]) setVisible(id, roadsVisible && !focused);
       for (const id of CITY_HIT_LAYERS) {
         if (focused && citiesVisible) continue;
         const onGlobe = id.startsWith("oblique-");
