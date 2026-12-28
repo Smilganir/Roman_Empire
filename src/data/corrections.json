@@ -12653,6 +12653,202 @@
       "newValue": -700,
       "source": "https://en.wikipedia.org/wiki/Beja%2C_Portugal",
       "note": "English Wikipedia (Beja): remains as far back as the 7th century BC were found in the city centre, and the pre-Roman settlement was named Ges; -49 records the Caesarian colony of Pax Iulia."
+    },
+    {
+      "id": "city.Acrae.14.894215.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Acrae",
+        "lon": 14.894215,
+        "lat": 37.057781
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Adranum.13.13773.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Adranum",
+        "lon": 13.13773,
+        "lat": 37.663228
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Agrigentum.13.576956.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Agrigentum",
+        "lon": 13.576956,
+        "lat": 37.311188
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Camarina.14.447679.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Camarina",
+        "lon": 14.447679,
+        "lat": 36.872063
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Catania.15.087834.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Catania",
+        "lon": 15.087834,
+        "lat": 37.502482
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Himera.13.696264.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Himera",
+        "lon": 13.696264,
+        "lat": 37.983949
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Leontini.15.000592.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Leontini",
+        "lon": 15.000592,
+        "lat": 37.286523
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Lilybaeum.12.434233.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lilybaeum",
+        "lon": 12.434233,
+        "lat": 37.799084
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Messana.15.555523.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Messana",
+        "lon": 15.555523,
+        "lat": 38.192332
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Panormus.13.361376.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Panormus",
+        "lon": 13.361376,
+        "lat": 38.115619
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Segesta.12.832376.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Segesta",
+        "lon": 12.832376,
+        "lat": 37.941352
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Syracusae.15.28444.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Syracusae",
+        "lon": 15.28444,
+        "lat": 37.066484
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Tauromenium.15.287916.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tauromenium",
+        "lon": 15.287916,
+        "lat": 37.853066
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Tyndaris.15.03996.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tyndaris",
+        "lon": 15.03996,
+        "lat": 38.145393
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
     }
   ]
 }
