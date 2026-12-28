@@ -51,8 +51,9 @@ const STAGE_UNTIL: Record<string, number | undefined> = {
   "117:empire": 200,
   "200:empire": 300,
   "300:empire": 395,
-  "395:west": 439,
+  "395:west": 410,
   "395:east": 476,
+  "410:west": 439,
   "439:west": 476,
   "476:east": undefined,
 };
@@ -358,9 +359,10 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               </p>
               <h3>What is not shown</h3>
               <p>
-                The successor kingdoms inside the Western provinces are not drawn as territory. Britain is shown as
-                Roman until 439, when the map drops it together with Africa, although Roman rule there ended about 410.
-                Area totals are computed from the drawn outlines, so they are as approximate as the outlines.
+                The successor kingdoms inside the Western provinces are not drawn as territory: the map shows what
+                the empire still held, not who held it next. Britain drops out at 410 and the African provinces at
+                439, both by hand along the island and the Tripolitanian boundary. Area totals are computed from the
+                drawn outlines, so they are as approximate as the outlines.
               </p>
               <h3>Reigns</h3>
               <p>
