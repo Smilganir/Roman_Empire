@@ -74,6 +74,10 @@ export const YEAR_ALIASES: Record<number, string> = {
 };
 
 export const EMPEROR_COLORS: Record<string, string> = {
+  // The fall story colours territory by era rather than by conqueror.
+  Empire: "#9a6a5c",
+  West: "#a9766a",
+  East: "#6f7f9a",
   Nerva: "#3896c4",
   Vespasian: "#466f9d",
   Rome: "#7c979d",
