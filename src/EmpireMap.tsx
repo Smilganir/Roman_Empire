@@ -1369,8 +1369,14 @@ export default function EmpireMap({
       for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
       setVisible("province-label", showPolygons && !obliqueView.current);
       // The I-XI labels are Augustus' regiones Italiae (7 BC). Before that the
-      // peninsula carries the single Italia label from the province-label layer.
+      // peninsula carries the single Italia label from the province-label layer,
+      // so the numeral exclusion only applies from 7 BC on.
       setVisible("legion-label", showPolygons && !obliqueView.current && year >= -7);
+      if (map.getLayer("province-label")) {
+        map.setFilter("province-label", year >= -7
+          ? ["!", ["in", ["get", "name"], ["literal", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]]]]
+          : ["!=", ["get", "label"], ""]);
+      }
       setVisible("group-fill", showPolygons && showGroup);
       for (const layer of map.getStyle().layers ?? []) {
         if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
