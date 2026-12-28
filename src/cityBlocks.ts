@@ -23,7 +23,7 @@ function visualRandom(name: string) {
   };
 }
 
-export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number }, textured = false): GeoJSON.FeatureCollection {
+export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number; density?: number }, textured = false): GeoJSON.FeatureCollection {
   // A scene may carry a derived pre-117 extent when its authored boundary is a
   // later circuit (Rome uses the Aurelian Wall line, built after 117).
   const source = scene.boundaryPre117 ?? scene.boundary;
@@ -42,7 +42,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Rome is drawn as a packed city: more blocks, a tighter grid and fewer
   // street breaks than the other settlements.
   const packed = scene.name === "Roma";
-  const target = Math.min(packed ? 9000 : textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1) * (packed ? 2.1 : 1)));
+  const target = Math.min(packed ? 9000 : textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1) * (packed ? 2.1 : 1) * (pilot?.density ?? 1)));
   const rng = visualRandom(scene.name);
   const angle = pilot ? pilot.rotation * Math.PI / 180 : rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -74,7 +74,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
     const cy = ring.reduce((sum, [, y]) => sum + y, 0) / ring.length;
     return { cx, cy, radius: Math.max(...ring.map(([x, y]) => Math.hypot(x - cx, y - cy))) || 1 };
   });
-  const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
+  const candidates: { score: number; parts: GeoJSON.Feature<GeoJSON.Polygon>[]; roofs: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
   // field: pale travertine fronts, washed plaster, and roofs that range from new
@@ -133,22 +133,47 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
       const properties = { ...(scene.destroyedFrom != null ? { until: scene.destroyedFrom } : {}), height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
-      let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
-      const roofShare = scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 7 : textured ? 2 : 4;
-      if (styled && (variant >>> 13) % 10 < roofShare) {
-        const pieces: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
-        roofs = pieces;
-        const shape = (hx: number, hy: number): Position[][] => [[[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy],[-hx,-hy]].map(([dx,dy])=>toLngLat(x+dx,y+dy))];
-        const cap = (hx: number, hy: number, base: number, top: number) => pieces.push({ type:"Feature", geometry:{type:"Polygon",coordinates:shape(hx,hy)}, properties:{...properties, roof:true, tone:roofTones[(variant >>> 18) % roofTones.length], height:top, base} });
-        cap(halfLength*.985,halfWidth*.985,houseHeight,houseHeight+0.75);
-        if ((variant >>> 25) % 3 === 0) cap(halfLength*.91,halfWidth*.49,houseHeight+0.75,houseHeight+1.85);
+      const parts: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+      const roofs: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+      const roofTone = roofTones[(variant >>> 18) % roofTones.length];
+      // A roof here is a stepped hip: three shrinking tiers above the walls read as
+      // pitched tile from above and in oblique view, on the existing extrusion layer.
+      const pitched = (ox: number, oy: number, hx: number, hy: number, base: number, rise: number, props: Record<string, unknown>) => {
+        const steps: [number, number, number, number][] = [[0.985, 0.985, 0, 0.30], [0.84, 0.70, 0.30, 0.68], [0.62, 0.38, 0.68, 1]];
+        for (const [fx, fy, from, to] of steps) {
+          roofs.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[ox-hx*fx,oy-hy*fy],[ox+hx*fx,oy-hy*fy],[ox+hx*fx,oy+hy*fy],[ox-hx*fx,oy+hy*fy],[ox-hx*fx,oy-hy*fy]].map(([dx, dy]) => toLngLat(x+dx, y+dy))] },
+            properties: { ...props, roof: true, tone: roofTone, height: Math.round((base + rise*to)*10)/10, base: Math.round((base + rise*from)*10)/10 } });
+        }
+      };
+      const slab = (x0: number, y0: number, x1: number, y1: number, props: Record<string, unknown>): GeoJSON.Feature<GeoJSON.Polygon> =>
+        ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[x+x0,y+y0],[x+x1,y+y0],[x+x1,y+y1],[x+x0,y+y1],[x+x0,y+y0]].map(([px, py]) => toLngLat(px, py))] }, properties: props });
+      const roofShare = scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 8 : textured ? 2 : 4;
+      const roofed = styled && (variant >>> 13) % 10 < roofShare;
+      // Some houses wrap a small court: four wings around an open garden, which
+      // reads as the peristyle courtyard of a Roman town house.
+      const court = styled && halfLength > 5 && halfWidth > 4.2 && (variant >>> 21) % 5 === 0;
+      if (court) {
+        const cx = Math.max(1.6, halfLength * 0.36), cy = Math.max(1.4, halfWidth * 0.36);
+        const wing = (height: number, tone: string) => ({ ...properties, height, tone });
+        parts.push(slab(-halfLength, cy, halfLength, halfWidth, wing(houseHeight, walls[(variant >>> 7) % walls.length])));
+        parts.push(slab(-halfLength, -halfWidth, halfLength, -cy, wing(Math.round(houseHeight*0.9*10)/10, walls[(variant >>> 11) % walls.length])));
+        parts.push(slab(-halfLength, -cy, -cx, cy, wing(Math.round(houseHeight*0.84*10)/10, walls[(variant >>> 15) % walls.length])));
+        parts.push(slab(cx, -cy, halfLength, cy, wing(Math.round(houseHeight*0.94*10)/10, walls[(variant >>> 19) % walls.length])));
+        parts.push(slab(-cx, -cy, cx, cy, { kind: "simulated", name: "Courtyard garden", height: 0.6, tone: "#94a173", courtyard: true }));
+        if (roofed) {
+          pitched(0, (cy + halfWidth)/2, halfLength, (halfWidth - cy)/2, houseHeight, 1.4, properties);
+          pitched(0, -(cy + halfWidth)/2, halfLength, (halfWidth - cy)/2, Math.round(houseHeight*0.9*10)/10, 1.4, properties);
+        }
+      } else {
+        parts.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] }, properties });
+        if (roofed) pitched(0, 0, halfLength, halfWidth, houseHeight, 1.7, properties);
       }
-      candidates.push({ score, roofs, feature: { type: "Feature", geometry: { type: "Polygon", coordinates: [footprint] }, properties } });
+      candidates.push({ score, parts, roofs });
     }
   }
   candidates.sort((a, b) => b.score - a.score);
   const selected = candidates.slice(0, target);
-  const features = styled ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
+  const features = selected.flatMap(({ parts, roofs }) => [...parts, ...roofs]);
   if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rims, toGrid, toLngLat, walls, roofTones));
   return { type: "FeatureCollection", features };
 }
