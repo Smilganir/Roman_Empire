@@ -2,6 +2,8 @@
    Colours and weights follow the dashboard's existing palette (--bg, --ink,
    --bordo) so the two stories read as one product. */
 
+.fall-scroll-hint { display: none; }
+
 .fall-timeline {
   position: relative;
   padding: 6px 10px 2px;
@@ -304,7 +306,6 @@
 }
 
 .fall-scroll-hint {
-  display: none;
   font-size: 9.5px;
   color: var(--muted, #555);
   opacity: 0.8;
