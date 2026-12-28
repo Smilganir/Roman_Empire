@@ -218,6 +218,12 @@ function boundsForNewTerritory(provinces: Props["provinces"], year: number) {
   return bounds.isEmpty() ? null : bounds;
 }
 
+/** A province label can change name in antiquity (for example Hispania Citerior before 27 BC). */
+function provinceLabelForYear(props: { name: string; displayLabel?: string; nameBefore?: string | null; nameSwitchYear?: number | null }, year: number): string {
+  if (props.nameBefore && props.nameSwitchYear != null && year < props.nameSwitchYear) return props.nameBefore;
+  return props.displayLabel ?? provinceLabel(props.name);
+}
+
 export default function EmpireMap({
   provinces,
   roads,
@@ -960,7 +966,7 @@ export default function EmpireMap({
               white,
               color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
               groupColor: GROUP_COLORS[displayGroup],
-              label: f.properties.sourceScope && !emperor ? "" : f.properties.displayLabel ?? provinceLabel(f.properties.name),
+              label: f.properties.sourceScope && !emperor ? "" : provinceLabelForYear(f.properties, year),
               dim: isDimProvince(f.properties, highlight),
             },
           };
@@ -1128,7 +1134,7 @@ export default function EmpireMap({
               label:
                 c.ancient === "Roma" || c.ancient.includes("Dummy")
                   ? ""
-                  : cityLabel(c.displayName ?? c.ancient),
+                  : cityLabel(c.nameBefore && c.nameSwitchYear != null && year < c.nameSwitchYear ? c.nameBefore : c.displayName ?? c.ancient),
               roma: c.ancient === "Roma" ? 1 : 0,
               // After its destruction the site stays on the map as ruins, not as a living city.
               ruin: c.ruinFrom != null && year >= c.ruinFrom ? 1 : 0,
