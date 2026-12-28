@@ -282,6 +282,18 @@
      key and the chapter sentence into the year block, which has room. */
   .fall-timeline .fall-chapter-note { display: none; }
   .fall-timeline .fall-legend { font-size: 9px; gap: 2px 7px; }
+  .fall-timeline .fall-steps-line { display: none; }
+  .fall-timeline { position: relative; }
+  .fall-timeline::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 18px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(244, 244, 244, 0), rgba(244, 244, 244, 0.95));
+  }
   .fall-scroll-hint { display: block; }
 }
 
