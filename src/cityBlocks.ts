@@ -93,7 +93,11 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
         [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
       if (!corners.every(([px, py]) => rims.some((ring) => pointInRing(px, py, ring)) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
       const center = toLngLat(x,y);
-      if (pilot) {
+      // A separate built-up polygon can sit away from the drawn street network
+      // (Syracuse's island of Ortygia), so the street rule only governs the main
+      // polygon.
+      const onSecondaryPolygon = rims.length > 1 && !pointInRing(x, y, rims[0]) && rims.slice(1).some((ring) => pointInRing(x, y, ring));
+      if (pilot && !onSecondaryPolygon) {
         const distance = pilot.streetDistance(center as [number, number]);
         // Blocks hug the drawn streets. A schematic landscape carries no real street
         // network, so anything past its reach would be a house with no street and,
