@@ -311,3 +311,11 @@
   opacity: 0.8;
   margin-top: 1px;
 }
+
+/* On a phone the top bar sits over the title, so the story switch moves into the
+   footer instead of covering the lettering. */
+.fall-switch-foot { display: none; }
+@media (max-width: 560px) {
+  .fall-switch-top { display: none; }
+  .fall-switch-foot { display: inline-block; margin-left: 8px; font-size: 10px; padding: 2px 7px; }
+}
