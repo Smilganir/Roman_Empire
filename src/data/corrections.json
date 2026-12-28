@@ -12625,6 +12625,34 @@
       "newValue": -443,
       "source": "https://en.wikipedia.org/wiki/Thurii",
       "note": "Thurii was founded on the site as an Athenian colony with Sybaris exiles in 443 BC; Copia is the Roman colony of 193 BC."
+    },
+    {
+      "id": "city.Salmantica.-5.663087.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Salmantica",
+        "lon": -5.663087,
+        "lat": 40.964965
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -300,
+      "source": "https://en.wikipedia.org/wiki/Salamanca",
+      "note": "English Wikipedia: urban settlement in the Teso de las Catedrales had consolidated by the 3rd century BC under Vaccaei and Vettones influence, and the indigenous oppidum became the Roman civitas of Salmantica; -50 records the Roman date."
+    },
+    {
+      "id": "city.Pax Iulia.-7.865235.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Pax Iulia",
+        "lon": -7.865235,
+        "lat": 38.015624
+      },
+      "field": "startDate",
+      "oldValue": -49,
+      "newValue": -700,
+      "source": "https://en.wikipedia.org/wiki/Beja%2C_Portugal",
+      "note": "English Wikipedia (Beja): remains as far back as the 7th century BC were found in the city centre, and the pre-Roman settlement was named Ges; -49 records the Caesarian colony of Pax Iulia."
     }
   ]
 }
