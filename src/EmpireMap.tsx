@@ -1088,6 +1088,18 @@ export default function EmpireMap({
             "line-opacity": ROAD_BASE_OPACITY["Major Road"],
           },
         });
+        map.addLayer({
+          id: "approximate-roads",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "approximate"], true],
+          paint: {
+            "line-color": ROAD_STONE,
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.2, 8, 2.4],
+            "line-dasharray": [2, 2],
+            "line-opacity": 0.75,
+          },
+        });
         styleReliefAcrossTerritory(map);
         map.addLayer({
           id: "province-label",
@@ -1411,7 +1423,7 @@ export default function EmpireMap({
       for (const layer of map.getStyle().layers ?? []) {
         if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
       }
-      for (const id of ["major-road-kerb", "major-roads", "minor-road-kerb", "minor-roads"]) setVisible(id, roadsVisible && !focused);
+      for (const id of ["major-road-kerb", "major-roads", "minor-road-kerb", "minor-roads", "approximate-roads"]) setVisible(id, roadsVisible && !focused);
       for (const id of CITY_HIT_LAYERS) {
         if (focused && citiesVisible) continue;
         const onGlobe = id.startsWith("oblique-");
