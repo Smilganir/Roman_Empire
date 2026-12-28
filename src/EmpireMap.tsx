@@ -999,11 +999,6 @@ export default function EmpireMap({
       };
       upsertSource(map, "provinces", provinceFc);
       upsertSource(map, "province-labels", provinceLabels);
-      // The I-XI labels are Augustus' regiones Italiae, so they start with his
-      // reorganisation in 7 BC; before that the peninsula reads as Italia.
-      if (map.getLayer("legion-label")) {
-        map.setLayoutProperty("legion-label", "visibility", year >= -7 ? "visible" : "none");
-      }
       upsertSource(map, "roads", roads);
 
       if (!map.getLayer("province-fill")) {
@@ -1372,7 +1367,10 @@ export default function EmpireMap({
       setVisible("territory-context", !polygonsVisible && !focused);
       setVisible("events", eventsVisible && !focused);
       for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
-      for (const id of ["province-label", "legion-label"]) setVisible(id, showPolygons && !obliqueView.current);
+      setVisible("province-label", showPolygons && !obliqueView.current);
+      // The I-XI labels are Augustus' regiones Italiae (7 BC). Before that the
+      // peninsula carries the single Italia label from the province-label layer.
+      setVisible("legion-label", showPolygons && !obliqueView.current && year >= -7);
       setVisible("group-fill", showPolygons && showGroup);
       for (const layer of map.getStyle().layers ?? []) {
         if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
