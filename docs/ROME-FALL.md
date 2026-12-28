@@ -12,8 +12,9 @@ stays on the map.
 - A five-chapter timeline: 117–235, 235–284, 284–376, 376–410, 410–476.
 - Every emperor from Hadrian to Zeno, with reign bars coloured by period; after 395 the Western
   emperors sit on the upper half of the reign track and the Eastern ones below it.
-- 39 map events with dates and places.
-- Six dated territory stages: 117, 200, 300, 395 (West and East), 439, 476.
+- 46 map events with dates and places.
+- A one-line note on every reign, shown when a reign bar is hovered or tapped.
+- Seven dated territory stages: 117, 200, 300, 395 (West and East), 410, 439, 476.
 
 ## How much material there is (assessment)
 
@@ -92,10 +93,16 @@ Thessalonica (Edict of Thessalonica); 395 Theodosius dies (Theodosius I); 406 Rh
 (Crossing of the Rhine); 410 sack of Rome (Sack of Rome 410); 418 Visigoths in Aquitaine
 (Visigothic Kingdom); 429 Vandals in Africa (Vandal Kingdom); 439 Carthage (Capture of Carthage
 439); 451 Catalaunian Plains (Battle of the Catalaunian Plains); 455 sack of Rome (Sack of Rome
-455); 468 Cape Bon (Vandalic War); 475/476 Romulus Augustulus, Odoacer (Romulus Augustulus).
+455); 468 Cape Bon (Vandalic War); 475/476 Romulus Augustulus, Odoacer (Romulus Augustulus);
+132 Bar Kokhba revolt (Bar Kokhba revolt); 180 Marcus Aurelius dies at Vindobona (Marcus
+Aurelius); 382 Treaty of 382, Goths settled as federates (Treaty of 382); 402 court moves to
+Ravenna (Honorius, Ravenna); 408 Stilicho executed (Stilicho); 410 last Roman troops leave
+Britain (End of Roman rule in Britain); 435 treaty at Hippo Regius (Vandal conquest of Roman
+Africa).
 
 Reign dates: Wikipedia "List of Roman emperors", rows checked one by one against the parsed
-table (Hadrian to Zeno).
+table (Hadrian to Zeno). The one-line reign notes are the same table's short description of each
+reign, trimmed to fit and otherwise unchanged.
 
 Coordinates are the modern coordinates of each site; where the city exists in
 `public/data/cities.json` its stored coordinates are used.
