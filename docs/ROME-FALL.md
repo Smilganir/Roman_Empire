@@ -43,7 +43,8 @@ stays on the map.
   - **300**: the AD 200 extent minus Dacia (north of the Danube) and the Agri Decumates.
   - **395**: the 300 extent cut West/East along the documented division — Singidunum on the
     Danube, down to the Adriatic, then the Tripolitania boundary in Africa.
-  - **439**: the Western part without its African provinces.
+  - **410**: the Western part without Britain.
+  - **439**: the Western part without Britain or its African provinces.
   - **476**: the Eastern part, unchanged.
   - Geometry simplified to 0.004° for the web; areas recomputed after simplification.
 - `src/romeFall/fallData.ts` — chapters, emperors, events, stages.
@@ -61,8 +62,8 @@ stays on the map.
    division of 364 is an event, not a border change.
 3. **Schematic cuts.** Dacia, the Agri Decumates, the 395 line and the 439 African loss are
    drawn by hand from documented boundaries. They are marked "schematic" in the stage card.
-4. **Britain** is drawn as Roman until the 439 stage, when it drops together with Africa,
-   although Roman rule ended about 410. Splitting it out would mean another hand-drawn cut.
+4. **Britain** is drawn as Roman until 410, when it drops out of the Western stage (a
+   hand-drawn cut around the island), and the African provinces drop at 439.
 5. **Territory colours** are by era (Empire, West, East), not by conqueror: the fall story is
    not about conquest.
 6. **No roads layer.** The rise story's road composite is clipped to its own dated borders;
