@@ -44,12 +44,15 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   t.setBearing(0);
   t.setPitch(PITCH);
   const w = t.width, h = t.height;
-  const edge = name === "Hierosolyma" ? 53 : focusSites ? 48 : 20;
+  // A narrow phone screen fits the whole outline only at a wide zoom, which turns
+  // the city into a carpet of dots. Frame the built core there instead.
+  const narrow = w < 550;
+  const edge = narrow ? 10 : name === "Hierosolyma" ? 53 : focusSites ? 48 : 20;
   const left = edge, right = w - edge, top = w < 550 ? 70 : 90, bottom = h - 48;
   const screenCenter = new Point(w / 2, (top + bottom) / 2);
   const limits = (get: (p: LngLat) => { x: number; y: number }) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of points) {
+    for (const p of framePoints) {
       const { x, y } = get(p);
       x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
     }
@@ -66,6 +69,9 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
     (Math.min(...points.map(p => p.lng)) + Math.max(...points.map(p => p.lng))) / 2,
     (Math.min(...points.map(p => p.lat)) + Math.max(...points.map(p => p.lat))) / 2,
   );
+  const framePoints = narrow
+    ? points.map(p => new LngLat(origin.lng + (p.lng - origin.lng) * 0.5, origin.lat + (p.lat - origin.lat) * 0.5))
+    : points;
   const frame = (zoom: number) => {
     t.setZoom(zoom);
     t.setCenter(origin);
