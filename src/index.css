@@ -1769,6 +1769,9 @@ select {
   .dash-bg { height: var(--portrait-header); }
 
   .timeline-wrap { padding: 0 6px; }
+  /* The rail is wider than a phone, so the next reign label gets cut by the
+     frame edge. Fade the last few pixels so the cut reads as a scroll edge. */
+  .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 24px), rgba(0, 0, 0, 0) 100%); }
   .timeline-board { height: var(--portrait-timeline); }
   .timeline-track { top: 12px; height: 72px; }
   .dynasty-mark { top: 2px; transform: translateX(-16px); }
@@ -1820,6 +1823,7 @@ select {
   .top-bar, .dash-bg { display: none; }
 
   .timeline-wrap { padding: 0 6px; }
+  .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 24px), rgba(0, 0, 0, 0) 100%); }
   .timeline-board { height: var(--landscape-timeline); }
   .timeline-track { height: 62px; }
   .dynasty-mark { top: 1px; transform: translateX(-12px); }
