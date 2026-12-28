@@ -298,12 +298,14 @@ export interface FallStage {
 /** Territory stages, in order. Each stage's polygons come from
  *  public/data/rome-fall/fall-territory.v1.geojson. */
 export const FALL_STAGES: FallStage[] = [
-  { year: 117, label: "AD 117", name: "Trajanic extent", kind: "sourced",
-    note: "Published AWMC outline." },
-  { year: 200, label: "AD 200", name: "Severan extent", kind: "sourced",
-    note: "Published AWMC outline." },
+  { year: 117, label: "AD 117", name: "The empire at Trajan's death", kind: "sourced",
+    note: "Published AWMC outline, with the eastern provinces Trajan added in 114-116." },
+  { year: 118, label: "AD 118", name: "Mesopotamia given up", kind: "schematic",
+    note: "The same outline cut along the Euphrates, where Hadrian gave up Trajan's eastern conquests. Cut drawn schematically." },
+  { year: 165, label: "AD 165", name: "Upper Mesopotamia recovered", kind: "schematic",
+    note: "The published AD 200 outline without the Antonine frontier in Britain: the East as it stood after the war of 161-166, when Nisibis stayed Roman. The province itself was organised only in 198." },
   { year: 300, label: "AD 300", name: "Diocletianic extent", kind: "schematic",
-    note: "The published AD 200 outline without Dacia and the Agri Decumates, drawn schematically." },
+    note: "The published AD 200 outline without Dacia, the Agri Decumates and the Antonine frontier, drawn schematically." },
   { year: 395, label: "AD 395", name: "The final division", kind: "schematic",
     note: "The 395 division between West and East, drawn schematically along the documented provincial boundary." },
   { year: 410, label: "AD 410", name: "Britain given up", kind: "schematic",
