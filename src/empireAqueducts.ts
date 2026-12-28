@@ -52,7 +52,10 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
   const sprite = ensureAqueductSprite(map);
   map.addLayer({ id: ROUTES, type: "line", source: ROUTES, layout: hidden,
     paint: { "line-color": AQUEDUCT_COLOR, "line-width": 3.3, "line-dasharray": [2, 1.6] } });
+  // Only routes whose source supports a standing arcade carry arches; a course that
+  // ran underground keeps its dashed line and meets the built structure at a point.
   if (sprite) map.addLayer({ id: ARCADE, type: "symbol", source: ROUTES, minzoom: 11.5,
+    filter: ["==", ["get", "arches"], true],
     layout: { ...hidden, "symbol-placement": "line", "symbol-spacing": 14, "icon-image": sprite,
       "icon-allow-overlap": true, "icon-ignore-placement": true,
       "icon-size": ["interpolate", ["linear"], ["zoom"], 11.5, 0.5, 14, 1.1, 17, 2.2] } });
