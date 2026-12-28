@@ -7,6 +7,7 @@ const ROUTES = "empire-aqueduct-routes";
 const POINTS = "empire-aqueduct-points";
 const ROME_POINTS = "empire-aqueduct-points-rome";
 const ARCADE = "empire-aqueduct-arcade";
+const TRANSITIONS = "empire-aqueduct-transitions";
 export const AQUEDUCT_COLOR = "#286d70";
 export interface EmpireAqueductProperties extends AqueductProperties { place: string; era: string; }
 export type EmpireAqueducts = GeoJSON.FeatureCollection<GeoJSON.LineString, EmpireAqueductProperties>;
@@ -42,7 +43,14 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
       return { type: "Feature", id: f.id, properties: f.properties, geometry: { type:"Point", coordinates } };
     }),
   };
-  for (const [id, data] of [[ROUTES, routes], [POINTS, anchors]] as const) {
+  // A channel that ran underground meets the built arcade at a transition point;
+  // that point is what the map shows instead of inventing masonry over the covered part.
+  const transitions: GeoJSON.FeatureCollection<GeoJSON.Point, EmpireAqueductProperties> = {
+    type: "FeatureCollection",
+    features: routes.features.flatMap(f => ((f.properties as unknown as { transitions?: number[][] }).transitions ?? []).map((coordinates: number[]) =>
+      ({ type: "Feature" as const, properties: f.properties, geometry: { type: "Point" as const, coordinates: coordinates as [number, number] } }))),
+  };
+  for (const [id, data] of [[ROUTES, routes], [POINTS, anchors], [TRANSITIONS, transitions]] as const) {
     map.addSource(id, { type: "geojson", data });
   }
   const hidden = { visibility: "none" } as const;
@@ -59,6 +67,9 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
     layout: { ...hidden, "symbol-placement": "line", "symbol-spacing": 14, "icon-image": sprite,
       "icon-allow-overlap": true, "icon-ignore-placement": true,
       "icon-size": ["interpolate", ["linear"], ["zoom"], 11.5, 0.5, 14, 1.1, 17, 2.2] } });
+  map.addLayer({ id: TRANSITIONS, type: "circle", source: TRANSITIONS, minzoom: 9.5, layout: hidden,
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9.5, 2.6, 14, 4.2, 17, 6],
+      "circle-color": "#8a7a5f", "circle-stroke-width": 1.4, "circle-stroke-color": "#f4ecd9" } });
   for (const id of [POINTS, ROME_POINTS]) map.addLayer({ id, type: "circle", source: POINTS, layout: hidden,
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4.5, 8, 4, 14, 2.7],
       "circle-color": AQUEDUCT_COLOR, "circle-stroke-width": 1.25, "circle-stroke-color": "#fffdf3",
@@ -69,7 +80,7 @@ export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
 export function updateEmpireAqueducts(map: MapLibreMap, year: number, on: boolean, rome3d: boolean) {
   const filter: FilterSpecification = ["all", ["<=", ["get", "from"], year],
     rome3d ? ["!=", ["get", "place"], "Rome"] : ["has", "place"]];
-  for (const id of [ROUTES, ARCADE, POINTS, ROME_POINTS]) if (map.getLayer(id)) {
+  for (const id of [ROUTES, ARCADE, TRANSITIONS, POINTS, ROME_POINTS]) if (map.getLayer(id)) {
     map.setFilter(id, id === ROUTES ? filter : ["all", filter, [id === ROME_POINTS ? "==" : "!=", ["get", "place"], "Rome"]]);
     map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   }
