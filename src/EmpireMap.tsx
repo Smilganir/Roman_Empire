@@ -519,6 +519,22 @@ export default function EmpireMap({
     } else {
       map.flyTo(camera, { cityFocus: city.ancient });
     }
+    if (fit) {
+      // A late scene mount or terrain change can still move the camera after the
+      // flight, which on a phone leaves a coastal town half out of frame. Put the
+      // fitted camera back while the scene settles, unless the view has only
+      // drifted a little (the 3D tilt is wanted, a recentring is not).
+      const restore = () => {
+        if (mapRef.current !== map || request !== cityRequest.current || focus.current?.name !== city.ancient || venuePhase.current) return;
+        const centre = map.getCenter();
+        const target = fit;
+        const moved = Math.abs(map.getZoom() - target.zoom) > 0.2 ||
+          Math.abs(centre.lng - target.center.lng) > 0.0012 || Math.abs(centre.lat - target.center.lat) > 0.0012;
+        if (moved) map.jumpTo({ center: target.center, zoom: target.zoom }, { cityFocus: city.ancient });
+      };
+      map.once("idle", restore);
+      for (const delay of [1600, 4000, 8000]) window.setTimeout(restore, delay);
+    }
   }
 
   function exitCity() {

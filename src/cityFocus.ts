@@ -122,10 +122,14 @@ export function boundaryFocusCamera(map: Map, boundary: GeoJSON.FeatureCollectio
   t.setPadding(EMPTY_PADDING);
   t.setBearing(bearing);
   t.setPitch(PITCH);
-  const usable = Math.max(120, t.width - 24);
-  const top = 78, bottom = t.height - 54;
+  // The canvas element, not the transform, decides the width: a transform cloned
+  // while the page is still laying out can report a smaller canvas.
+  const width = map.getCanvas().clientWidth || t.width;
+  const height = map.getCanvas().clientHeight || t.height;
+  const usable = Math.max(120, width - 24);
+  const top = 78, bottom = height - 54;
   if (bottom <= top) return null;
-  const screenCenter = new Point(t.width / 2, (top + bottom) / 2);
+  const screenCenter = new Point(width / 2, (top + bottom) / 2);
   // MapLibre draws 512px tiles: ground metres per pixel at this latitude and zoom.
   const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(),
     Math.log2(156543.03392 * Math.cos(origin.lat * Math.PI / 180) * usable / FRAME_METRES) - 1));
