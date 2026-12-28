@@ -1002,10 +1002,7 @@ export default function EmpireMap({
       // The I-XI labels are Augustus' regiones Italiae, so they start with his
       // reorganisation in 7 BC; before that the peninsula reads as Italia.
       if (map.getLayer("legion-label")) {
-        map.setFilter("legion-label", ["all",
-          ["in", ["get", "name"], ["literal", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]]],
-          [">=", year, -7],
-        ]);
+        map.setLayoutProperty("legion-label", "visibility", year >= -7 ? "visible" : "none");
       }
       upsertSource(map, "roads", roads);
 
