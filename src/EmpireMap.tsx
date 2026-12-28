@@ -1817,6 +1817,12 @@ export default function EmpireMap({
             <img src={asset("images/i-button.png")} alt="" />
           </button>)}
       {(sceneStatus || cityLoading) && <div className="city3d-status" role="status">{sceneStatus || "Loading the city…"}</div>}
+      {active3D && identity === "Pompeii" && year >= 79 && (
+        <div className="city3d-note" role="note">
+          Vesuvius buried Pompeii in AD 79. The dashed line marks the site; the houses and trees drawn here are illustrative, not the town as it stood at this date.
+          {" "}<a href="https://pompeiisites.org/en/archaeological-park-of-pompeii/press-kit/" target="_blank" rel="noreferrer">Source</a>
+        </div>
+      )}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}
