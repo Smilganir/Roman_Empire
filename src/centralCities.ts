@@ -46,7 +46,7 @@ const ephesusTheatre = "https://www.ephesus.net/great-theatre/";
 export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   "Caesarea Maritima":extended("Caesarea Maritima",[34.8905,32.4995],15.15,14.70,-8,
     "caesarea-temple","See the temple platform",17.35,intro("Herod built Caesarea on the bare shore at Straton's Tower between 22 and 10/9 BC, with an artificial harbour, a street grid, a temple to Rome and Augustus, a theatre and the palace on the promontory. The street grid in this view is schematic: no modern streets survive over the ancient city, so the blocks follow the excavated cardo and decumanus alignment rather than mapped roads.","https://bibleinterp.arizona.edu/articles/pat358031"),-8),
-  Ostia:{center:[12.2892,41.7548],zoom:15.55,bearing:-20,compact:{zoom:14.85},stories:[intro("Ostia was Rome's harbour city at the Tiber mouth, with warehouses, the Forum at the crossing of the Decumanus and Cardo, and the theatre and Square of the Corporations behind the river front. The houses are illustrative. The street lines follow the mapped course of the excavated streets, from the Decumano Massimo and the Cardo Massimo to the minor lanes of the park.","https://www.ostia-antica.org/introduction/ostia-early-imperial.htm")]},
+  Ostia:{center:[12.2892,41.7548],zoom:15.55,bearing:-20,compact:{center:[12.28953,41.7552],zoom:15.05},stories:[intro("Ostia was Rome's harbour city at the Tiber mouth, with warehouses, the Forum at the crossing of the Decumanus and Cardo, and the theatre and Square of the Corporations behind the river front. The houses are illustrative. The street lines follow the mapped course of the excavated streets, from the Decumano Massimo and the Cardo Massimo to the minor lanes of the park.","https://www.ostia-antica.org/introduction/ostia-early-imperial.htm")]},
   "Alexandria (Aegyptus)":extended("Alexandria (Aegyptus)",[29.8948,31.1971],13.85,13.42,-16,
     "alex-pharos","See Pharos",17.45,intro("Alexandria stood on a low strip between the Mediterranean and Lake Mareotis. Pharos guarded the harbour entrance. Today’s shore is not the ancient waterfront.","https://www.cealex.org/valorisation/expositions/ports-dalexandrie/antiquite/"),-30),
   "Antiochia (Syria)":extended("Antiochia (Syria)",[36.1749,36.2060],15.23,14.66,27,
@@ -114,7 +114,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   "Lepcis Magna": {
     venue: { id:"lepcis-amphitheatre", caption:"See amphitheatre", text:"Dedicated in AD 56, the amphitheatre was cut into rock. Its two rounded ends meet short straight sides rather than forming an ellipse.", zoom:17.48, narrowZoom:17.12, bearing:-19 },
     center: [14.29650, 32.63400], zoom: 15.42, bearing: -29,
-    compact: { center: [14.29710, 32.63420], zoom: 14.74, bearing: -36 },
+    compact: { center: [14.2935, 32.6364], zoom: 14.45, bearing: -36 },
     stories: [
       { from: -8, text: "The market was dedicated to Augustus in 8 BC. The two pavilion forms are schematic.", source: "https://inslib.kcl.ac.uk/irt2009/IRT319.html" },
       { from: 2, text: "The market was dedicated in 8 BC. The theatre’s surviving inscription dates its dedication to AD 1–2.", source: "https://inslib.kcl.ac.uk/irt2009/IRT321.html" },
