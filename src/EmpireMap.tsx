@@ -218,6 +218,12 @@ function boundsForNewTerritory(provinces: Props["provinces"], year: number) {
   return bounds.isEmpty() ? null : bounds;
 }
 
+/** A province label can change name in antiquity (for example Hispania Citerior before 27 BC). */
+function provinceLabelForYear(props: { name: string; displayLabel?: string; nameBefore?: string | null; nameSwitchYear?: number | null }, year: number): string {
+  if (props.nameBefore && props.nameSwitchYear != null && year < props.nameSwitchYear) return props.nameBefore;
+  return props.displayLabel ?? provinceLabel(props.name);
+}
+
 export default function EmpireMap({
   provinces,
   roads,
@@ -960,7 +966,7 @@ export default function EmpireMap({
               white,
               color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
               groupColor: GROUP_COLORS[displayGroup],
-              label: f.properties.sourceScope && !emperor ? "" : f.properties.displayLabel ?? provinceLabel(f.properties.name),
+              label: f.properties.sourceScope && !emperor ? "" : provinceLabelForYear(f.properties, year),
               dim: isDimProvince(f.properties, highlight),
             },
           };
@@ -1128,7 +1134,7 @@ export default function EmpireMap({
               label:
                 c.ancient === "Roma" || c.ancient.includes("Dummy")
                   ? ""
-                  : cityLabel(c.displayName ?? c.ancient),
+                  : cityLabel(c.nameBefore && c.nameSwitchYear != null && year < c.nameSwitchYear ? c.nameBefore : c.displayName ?? c.ancient),
               roma: c.ancient === "Roma" ? 1 : 0,
               // After its destruction the site stays on the map as ruins, not as a living city.
               ruin: c.ruinFrom != null && year >= c.ruinFrom ? 1 : 0,
@@ -1153,10 +1159,12 @@ export default function EmpireMap({
               "#8d6a4a",
               "#323a48",
             ],
+            // Matches production exactly: the ramp tops out at 17.83 km2, and every
+            // plotted city is at 25 km2 or more, so all dots are drawn at 15.2 px.
             "circle-radius": [
               "interpolate",
               ["linear"],
-              ["coalesce", ["get", "area"], 20],
+              ["coalesce", ["get", "area"], 0.5],
               0,
               2.6,
               1.25,
@@ -1361,7 +1369,16 @@ export default function EmpireMap({
       setVisible("territory-context", !polygonsVisible && !focused);
       setVisible("events", eventsVisible && !focused);
       for (const id of ["province-fill", "province-line", "province-hatch-attribution", "province-hatch-control"]) setVisible(id, showPolygons);
-      for (const id of ["province-label", "legion-label"]) setVisible(id, showPolygons && !obliqueView.current);
+      setVisible("province-label", showPolygons && !obliqueView.current);
+      // The I-XI labels are Augustus' regiones Italiae (7 BC). Before that the
+      // peninsula carries the single Italia label from the province-label layer,
+      // so the numeral exclusion only applies from 7 BC on.
+      setVisible("legion-label", showPolygons && !obliqueView.current && year >= -7);
+      if (map.getLayer("province-label")) {
+        map.setFilter("province-label", year >= -7
+          ? ["!", ["in", ["get", "name"], ["literal", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]]]]
+          : ["!=", ["get", "label"], ""]);
+      }
       setVisible("group-fill", showPolygons && showGroup);
       for (const layer of map.getStyle().layers ?? []) {
         if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
@@ -1738,3 +1755,5 @@ function isDimProvince(p: ProvinceProps, h: Highlight): boolean {
   if (h.group && territoryDisplayGroup(p.group) !== h.group) return true;
   return false;
 }
+
+

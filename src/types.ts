@@ -23,6 +23,9 @@ export interface ProvinceProps {
   group: "Empire" | "Republic" | null;
   areaKm2: number;
   displayLabel?: string;
+  /** Label used before nameSwitchYear, for names that changed in antiquity. */
+  nameBefore?: string | null;
+  nameSwitchYear?: number | null;
   labelPoint?: [number, number];
   sourceScope?: string;
 }
@@ -38,6 +41,9 @@ export interface City {
   ruinFrom?: number | null;
   historyNote?: string;
   displayName?: string;
+  /** Name used before nameSwitchYear; the display name applies from that year on. */
+  nameBefore?: string | null;
+  nameSwitchYear?: number | null;
   lon: number | null;
   lat: number | null;
   area: number | null;

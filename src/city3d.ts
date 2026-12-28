@@ -28,6 +28,10 @@ export interface CityScene {
   labels: GeoJSON.FeatureCollection;
   walls: GeoJSON.FeatureCollection;
   boundary: GeoJSON.FeatureCollection;
+  /** Optional pre-117 extent used for the simulated blocks when the authored boundary is a later circuit. */
+  boundaryPre117?: GeoJSON.FeatureCollection;
+  /** Year the settlement's housing stops being drawn (a destruction). */
+  destroyedFrom?: number;
   aqueducts?: GeoJSON.FeatureCollection<GeoJSON.LineString, AqueductProperties>;
   /** Arcaded aqueduct walls generated from the routes above. */
   aqueductArches?: GeoJSON.FeatureCollection<GeoJSON.Polygon>;
@@ -290,7 +294,11 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   if (map.getLayer(blocks)) {
     map.setLayoutProperty(blocks, "visibility", housing ? "visible" : "none");
     // Blocks carry the year they were built, so the city grows across the timeline.
-    map.setFilter(blocks, ["any", ["!", ["has", "built"]], ["<=", ["get", "built"], year]]);
+    // Blocks can also end: Jerusalem's housing stops with the destruction of AD 70.
+    map.setFilter(blocks, ["all",
+      ["any", ["!", ["has", "built"]], ["<=", ["get", "built"], year]],
+      ["any", ["!", ["has", "until"]], [">", ["get", "until"], year]],
+    ]);
   }
   const buried = sceneId("city3d-buried-site", name);
   if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");

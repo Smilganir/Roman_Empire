@@ -10,7 +10,7 @@ export default function CityPanel({ scenes, compact }: { scenes: CityScene[]; co
     {!isRome && hasRome && <p>Rome's monuments follow the selected timeline year. Its city outline is a later illustrative boundary.</p>}
     {hasLandmarks && <p>Gold: landmarks with OSM or approximate outlines. Heights estimated{hasRome ? ", except the Colosseum (about 48 m)" : ""}.</p>}
     {scenes.some((entry) => entry.hasOsmBuildings) && <p>Light tan: mapped ancient building outlines.</p>}
-    <p>Brown: simulated building blocks.{scenes.some((entry) => entry.hasLater) ? " Gray: buildings after 117 AD." : ""}</p>
+    <p>Brown: simulated building blocks.</p>
   </>;
   const credit = <p className="city3d-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors (ODbL)</a> · OpenFreeMap · OpenMapTiles · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen relief sources</a></p>;
   return (

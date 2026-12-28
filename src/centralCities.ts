@@ -88,12 +88,12 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     ],
   },
   Hierosolyma: {
-    center: [35.23263, 31.77825], zoom: 15.3, bearing: -20,
-    compact: { zoom: 14.6 },
+    center: [35.2333, 31.7702], zoom: 15.5, bearing: 0,
+    compact: { zoom: 15.3 },
     stories: [
       { from: -Infinity, text: "Part of Jerusalem’s First Wall survives in the Citadel excavations, where it is dated to the Hasmonean period.", source: "https://biblical-archaeology.org/en/locations/jerusalems-hasmonean-period-city-wall/" },
       { from: 17, text: "Herod began enlarging the Temple Mount. Coins beneath a section of the Western Wall show work continued after his death.", source: "https://bibleinterp.arizona.edu/articles/rep358016" },
-      { from: 70, text: "Roman forces destroyed the Second Temple in AD 70. The map marks the former precinct, not a standing Temple.", source: templePlatform },
+      { from: 70, text: "Roman forces destroyed the Second Temple in AD 70. The Western Wall of its platform is the part that survives.", source: templePlatform },
     ],
   },
   Ephesus: {

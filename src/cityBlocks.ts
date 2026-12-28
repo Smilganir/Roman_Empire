@@ -24,9 +24,16 @@ function visualRandom(name: string) {
 }
 
 export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number }, textured = false): GeoJSON.FeatureCollection {
-  const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
+  // A scene may carry a derived pre-117 extent when its authored boundary is a
+  // later circuit (Rome uses the Aurelian Wall line, built after 117).
+  const source = scene.boundaryPre117 ?? scene.boundary;
+  // A settlement can have more than one built-up polygon: Syracuse's blocks cover
+  // the mainland and the island of Ortygia separately.
+  const outlines = source.features
+    .filter((feature): feature is GeoJSON.Feature<GeoJSON.Polygon> => feature.geometry.type === "Polygon")
+    .map((feature) => feature.geometry);
   const area = scene.areaKm2;
-  if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
+  if (!outlines.length || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
 
   // Both area and density vary. Larger settlements use a denser grid; the
   // result is a visual approximation, not a population or building count.
@@ -46,19 +53,27 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
     return [x * cos + y * sin, -x * sin + y * cos];
   };
   const toLngLat = (x: number, y: number): Position => [lon + (x * cos - y * sin) / kx, lat + (x * sin + y * cos) / ky];
-  const rings = outline.coordinates.map((ring) => ring.map(toGrid));
-  const [rim, ...holes] = rings;
-  if (!rim?.length) return scene.buildings;
-  const xs = rim.map(([x]) => x), ys = rim.map(([, y]) => y);
+  const rims = outlines.map((outline) => outline.coordinates[0].map(toGrid)).filter((ring) => ring.length);
+  const holes = outlines.flatMap((outline) => outline.coordinates.slice(1).map((ring) => ring.map(toGrid)));
+  if (!rims.length) return scene.buildings;
+  const xs = rims.flat().map(([x]) => x), ys = rims.flat().map(([, y]) => y);
   const ringArea = (ring: Position[]) => Math.abs(ring.reduce((sum, [x, y], i) => {
     const [u, v] = ring[(i + 1) % ring.length];
     return sum + x * v - y * u;
   }, 0)) / 2;
-  const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
+  const drawableArea = rims.reduce((sum, ring) => sum + ringArea(ring), 0) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
   const spacing = Math.max(packed ? 13 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.6 : pilot ? 0.72 : 0.64));
-  const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
+  const maxRadius = Math.max(...rims.flat().map(([x, y]) => Math.hypot(x, y)));
+  // Each polygon is scored around its own centre, so a small separate quarter
+  // (Syracuse's island) keeps its blocks instead of losing them all to the
+  // mainland when the candidate list is trimmed.
+  const rimMeta = rims.map((ring) => {
+    const cx = ring.reduce((sum, [x]) => sum + x, 0) / ring.length;
+    const cy = ring.reduce((sum, [, y]) => sum + y, 0) / ring.length;
+    return { cx, cy, radius: Math.max(...ring.map(([x, y]) => Math.hypot(x - cx, y - cy))) || 1 };
+  });
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
@@ -84,9 +99,13 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const halfWidth = Math.min(26, spacing * (0.39 + rng() * 0.22)) / 2;
       const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],
         [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
-      if (!corners.every(([px, py]) => pointInRing(px, py, rim) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
+      if (!corners.every(([px, py]) => rims.some((ring) => pointInRing(px, py, ring)) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
       const center = toLngLat(x,y);
-      if (pilot) {
+      // A separate built-up polygon can sit away from the drawn street network
+      // (Syracuse's island of Ortygia), so the street rule only governs the main
+      // polygon.
+      const onSecondaryPolygon = rims.length > 1 && !pointInRing(x, y, rims[0]) && rims.slice(1).some((ring) => pointInRing(x, y, ring));
+      if (pilot && !onSecondaryPolygon) {
         const distance = pilot.streetDistance(center as [number, number]);
         // Blocks hug the drawn streets. A schematic landscape carries no real street
         // network, so anything past its reach would be a house with no street and,
@@ -97,18 +116,20 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const footprint = corners.map(([px, py]) => toLngLat(px, py));
       footprint.push(footprint[0]);
       // Retain more blocks in the center, with street breaks and lower density toward the edge.
-      const score = rng() - 0.45 * Math.hypot(x, y) / maxRadius;
+      const owner = rims.length > 1 ? Math.max(0, rims.findIndex((ring) => pointInRing(x, y, ring))) : 0;
+      const meta = rimMeta[owner] ?? { cx: 0, cy: 0, radius: maxRadius };
+      const score = rng() - 0.45 * Math.hypot(x - meta.cx, y - meta.cy) / meta.radius;
       const height = Math.round((6 + 10 * rng()) * 10) / 10;
       const variant = styled ? (Math.imul(row, 0x27d4eb2d) ^ Math.imul(column, 0x165667b1)) >>> 0 : 0;
       // Rome grows outward from the Forum. Each block carries the year it appears,
       // so the timeline can add and drop blocks by attribute instead of rebuilding
       // the city: the core stands from 79 BC, the edges fill in toward AD 117.
-      const reach = Math.hypot(x, y) / maxRadius;
+      const reach = Math.hypot(x - meta.cx, y - meta.cy) / meta.radius;
       const built = packed
         ? Math.round(-79 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 196 + ((variant >>> 3) % 11) - 5)
         : undefined;
       const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
-      const properties = { height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
+      const properties = { ...(scene.destroyedFrom != null ? { until: scene.destroyedFrom } : {}), height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
       // Use the existing extrusion layer and only a few rectangular caps. No new images or custom mesh.
       let roofs: GeoJSON.Feature<GeoJSON.Polygon>[] | undefined;
       const roofShare = scene.name === "Roma" ? 5 : textured ? 2 : 4;
@@ -126,7 +147,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   candidates.sort((a, b) => b.score - a.score);
   const selected = candidates.slice(0, target);
   const features = styled ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
-  if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rings, toGrid, toLngLat, walls, roofTones));
+  if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rims, toGrid, toLngLat, walls, roofTones));
   return { type: "FeatureCollection", features };
 }
 

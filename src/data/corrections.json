@@ -10006,13 +10006,13 @@
         "rulingYearsLabel": "June 68 – January 69 AD",
         "shortSummary": "June 68 – January 69 AD",
         "emperorShortSummary": "Servius Sulpicius Galba became emperor in June 68 AD after Nero's fall. His short reign ended when the Praetorian Guard killed him in Rome on 15 January 69 AD.",
-        "dynasty": "Julio-Claudian Dynasty and Turmoil",
-        "dynastyOrder": "c",
-        "dynastyPeriod": "14 AD - 68 AD",
-        "dynastyStart": 14,
-        "dynastyEnd": 68,
-        "dynastyDescription": "The Julio-Claudian dynasty succeeded Augustus, but it was marked by varying degrees of competent rule and turbulence.\nTiberius succeeded Augustus and faced the challenges of governing a vast empire.\nCaligula's extravagance and tyranny led to his assassination, creating instability.\nClaudius expanded the Roman Empire into Britain, while Nero's rule saw the Great Fire of Rome and the early persecution of Christians.",
-        "dynastyLabel": "Julio-Claudian Dynasty\n and Turmoil",
+        "dynasty": "Year of the Four Emperors",
+        "dynastyOrder": "c2",
+        "dynastyPeriod": "68 AD - 69 AD",
+        "dynastyStart": 68,
+        "dynastyEnd": 69,
+        "dynastyDescription": "Four men held or claimed the principate in 68-69 AD: Galba, Otho, Vitellius and Vespasian, whose claim the Senate recognised in December 69. The year ended the Julio-Claudian line and began the Flavian dynasty.",
+        "dynastyLabel": "Year of the\nFour Emperors",
         "group": "Empire"
       },
       "source": "https://en.wikipedia.org/wiki/Galba",
@@ -10032,13 +10032,13 @@
         "rulingYearsLabel": "January – April 69 AD",
         "shortSummary": "January – April 69 AD",
         "emperorShortSummary": "Marcus Salvius Otho took power after Galba's murder in January 69 AD. He died by suicide on 16 April 69 AD after defeat by Vitellius.",
-        "dynasty": "Flavian Dynasty and the Jewish War",
-        "dynastyOrder": "d",
-        "dynastyPeriod": "69 AD - 96 AD",
-        "dynastyStart": 69,
-        "dynastyEnd": 96,
-        "dynastyDescription": "The Flavian dynasty, initiated by Vespasian, brought stability after the tumultuous Year of the Four Emperors. \nTitus oversaw the successful siege of Jerusalem in 70 AD during the Jewish-Roman War.\nThe eruption of Mount Vesuvius in 79 AD buried the cities of Pompeii and Herculaneum, offering a unique glimpse into Roman life.",
-        "dynastyLabel": "Flavian Dynasty \nand the Jewish War",
+        "dynasty": "Year of the Four Emperors",
+        "dynastyOrder": "c2",
+        "dynastyPeriod": "68 AD - 69 AD",
+        "dynastyStart": 68,
+        "dynastyEnd": 69,
+        "dynastyDescription": "Four men held or claimed the principate in 68-69 AD: Galba, Otho, Vitellius and Vespasian, whose claim the Senate recognised in December 69. The year ended the Julio-Claudian line and began the Flavian dynasty.",
+        "dynastyLabel": "Year of the\nFour Emperors",
         "group": "Empire"
       },
       "source": "https://en.wikipedia.org/wiki/Otho",
@@ -10058,13 +10058,13 @@
         "rulingYearsLabel": "April – December 69 AD",
         "shortSummary": "April – December 69 AD",
         "emperorShortSummary": "Aulus Vitellius was proclaimed by the Rhine legions in 69 AD. Vespasian's forces took Rome, and Vitellius was killed on 20 December 69 AD.",
-        "dynasty": "Flavian Dynasty and the Jewish War",
-        "dynastyOrder": "d",
-        "dynastyPeriod": "69 AD - 96 AD",
-        "dynastyStart": 69,
-        "dynastyEnd": 96,
-        "dynastyDescription": "The Flavian dynasty, initiated by Vespasian, brought stability after the tumultuous Year of the Four Emperors. \nTitus oversaw the successful siege of Jerusalem in 70 AD during the Jewish-Roman War.\nThe eruption of Mount Vesuvius in 79 AD buried the cities of Pompeii and Herculaneum, offering a unique glimpse into Roman life.",
-        "dynastyLabel": "Flavian Dynasty \nand the Jewish War",
+        "dynasty": "Year of the Four Emperors",
+        "dynastyOrder": "c2",
+        "dynastyPeriod": "68 AD - 69 AD",
+        "dynastyStart": 68,
+        "dynastyEnd": 69,
+        "dynastyDescription": "Four men held or claimed the principate in 68-69 AD: Galba, Otho, Vitellius and Vespasian, whose claim the Senate recognised in December 69. The year ended the Julio-Claudian line and began the Flavian dynasty.",
+        "dynastyLabel": "Year of the\nFour Emperors",
         "group": "Empire"
       },
       "source": "https://en.wikipedia.org/wiki/Vitellius",
@@ -11999,6 +11999,450 @@
       "newValue": "Republic",
       "source": "https://en.wikipedia.org/wiki/Gallia_Narbonensis",
       "note": "Roman from 121 BC, two centuries before the Principate. Matched on the story-patch feature name."
+    },
+    {
+      "id": "province.Italia.I.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "I"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.I.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "I"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.II.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "II"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.II.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "II"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.III.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "III"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.III.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "III"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.IV.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "IV"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.IV.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "IV"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.V.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "V"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.V.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "V"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.VI.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "VI"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.VI.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "VI"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.VII.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "VII"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.VII.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "VII"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.VIII.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "VIII"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.VIII.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "VIII"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.IX.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "IX"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.IX.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "IX"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.X.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "X"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.X.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "X"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Italia.XI.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "XI"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Italia",
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "The I-XI numerals are Augustus' regiones Italiae, organised about 7 BC; before that the peninsula is labelled Italia."
+    },
+    {
+      "id": "province.Italia.XI.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "XI"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -7,
+      "source": "https://en.wikipedia.org/wiki/Roman_Italy",
+      "note": "Augustus' regional reorganisation dates to about 7 BC."
+    },
+    {
+      "id": "province.Hispania.core.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · early core"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nCiterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Citerior",
+      "note": "Tarraconensis is the Augustan name from 27 BC; the north-east province was Hispania Citerior before that."
+    },
+    {
+      "id": "province.Hispania.core.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · early core"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Citerior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "city.Aelia Capitolina.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aelia Capitolina",
+        "lon": 35.235357,
+        "lat": 31.777766
+      },
+      "field": "startDate",
+      "oldValue": -40,
+      "newValue": -323,
+      "source": "https://en.wikipedia.org/wiki/Jerusalem",
+      "note": "Jerusalem existed long before the Roman colony of Aelia Capitolina (AD 130). -323 is a display threshold in the Hellenistic period, consistent with the other Judaean cities on the map."
+    },
+    {
+      "id": "city.Narbo Martius.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Narbo Martius",
+        "lon": 3.004192,
+        "lat": 43.183566
+      },
+      "field": "startDate",
+      "oldValue": -45,
+      "newValue": -118,
+      "source": "https://doi.org/10.1002/9781444338386.wbeah16095",
+      "note": "Narbo Martius was founded as a Roman colony in 118 BC; -45 recorded a later colonial deduction."
+    },
+    {
+      "id": "city.Hispalis.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Hispalis",
+        "lon": -5.996676,
+        "lat": 37.394112
+      },
+      "field": "startDate",
+      "oldValue": -45,
+      "newValue": -206,
+      "source": "https://www.visitarsevilla.info/en/roman-period.html",
+      "note": "Hispalis was an existing city taken by Rome in 206 BC after Ilipa; -45 recorded Caesar's colony."
+    },
+    {
+      "id": "province.Hispania · inland advance.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · inland advance"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nUlterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Before 27 BC the south and west of Iberia formed Hispania Ulterior (later Baetica and Lusitania)."
+    },
+    {
+      "id": "province.Hispania · inland advance.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · inland advance"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "province.Hispania · extent by c. 60 BC.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · extent by c. 60 BC"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nUlterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Before 27 BC the south and west of Iberia formed Hispania Ulterior (later Baetica and Lusitania)."
+    },
+    {
+      "id": "province.Hispania · extent by c. 60 BC.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · extent by c. 60 BC"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "province.Hispania · western extent by c. 30 BC.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · western extent by c. 30 BC"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nUlterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Before 27 BC the south and west of Iberia formed Hispania Ulterior (later Baetica and Lusitania)."
+    },
+    {
+      "id": "province.Hispania · western extent by c. 30 BC.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · western extent by c. 30 BC"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "city.Gaza.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Gaza",
+        "lon": 34.468099,
+        "lat": 31.511559
+      },
+      "field": "startDate",
+      "oldValue": -58,
+      "newValue": -1450,
+      "source": "https://biblical-archaeology.org/en/locations/gaza/",
+      "note": "Gaza is named in Egyptian records of the 15th century BC, so the city existed long before its -58 date; shown from its existence, per the agreed policy."
+    },
+    {
+      "id": "city.Petra.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Petra",
+        "lon": 35.442275,
+        "lat": 30.328981
+      },
+      "field": "startDate",
+      "oldValue": -8,
+      "newValue": -312,
+      "source": "https://www.penn.museum/sites/expedition/the-city-of-petra/",
+      "note": "Petra was occupied by the Nabataeans in the late 4th century BC, well before the -8 date (which marked Roman annexation)."
+    },
+    {
+      "id": "city.Palmyra.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Palmyra",
+        "lon": 38.267749,
+        "lat": 34.551677
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -1100,
+      "source": "https://en.wikipedia.org/wiki/Palmyra",
+      "note": "Tadmor/Palmyra appears in Assyrian records of the 12th-11th century BC; -27 marked the Roman period, not the city's existence."
     }
   ]
 }

@@ -483,7 +483,7 @@ export default function Timeline({
               aria-expanded={showSuccession}
               onClick={() => setShowSuccession((open) => !open)}
             >
-              68–69 AD succession {showSuccession ? "▴" : "▾"}
+              Year of the Four Emperors {showSuccession ? "▴" : "▾"}
             </button>
           </div>
           </div>
@@ -506,7 +506,7 @@ export default function Timeline({
       {showSuccession && (
         <section id="succession-panel" className="succession-panel" style={successionStyle} aria-label="Roman succession, June 68 to December 69 AD">
           <div className="succession-heading">
-            <h2>Roman succession, 68–69 AD</h2>
+            <h2>Year of the Four Emperors, 68–69 AD</h2>
             <button type="button" className="succession-close" aria-label="Close succession details" onClick={() => setShowSuccession(false)}>×</button>
           </div>
           <p>Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.</p>
