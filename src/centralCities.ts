@@ -88,8 +88,8 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     ],
   },
   Hierosolyma: {
-    center: [35.2289, 31.7695], zoom: 14.7, bearing: -20,
-    compact: { zoom: 14.0 },
+    center: [35.2291, 31.7719], zoom: 16.0, bearing: -20,
+    compact: { zoom: 15.2 },
     stories: [
       { from: -Infinity, text: "Part of Jerusalem’s First Wall survives in the Citadel excavations, where it is dated to the Hasmonean period.", source: "https://biblical-archaeology.org/en/locations/jerusalems-hasmonean-period-city-wall/" },
       { from: 17, text: "Herod began enlarging the Temple Mount. Coins beneath a section of the Western Wall show work continued after his death.", source: "https://bibleinterp.arizona.edu/articles/rep358016" },
