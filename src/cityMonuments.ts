@@ -143,23 +143,22 @@ export const CITY_MONUMENTS: Record<string, readonly CityMonument[]> = {
     { id:"athens-hadrian-arch", title:"Arch of Hadrian", from:131, dateLabel:"AD 131", dateNote:"The arch was dedicated in AD 131, after the last selectable year, so it is not shown.", source:"https://en.wikipedia.org/wiki/Arch_of_Hadrian_(Athens)", names:["Arch of Hadrian"] },
     { id:"athens-herodes-odeon", title:"Odeon of Herodes Atticus", from:161, dateLabel:"AD 161", dateNote:"Herodes Atticus built the odeon in AD 161, after the last selectable year, so it is not shown.", source:"https://en.wikipedia.org/wiki/Odeon_of_Herodes_Atticus", names:["Odeon of Herodes Atticus"] },
   ],
-  Carthago: [
+  Carthago: [...CENTRAL_MONUMENTS.Carthago, /* round 3 */
     { id:"carthago-theatre", title:"Theatre", from:-27, dateLabel:"Augustan, 27–14 BC", dateNote:"The Carthage theatre was built in the Augustan period; its cavea was about 104 m wide. The mass shown is a schematic theatre, not a reconstruction of the Roman cavea and stage building.", source:"https://canonbase.eu/wiki/Item:Q19238", names:["Theatre"], mass:{center:[10.3295,36.8578],span:[104,90],height:14,form:"theatre",bearing:-20,locationSource:"https://www.mikoflohr.org/data/places/carthage__theatre/"} },
-    { id:"carthago-bursa", title:"Byrsa hill", from:-814, dateLabel:"traditional founding, 814 BC", dateNote:"The hill was the acropolis of Punic Carthage and later carried the Roman forum and capitol. The outline is the hill's open ground, not a building.", source:"https://en.wikipedia.org/wiki/Byrsa", names:["Byrsa hill"] },
   ],
-  "Alexandria (Aegyptus)": [
+  "Alexandria (Aegyptus)": [...CENTRAL_MONUMENTS["Alexandria (Aegyptus)"], /* round 3 */
     { id:"alexandria-caesareum", title:"Caesareum", from:-30, dateLabel:"from 30 BC", dateNote:"Cleopatra VII began the precinct; after Actium, Augustus took it over and completed it as the temple of the deified Caesar. The block is a schematic precinct and temple, not a reconstruction of its colonnades.", source:"https://en.wikipedia.org/wiki/Caesareum_of_Alexandria", mass:{center:[29.8960,31.2005],span:[110,80],height:22,form:"temple",bearing:0,locationSource:"https://en.wikipedia.org/wiki/Caesareum_of_Alexandria"} },
   ],
-  Corinthia: [
+  Corinthia: [...CENTRAL_MONUMENTS.Corinthia, /* round 3 */
     { id:"corinth-apollo", title:"Temple of Apollo", from:-560, dateLabel:"c. 560 BC", dateNote:"The Archaic temple of Apollo was built around 560 BC and stood through the Roman colony; seven of its columns are still up. The mass is a schematic temple, not a reconstruction of the entablature.", source:"https://en.wikipedia.org/wiki/Temple_of_Apollo_(Corinth)", mass:{center:[22.8793,37.9062],span:[53.8,21.5],height:8,form:"temple",bearing:10,locationSource:"https://en.wikipedia.org/wiki/Temple_of_Apollo_(Corinth)"} },
   ],
-  "Antiochia (Syria)": [
+  "Antiochia (Syria)": [...CENTRAL_MONUMENTS["Antiochia (Syria)"], /* round 3 */
     { id:"antioch-theatre", title:"Theatre", from:-47, dateLabel:"Caesarian period", dateNote:"The city's main theatre stood on the slope of Mount Silpius. Malalas credits its construction to Julius Caesar, so -47 is the traditional threshold, not a recorded dedication; the mass is schematic and the cavea is not reconstructed.", source:"https://www.theatrum.de/1963.html", mass:{center:[36.1680,36.2080],span:[120,90],height:18,form:"theatre",bearing:-90,locationSource:"https://www.theatrum.de/1963.html"} },
   ],
-  Lugdunum: [
+  Lugdunum: [ /* round 3 */
     { id:"lugdunum-altar", title:"Altar of Rome and Augustus", from:-12, dateLabel:"dedicated 12 BC", dateNote:"The altar of the Three Gauls was dedicated at Condate in 12 BC and became the centre of the provincial cult. The block is a schematic precinct, not a reconstruction of the altar's sculpture.", source:"https://en.wikipedia.org/wiki/Sanctuary_of_the_Three_Gauls", mass:{center:[4.8330,45.7700],span:[45,45],height:8,form:"plaza",bearing:0,locationSource:"https://en.wikipedia.org/wiki/Sanctuary_of_the_Three_Gauls"} },
   ],
-  Londinium: [
+  Londinium: [...CENTRAL_MONUMENTS.Londinium, /* round 3 */
     { id:"londinium-forum", title:"Forum and basilica", from:70, dateLabel:"Flavian, from c. AD 70", dateNote:"The first forum and basilica were built after the revolt of Boudica and replaced on a larger scale around AD 100. The block is a schematic of the Flavian complex, not a reconstruction of its elevations.", source:"https://en.wikipedia.org/wiki/Londinium", mass:{center:[-0.0905,51.5127],span:[110,80],height:18,form:"plaza",bearing:0,locationSource:"https://en.wikipedia.org/wiki/Londinium"} },
   ],
   Gerasa: [
