@@ -166,7 +166,16 @@ export default function FallTimeline({
           <span>{FALL_YEARS.length} dated steps · tap a reign for the emperor, or an event, to move the year</span>
         )}
       </div>
-      <div className="fall-scroll-hint">Swipe the strip sideways for the later chapters →</div>
+      <div className="fall-scroll-hint">
+        {picked ? (
+          <span>
+            <b style={{ color: "#7c332c" }}>{picked.name}</b> · {fallReignLabel(picked)}
+            {picked.note ? ` — ${picked.note}` : ""}
+          </span>
+        ) : (
+          <span>Swipe the strip sideways for the later chapters →</span>
+        )}
+      </div>
     </div>
   );
 }
