@@ -24,7 +24,10 @@ function visualRandom(name: string) {
 }
 
 export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number }, textured = false): GeoJSON.FeatureCollection {
-  const outline = scene.boundary.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
+  // A scene may carry a derived pre-117 extent when its authored boundary is a
+  // later circuit (Rome uses the Aurelian Wall line, built after 117).
+  const source = scene.boundaryPre117 ?? scene.boundary;
+  const outline = source.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
   const area = scene.areaKm2;
   if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
 

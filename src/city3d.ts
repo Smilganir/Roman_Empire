@@ -28,6 +28,8 @@ export interface CityScene {
   labels: GeoJSON.FeatureCollection;
   walls: GeoJSON.FeatureCollection;
   boundary: GeoJSON.FeatureCollection;
+  /** Optional pre-117 extent used for the simulated blocks when the authored boundary is a later circuit. */
+  boundaryPre117?: GeoJSON.FeatureCollection;
   aqueducts?: GeoJSON.FeatureCollection<GeoJSON.LineString, AqueductProperties>;
   /** Arcaded aqueduct walls generated from the routes above. */
   aqueductArches?: GeoJSON.FeatureCollection<GeoJSON.Polygon>;
