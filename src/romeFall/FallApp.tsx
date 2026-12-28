@@ -48,8 +48,9 @@ function stageEmperor(stageKey: string): string {
  *  two parts with different successors, so the span is keyed by year and region
  *  rather than by position in the list. */
 const STAGE_UNTIL: Record<string, number | undefined> = {
-  "117:empire": 200,
-  "200:empire": 300,
+  "117:empire": 118,
+  "118:empire": 165,
+  "165:empire": 300,
   "300:empire": 395,
   "395:west": 410,
   "395:east": 476,
@@ -354,11 +355,13 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               <h3>Borders and area</h3>
               <p>
                 The AD 117 and AD 200 outlines are the published Ancient World Mapping Center extents, the same data
-                as the first story. The later stages are that published AD 200 outline cut along documented
-                boundaries: Dacia abandoned north of the Danube, the Agri Decumates, the 395 division between West and
-                East, and the African provinces lost to the Vandals by 439. Those cuts are schematic and drawn by hand,
-                not surveyed; each stage says which it is. Between the stages the empire lost territory piece by piece,
-                and the events layer carries those dates.
+                as the first story. Two stages come straight from them: 117, with the eastern provinces Trajan added,
+                and 165, when upper Mesopotamia was back in Roman hands. The rest are those outlines cut along
+                documented boundaries: the Euphrates frontier Hadrian fell back to in 118, Dacia abandoned north of the
+                Danube, the Agri Decumates, the Antonine frontier in Britain given up about 162, the 395 division
+                between West and East, and the African provinces lost to the Vandals by 439. Those cuts are schematic
+                and drawn by hand, not surveyed; each stage says which it is. Between the stages the empire lost
+                territory piece by piece, and the events layer carries those dates.
               </p>
               <h3>What is not shown</h3>
               <p>
