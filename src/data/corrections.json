@@ -12975,6 +12975,62 @@
       "newValue": -53,
       "source": "https://en.wikipedia.org/wiki/Sens",
       "note": "English Wikipedia (Sens): Caesar wintered six legions south of the city in 53 BC, so the place existed then; the Roman city was built in the 1st century BC."
+    },
+    {
+      "id": "city.Aquae Sextiae.5.448322.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aquae Sextiae",
+        "lon": 5.448322,
+        "lat": 43.529405
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -123,
+      "source": "https://en.wikipedia.org/wiki/Aix-en-Provence",
+      "note": "English Wikipedia (Aix-en-Provence): Aquae Sextiae was founded in 123 BC by the consul Sextius Calvinus, after the destruction of the Gallic oppidum at Entremont."
+    },
+    {
+      "id": "city.Colonia Augusta Treverorum.6.637075.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Colonia Augusta Treverorum",
+        "lon": 6.637075,
+        "lat": 49.752611
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -16,
+      "source": "https://en.wikipedia.org/wiki/Trier",
+      "note": "English Wikipedia (Trier): Rome subdued the Treveri in the 1st century BC and established Augusta Treverorum about 16 BC."
+    },
+    {
+      "id": "city.Bracara.-8.42699.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Bracara",
+        "lon": -8.42699,
+        "lat": 41.550136
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -16,
+      "source": "https://en.wikipedia.org/wiki/Braga",
+      "note": "English Wikipedia (Braga): the civitas of Bracara Augusta was founded in 16 BC and rededicated to the emperor."
+    },
+    {
+      "id": "city.Iuliomagus.-0.552047.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Iuliomagus",
+        "lon": -0.552047,
+        "lat": 47.47903
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -500,
+      "source": "https://en.wikipedia.org/wiki/Angers",
+      "note": "English Wikipedia (Angers): in the 5th century BC the Andecavi, a Celtic people, settled north of the Loire at the site of Roman Iuliomagus."
     }
   ]
 }
