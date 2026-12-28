@@ -12329,6 +12329,78 @@
       "newValue": -206,
       "source": "https://www.visitarsevilla.info/en/roman-period.html",
       "note": "Hispalis was an existing city taken by Rome in 206 BC after Ilipa; -45 recorded Caesar's colony."
+    },
+    {
+      "id": "province.Hispania · inland advance.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · inland advance"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nUlterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Before 27 BC the south and west of Iberia formed Hispania Ulterior (later Baetica and Lusitania)."
+    },
+    {
+      "id": "province.Hispania · inland advance.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · inland advance"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "province.Hispania · extent by c. 60 BC.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · extent by c. 60 BC"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nUlterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Before 27 BC the south and west of Iberia formed Hispania Ulterior (later Baetica and Lusitania)."
+    },
+    {
+      "id": "province.Hispania · extent by c. 60 BC.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · extent by c. 60 BC"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
+    },
+    {
+      "id": "province.Hispania · western extent by c. 30 BC.nameBefore",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · western extent by c. 30 BC"
+      },
+      "field": "nameBefore",
+      "oldValue": null,
+      "newValue": "Hispania\nUlterior",
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Before 27 BC the south and west of Iberia formed Hispania Ulterior (later Baetica and Lusitania)."
+    },
+    {
+      "id": "province.Hispania · western extent by c. 30 BC.nameSwitchYear",
+      "dataset": "provinces",
+      "match": {
+        "name": "Hispania · western extent by c. 30 BC"
+      },
+      "field": "nameSwitchYear",
+      "oldValue": null,
+      "newValue": -27,
+      "source": "https://en.wikipedia.org/wiki/Hispania_Ulterior",
+      "note": "Augustus reorganised the Iberian provinces in 27 BC."
     }
   ]
 }
