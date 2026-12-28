@@ -67,7 +67,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),
   Roma: {
     center: [12.4891, 41.89245], zoom: 13.4, bearing: 38,
-    compact: { center: [12.48883, 41.89245], zoom: 12.7 },
+    compact: { center: [12.48883, 41.89245], zoom: 14.15 },
     stories: [
       { from: -Infinity, text: "The Roman Forum was the center of public life. The imperial forums shown in later years had yet to be built.", source: romeForums },
       { from: -46, text: "Caesar inaugurated his new forum in 46 BC while it was still under construction.", source: romeForums },
