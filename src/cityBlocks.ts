@@ -27,9 +27,13 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // A scene may carry a derived pre-117 extent when its authored boundary is a
   // later circuit (Rome uses the Aurelian Wall line, built after 117).
   const source = scene.boundaryPre117 ?? scene.boundary;
-  const outline = source.features.find((feature) => feature.geometry.type === "Polygon")?.geometry;
+  // A settlement can have more than one built-up polygon: Syracuse's blocks cover
+  // the mainland and the island of Ortygia separately.
+  const outlines = source.features
+    .filter((feature): feature is GeoJSON.Feature<GeoJSON.Polygon> => feature.geometry.type === "Polygon")
+    .map((feature) => feature.geometry);
   const area = scene.areaKm2;
-  if (outline?.type !== "Polygon" || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
+  if (!outlines.length || area == null || !Number.isFinite(area) || area <= 0) return scene.buildings;
 
   // Both area and density vary. Larger settlements use a denser grid; the
   // result is a visual approximation, not a population or building count.
@@ -49,19 +53,19 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
     return [x * cos + y * sin, -x * sin + y * cos];
   };
   const toLngLat = (x: number, y: number): Position => [lon + (x * cos - y * sin) / kx, lat + (x * sin + y * cos) / ky];
-  const rings = outline.coordinates.map((ring) => ring.map(toGrid));
-  const [rim, ...holes] = rings;
-  if (!rim?.length) return scene.buildings;
-  const xs = rim.map(([x]) => x), ys = rim.map(([, y]) => y);
+  const rims = outlines.map((outline) => outline.coordinates[0].map(toGrid)).filter((ring) => ring.length);
+  const holes = outlines.flatMap((outline) => outline.coordinates.slice(1).map((ring) => ring.map(toGrid)));
+  if (!rims.length) return scene.buildings;
+  const xs = rims.flat().map(([x]) => x), ys = rims.flat().map(([, y]) => y);
   const ringArea = (ring: Position[]) => Math.abs(ring.reduce((sum, [x, y], i) => {
     const [u, v] = ring[(i + 1) % ring.length];
     return sum + x * v - y * u;
   }, 0)) / 2;
-  const drawableArea = ringArea(rim) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
+  const drawableArea = rims.reduce((sum, ring) => sum + ringArea(ring), 0) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
   const spacing = Math.max(packed ? 13 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.6 : pilot ? 0.72 : 0.64));
-  const maxRadius = Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
+  const maxRadius = Math.max(...rims.flat().map(([x, y]) => Math.hypot(x, y)));
   const candidates: { score: number; feature: GeoJSON.Feature<GeoJSON.Polygon>; roofs?: GeoJSON.Feature<GeoJSON.Polygon>[] }[] = [];
   // Illustrative facade and tile palette, separate from historical map colors.
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
@@ -87,7 +91,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       const halfWidth = Math.min(26, spacing * (0.39 + rng() * 0.22)) / 2;
       const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],
         [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
-      if (!corners.every(([px, py]) => pointInRing(px, py, rim) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
+      if (!corners.every(([px, py]) => rims.some((ring) => pointInRing(px, py, ring)) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
       const center = toLngLat(x,y);
       if (pilot) {
         const distance = pilot.streetDistance(center as [number, number]);
@@ -129,7 +133,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   candidates.sort((a, b) => b.score - a.score);
   const selected = candidates.slice(0, target);
   const features = styled ? selected.flatMap(({ feature, roofs }) => roofs ? [feature, ...roofs] : [feature]) : selected.map(({ feature }) => feature);
-  if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rings, toGrid, toLngLat, walls, roofTones));
+  if (pilot && scene.name === "Ephesus") features.push(...stadiumApproachBlocks(rims, toGrid, toLngLat, walls, roofTones));
   return { type: "FeatureCollection", features };
 }
 
