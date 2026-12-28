@@ -1,11 +1,12 @@
 import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
+import { CITY_PILOTS } from "./centralCities";
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
 import { cityWaterMask } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
-import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, streetCollection, treeCollection } from "./cityLandscapeDraft";
+import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
 import { aqueductArcade, romeTreeCollection } from "./romeLandscape";
 
 export interface CityScene {
@@ -74,12 +75,16 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     });
   const entry = (await cityIndex)[name];
   if (!entry) return null;
-  const [res, pilot] = await Promise.all([
+  const [res, loadedLandscape] = await Promise.all([
     fetch(asset(`data/cities3d/${entry.file}`)),
     loadPilotLandscape(name).catch(() => undefined),
   ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
+  // A city with no traced street network still gets the same treatment as the
+  // ones that have one: a grid of streets, paving and street trees, with the
+  // blocks hugging them. The grid is schematic, and the card says so.
+  const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0) : undefined);
   // Rome's curated streets are loaded before the blocks: the block grid is drawn
   // against them, so building it twice would only throw the first grid away.
   let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;

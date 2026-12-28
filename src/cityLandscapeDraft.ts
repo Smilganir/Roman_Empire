@@ -14,6 +14,34 @@ export async function loadPilotLandscape(name: string): Promise<PilotLandscape |
   return undefined;
 }
 
+/** A schematic street grid for a city whose streets are not traced from a
+ * survey: two families of parallel streets across the drawn outline, turned to
+ * the city's own street bearing. Illustrative, and the city's card says so. */
+export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing: number, spacing = 95): PilotLandscape {
+  const polygon = boundary.features.find(f => f.geometry.type === "Polygon");
+  const ring = polygon && polygon.geometry.type === "Polygon" ? polygon.geometry.coordinates[0] as Point[] : undefined;
+  if (!ring?.length) return { rotation: bearing, density: 3, streets: [] };
+  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const lat = (minY + maxY) / 2, kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const radius = Math.max((maxX - minX) * kx, (maxY - minY) * ky) / 2 + 150;
+  const streets: PilotLandscape["streets"] = [];
+  for (let family = 0; family < 2; family++) {
+    const theta = bearing * Math.PI / 180 + family * Math.PI / 2;
+    const ux = Math.sin(theta), uy = Math.cos(theta);
+    const vx = Math.cos(theta), vy = -Math.sin(theta);
+    for (let offset = -radius; offset <= radius; offset += spacing) {
+      const ox = cx + (vx * offset) / kx, oy = cy + (vy * offset) / ky;
+      streets.push({ name: "", way: "schematic-grid", width: 8, points: [
+        [ox - (ux * radius) / kx, oy - (uy * radius) / ky],
+        [ox + (ux * radius) / kx, oy + (uy * radius) / ky],
+      ]});
+    }
+  }
+  return { rotation: bearing, density: 3, streets };
+}
+
 export function nearestStreet(landscape: PilotLandscape, [lon,lat]: Point) {
   let dist = Infinity;
   const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
