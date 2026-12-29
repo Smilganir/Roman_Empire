@@ -129,22 +129,29 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       : { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
     : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined, density: pilot.density, clearance: schematic ? undefined : 4 };
   scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
+
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   if (pilot) {
     const streets = streetCollection(pilot);
     // A network projected from excavation polygons runs past the built area, so it
     // is cut to the drawn city outline. Authored schematic streets are left alone.
     scene.streets = pilot.streets.some(street => street.way !== "schematic") ? clipStreetsToBoundary(streets, scene.boundary) : streets;
-    const trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
-    // Courtyard planting: one small tree in the open court of the houses that carry one.
-    for (const court of scene.buildings.features.filter(f => f.properties?.courtyard).slice(0, 160)) {
-      const ring = court.geometry.type === "Polygon" ? court.geometry.coordinates[0] : [];
-      if (!ring.length) continue;
-      const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
-      const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
-      trees.features.push({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cx, cy] }, properties: { size: 0.5, tint: 1 } });
+    // Rome's trees are drawn by romeTreeCollection below, so the street planting
+    // built here would be thrown away. Placement tests every candidate against
+    // every block footprint, and against Rome's packed block set that is the
+    // longest step in the whole city load - so it is skipped where it is wasted.
+    if (name !== "Roma") {
+      const trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
+      // Courtyard planting: one small tree in the open court of the houses that carry one.
+      for (const court of scene.buildings.features.filter(f => f.properties?.courtyard).slice(0, 160)) {
+        const ring = court.geometry.type === "Polygon" ? court.geometry.coordinates[0] : [];
+        if (!ring.length) continue;
+        const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+        const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+        trees.features.push({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cx, cy] }, properties: { size: 0.5, tint: 1 } });
+      }
+      scene.trees = trees;
     }
-    scene.trees = trees;
   }
   const aqueductFile = CITY_AQUEDUCT_FILES[name];
   if (aqueductFile) {
