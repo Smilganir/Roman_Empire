@@ -6,6 +6,37 @@ const PITCH = 52;
 const POINT_ZOOM = 13.8;
 const EMPTY_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/**
+ * Cities whose aqueduct label needs room in the phone frame. Their mapped course
+ * reaches the town from outside the built outline, so a frame fitted to the
+ * outline alone cuts the approach and its label off at the edge of the screen.
+ */
+const AQUEDUCT_LABEL_ROOM = new Set(["Mogontiacum"]);
+
+/**
+ * The point the aqueduct label hangs on, pushed further out along the approach so
+ * the label text has screen room inside the frame rather than beyond its edge.
+ */
+function aqueductLabelRoom(scene: CityScene | null, name: string, narrow: boolean): LngLat[] {
+  if (!narrow || !AQUEDUCT_LABEL_ROOM.has(name)) return [];
+  const cy = scene?.center?.[1] ?? 0;
+  const kx = 111320 * Math.cos((cy * Math.PI) / 180), ky = 110540;
+  const room = 300; // metres of room for the label text beyond the point it hangs on
+  const frame: LngLat[] = [];
+  for (const route of scene?.aqueducts?.features ?? []) {
+    if (route.geometry.type !== "LineString") continue;
+    const path = route.geometry.coordinates as [number, number][];
+    if (path.length < 2) continue;
+    const last = path[path.length - 1], before = path[path.length - 2];
+    const span = Math.hypot((last[0] - before[0]) * kx, (last[1] - before[1]) * ky);
+    if (!(span > 0)) continue;
+    const ux = (last[0] - before[0]) / span, uy = (last[1] - before[1]) / span;
+    const reach = Math.min(70, span) + room;
+    frame.push(new LngLat(last[0] - ux * reach, last[1] - uy * reach));
+  }
+  return frame;
+}
+
 export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null, name: string) {
   const points: LngLat[] = [];
   const collect = (positions: unknown) => {
@@ -71,6 +102,7 @@ export function cityFocusCamera(map: Map, point: LngLat, scene: CityScene | null
   );
   const framePoints = narrow
     ? points.map(p => new LngLat(origin.lng + (p.lng - origin.lng) * 0.5, origin.lat + (p.lat - origin.lat) * 0.5))
+      .concat(aqueductLabelRoom(scene, name, narrow))
     : points;
   const frame = (zoom: number) => {
     t.setZoom(zoom);

@@ -81,6 +81,7 @@ export async function loadCityBoundary(name: string): Promise<GeoJSON.FeatureCol
 }
 
 export async function loadCityScene(name: string): Promise<CityScene | null> {
+
   const cached = recentScenes.get(name);
   if (cached) {
     recentScenes.delete(name);
@@ -146,7 +147,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     const routes = await fetch(asset(aqueductFile)).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") {
       scene.aqueducts = routes;
-      scene.aqueductArches = aqueductArcade(routes);
+      scene.aqueductArches = aqueductArcade(routes, { center: scene.center, radiusM: 2500 });
     }
   } else {
     // A city without its own aqueduct file still draws every route the sources
@@ -188,7 +189,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         // masonry along its whole documented course. A covered or unsourced
         // stretch keeps the dashed line, and every route still runs into the town.
         const arched = routes.filter(route => route.properties?.arches === true);
-        if (arched.length) scene.aqueductArches = aqueductArcade({ ...empire, features: arched });
+        if (arched.length) scene.aqueductArches = aqueductArcade({ ...empire, features: arched }, { center: scene.center, radiusM: 2500 });
       }
     }
   }
