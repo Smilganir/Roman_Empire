@@ -59,6 +59,15 @@ const STAGE_UNTIL: Record<string, number | undefined> = {
   "476:east": undefined,
 };
 
+/** A published outline is printed exactly; a schematic one is rounded, because
+ *  the cut line is drawn by hand and the last digits mean nothing. */
+function areaText(km2: number, schematic: boolean): string {
+  if (!schematic) return `${Math.round(km2).toLocaleString("en-US")} km²`;
+  if (km2 >= 1_000_000) return `≈${(km2 / 1_000_000).toFixed(1)}M km²`;
+  if (km2 >= 10_000) return `≈${Math.round(km2 / 1_000)}k km²`;
+  return `≈${Math.round(km2 / 100) * 100} km²`;
+}
+
 function stageUntil(year: number, region: string): number | undefined {
   return STAGE_UNTIL[`${year}:${region}`];
 }
@@ -280,12 +289,12 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
 
               <div className="fall-stage-card" data-road-filter>
                 <h3>{stage.label} · {stage.name}</h3>
-                <div className="fall-area">{Math.round(visibleAreas.total).toLocaleString("en-US")} km²</div>
+                <div className="fall-area">{areaText(visibleAreas.total, stage.kind !== "sourced")}</div>
                 {visibleAreas.regions.map((entry) => (
                   <div className="fall-region-row" key={entry.region}>
                     <span className="fall-swatch" style={{ background: ERA_COLORS[entry.region === "west" ? "West" : entry.region === "east" ? "East" : "Empire"] }} />
                     <span style={{ flex: 1, textTransform: "capitalize" }}>{entry.region === "empire" ? "empire" : entry.region}</span>
-                    <span>{Math.round(entry.areaKm2).toLocaleString("en-US")}</span>
+                    <span>{stage.kind === "sourced" ? Math.round(entry.areaKm2).toLocaleString("en-US") : areaText(entry.areaKm2, true).replace(" km²", "")}</span>
                   </div>
                 ))}
                 <div className="fall-note">
@@ -355,12 +364,13 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               <h3>Borders and area</h3>
               <p>
                 The AD 117 and AD 200 outlines are the published Ancient World Mapping Center extents, the same data
-                as the first story. Two stages come straight from them: 117, with the eastern provinces Trajan added,
-                and 165, when upper Mesopotamia was back in Roman hands. The rest are those outlines cut along
-                documented boundaries: the Euphrates frontier Hadrian fell back to in 118, Dacia abandoned north of the
-                Danube, the Agri Decumates, the Antonine frontier in Britain given up about 162, the 395 division
-                between West and East, and the African provinces lost to the Vandals by 439. Those cuts are schematic
-                and drawn by hand, not surveyed; each stage says which it is. Between the stages the empire lost
+                as the first story. One stage comes straight from them: 117, with the eastern provinces Trajan added.
+                Everything after it is those outlines cut along documented boundaries - the Euphrates frontier Hadrian
+                fell back to in 118, the Antonine frontier in Britain given up about 162, Dacia abandoned north of the
+                Danube, the Agri Decumates, the 395 division between West and East, and the African provinces lost to
+                the Vandals by 439. Those cuts are schematic and drawn by hand, not surveyed, so a schematic stage's
+                area is printed as approximate; only 117 is a published outline and printed exactly. Each stage says
+                which it is. Between the stages the empire lost
                 territory piece by piece, and the events layer carries those dates.
               </p>
               <h3>What is not shown</h3>
