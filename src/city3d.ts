@@ -125,9 +125,9 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   // turned to that bearing too, or the lanes cut across the rows of houses.
   const grid = romaStreets
     ? pilot
-      ? { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15,
+      ? { rotation: pilot.rotation, streetDistance: (p: [number, number]) => Math.min(nearestCuratedStreet(romaStreets!, p), nearestRoad(scene.roads, p)), clearance: 15,
           snap: pilot.streets.every(street => street.way.startsWith("schematic")) ? pilot.streets.map(street => street.points) : undefined }
-      : { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
+      : { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => Math.min(nearestCuratedStreet(romaStreets!, p), nearestRoad(scene.roads, p)), clearance: 15 }
     : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined, density: pilot.density, clearance: schematic ? undefined : 4 };
   scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
 
@@ -301,6 +301,27 @@ function clipStreetsToBuiltArea(
 }
 
 /** Distance in metres from a point to the nearest curated street centreline. */
+/** The paved consular roads are drawn across the city too, so a house has to keep
+ * off them exactly as it keeps off the traced streets. */
+function nearestRoad(roads: GeoJSON.FeatureCollection | undefined, [lon, lat]: [number, number]) {
+  if (!roads?.features?.length) return Infinity;
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  let dist = Infinity;
+  for (const feature of roads.features as GeoJSON.Feature<GeoJSON.LineString | GeoJSON.MultiLineString>[]) {
+    const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+    for (const points of lines as [number, number][][]) {
+      for (let i = 1; i < points.length; i++) {
+        const x0 = (points[i-1][0] - lon) * kx, y0 = (points[i-1][1] - lat) * ky;
+        const x1 = (points[i][0] - lon) * kx, y1 = (points[i][1] - lat) * ky;
+        const dx = x1 - x0, dy = y1 - y0, span = dx*dx + dy*dy;
+        const t = span ? Math.max(0, Math.min(1, -(x0*dx + y0*dy) / span)) : 0;
+        dist = Math.min(dist, Math.hypot(x0 + t*dx, y0 + t*dy));
+      }
+    }
+  }
+  return dist;
+}
+
 function nearestCuratedStreet(streets: GeoJSON.FeatureCollection<GeoJSON.LineString>, [lon, lat]: [number, number]) {
   const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
   let dist = Infinity;

@@ -129,10 +129,16 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       if (packed ? (row % 9 === 0 || column % 11 === 0 || ((row+3) % 17 === 0 && column % 4 === 0))
                 : pilot ? rng() < 0.14
                 : row % 5 === 0 || column % 6 === 0) continue;
-      const x = (column + phaseX + (rng() - 0.5) * 0.18) * stepX;
-      const y = (row + phaseY + (rng() - 0.5) * 0.18) * stepY;
-      const halfLength = Math.min(35, spacing * (0.46 + rng() * 0.26)) / 2;
-      const halfWidth = Math.min(26, spacing * (0.39 + rng() * 0.22)) / 2;
+      // Where the lattice is snapped to a lane grid, a house may use only the
+      // middle of its cell: the lane itself has width, and a block that grew to
+      // the cell edge - or was nudged into it - would be drawn across the lane.
+      const jitter = pilot?.snap?.length ? 0.03 : 0.18;
+      const x = (column + phaseX + (rng() - 0.5) * jitter) * stepX;
+      const y = (row + phaseY + (rng() - 0.5) * jitter) * stepY;
+      const cellX = pilot?.snap?.length ? Math.max(2.5, stepX / 2 - 5.5) : 35 / 2;
+      const cellY = pilot?.snap?.length ? Math.max(2.5, stepY / 2 - 5.5) : 26 / 2;
+      const halfLength = Math.min(cellX, Math.min(35, spacing * (0.46 + rng() * 0.26)) / 2);
+      const halfWidth = Math.min(cellY, Math.min(26, spacing * (0.39 + rng() * 0.22)) / 2);
       const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],
         [x + halfLength, y + halfWidth], [x - halfLength, y + halfWidth]];
       if (!corners.every(([px, py]) => rims.some((ring) => pointInRing(px, py, ring)) && !holes.some((ring) => pointInRing(px, py, ring)))) continue;
