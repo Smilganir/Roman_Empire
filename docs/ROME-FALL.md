@@ -39,9 +39,12 @@ Amida and Edessa fall outside at 118 and come back at 165.
 
 **Territory.** The real constraint. The Ancient World Mapping Center, which supplies the
   rise story's borders, publishes dated outlines only for 60 BC, 117 and 200. There is no
-  published outline for 271, 395 or 476 in that dataset. Later stages therefore had to be
-  built by cutting the published AD 200 outline along documented boundaries; they are labelled
-  schematic in the app, and the app says so in the About popup.
+  published outline for 118, 165, 271, 395 or 476 in that dataset. Those stages had to be
+  built by cutting the published outlines along documented boundaries: 118 from the AD 117
+  outline, 165 and everything after it from the AD 200 extent. They are labelled schematic in
+  the app, the app says so in the About popup, and a schematic stage's area is printed as
+  approximate (≈2.2M km²) because the last digits of a hand-drawn cut mean nothing. Only AD 117
+  is a published outline printed exactly.
 - **Busts.** The rise story's busts come from Nir's Tableau workbook and stop at Trajan, so the
   fall story has no portrait row. Reign bars and period colours carry the timeline instead.
   Adding ~75 portraits would need a new image pipeline and a licence review per image.
