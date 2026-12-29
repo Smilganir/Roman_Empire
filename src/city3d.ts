@@ -674,15 +674,19 @@ export function setCityBridges(map: MapLibreMap, name: string, spans: GeoJSON.Fe
         const strip = (u0: number, u1: number, half: number): [number, number][] =>
           [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
         const props = { illustrative: true, bridge: true };
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, 7)] },
-          properties: { ...props, base: 4, height: 4.6 } });
+        const deck = (u0: number, u1: number, v0: number, v1: number): [number, number][] =>
+          [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), at(u0, v0)];
+        // The deck, a little wider than the road it carries.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, 4.6)] },
+          properties: { ...props, base: 4.2, height: 1.4 } });
+        // A parapet along each edge, not a slab across the top.
         for (const side of [-1, 1]) {
-          features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, side < 0 ? 7.9 : 7.9)] },
-            properties: { ...props, base: 8.6, height: 1.6 } });
-          break;
+          features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [deck(-piece / 2, piece / 2, side * 4.6, side * 5.4)] },
+            properties: { ...props, base: 5.6, height: 1.5 } });
         }
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2 - 2.4, -piece / 2 + 2.4, 4.6)] },
-          properties: { ...props, base: -8, height: 12.6 } });
+        // A pier under every joint, running down below the water.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2 - 1.9, -piece / 2 + 1.9, 3.4)] },
+          properties: { ...props, base: -9, height: 13.2 } });
       }
     }
   }
