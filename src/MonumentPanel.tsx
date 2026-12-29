@@ -51,7 +51,7 @@ export default function MonumentPanel({ scene, year, onZoom }: { scene: CityScen
           <p>Clay: dated monuments, some on mapped outlines, others on schematic site plans. Light tan: mapped but undated building outlines. Darker brown: simulated city blocks, thinned for readability, so their density is illustrative and not a count of ancient buildings. Heights and most shapes are approximate. Undated landmarks and the city edge are fixed context, not dated to the selected year; anything built after AD 117 is left out of the scene.</p>
           {scene.name === "Roma" && <p>Rome's illustrative outline uses the later Aurelian circuit, not the boundary of the city in the selected year.</p>}
           {scene.name === "Pompeii" && <p>From AD 79 the standing city is replaced by the excavated footprints, drawn flat: the site as ruins, not a town. Before AD 79 the massing shows the living city.</p>}
-          <p>Water, hill shading and greenery use the modern basemap. Nearby scenes, unless they have their own dated monuments, are illustrative fixed views.</p>
+          <p>Water, hill shading and greenery use the modern basemap. Bridges where a drawn road crosses mapped water are illustrative: no source records a bridge at those points. Nearby scenes, unless they have their own dated monuments, are illustrative fixed views.</p>
           <p className="city3d-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a> · OpenFreeMap · OpenMapTiles · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen relief sources</a></p>
         </div>
       </details>

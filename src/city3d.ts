@@ -3,7 +3,7 @@ import { CITY_PILOTS } from "./centralCities";
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
-import { cityWaterMask, cityWaterLineMask } from "./cityWater";
+import { cityWaterMask, cityWaterLineMask, cityWaterCrossings } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
 import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
@@ -394,8 +394,8 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels", "city3d-bridge"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -639,7 +639,8 @@ export function visibleCityWaterMask(map: MapLibreMap) {
   const water = map.querySourceFeatures(source, { sourceLayer: "water" });
   const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
     .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
-  return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways) };
+  return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways),
+    crossings: cityWaterCrossings(water, waterways) };
 }
 
 /** Replace a city's street geometry, for the schematic grids that get cut at
@@ -647,6 +648,52 @@ export function visibleCityWaterMask(map: MapLibreMap) {
 export function setCityStreets(map: MapLibreMap, name: string, streets: GeoJSON.FeatureCollection<GeoJSON.LineString>) {
   const source = map.getSource(sceneId("city3d-streets", name)) as import("maplibre-gl").GeoJSONSource | undefined;
   source?.setData(streets);
+}
+
+/** An illustrative bridge wherever a drawn road crosses mapped water: a stone
+ * deck on piers, the same masonry palette as the aqueduct arcades. No source
+ * records a bridge at these points, so the data carries `illustrative: true` and
+ * the city card says the same. */
+export function setCityBridges(map: MapLibreMap, name: string, spans: GeoJSON.FeatureCollection<GeoJSON.LineString>) {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  for (const span of spans.features) {
+    const path = span.geometry.coordinates as [number, number][];
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1], [bx, by] = path[i];
+      const kx = 111320 * Math.cos((ay * Math.PI) / 180), ky = 110540;
+      const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+      const length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const angle = Math.atan2(dx, dy), cos = Math.cos(angle), sin = Math.sin(angle);
+      const steps = Math.max(1, Math.round(length / 14));
+      const piece = length / steps;
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
+        const at = (u: number, v: number): [number, number] => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
+        const strip = (u0: number, u1: number, half: number): [number, number][] =>
+          [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
+        const props = { illustrative: true, bridge: true };
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, 7)] },
+          properties: { ...props, base: 4, height: 4.6 } });
+        for (const side of [-1, 1]) {
+          features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, side < 0 ? 7.9 : 7.9)] },
+            properties: { ...props, base: 8.6, height: 1.6 } });
+          break;
+        }
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2 - 2.4, -piece / 2 + 2.4, 4.6)] },
+          properties: { ...props, base: -8, height: 12.6 } });
+      }
+    }
+  }
+  const data = { type: "FeatureCollection", features } as GeoJSON.FeatureCollection;
+  const sourceId = sceneId("city3d-bridges", name);
+  const existing = map.getSource(sourceId) as import("maplibre-gl").GeoJSONSource | undefined;
+  if (existing) { existing.setData(data); return; }
+  map.addSource(sourceId, { type: "geojson", data });
+  map.addLayer({ id: sceneId("city3d-bridge", name), type: "fill-extrusion", source: sourceId,
+    paint: { "fill-extrusion-color": "#ddcaa2", "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-base": ["get", "base"], "fill-extrusion-opacity": 1 } });
 }
 
 export function setSimulatedBuildings(map: MapLibreMap, name: string, buildings: GeoJSON.FeatureCollection) {

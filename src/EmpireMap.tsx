@@ -934,6 +934,7 @@ export default function EmpireMap({
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
+    const bridged = new Set<string>();
     const applyWaterMask = () => {
       if (!layers || !sceneVisible.current || !mounted.size || map.isMoving()) return;
       const mask = layers.visibleCityWaterMask(map);
@@ -961,6 +962,26 @@ export default function EmpireMap({
         if (cutStreets && !sameStreets) {
           filteredStreets.set(name, cutStreets);
           layers.setCityStreets(map, name, cutStreets);
+        }
+        // A drawn road that crosses mapped water needs a crossing: the bridges are
+        // illustrative (no source records one at these points) and the city card
+        // says so. Computed once per city, when the water source is loaded.
+        if (!bridged.has(name)) {
+          const box = map.getBounds();
+          const near = {
+            type: "FeatureCollection" as const,
+            features: roads.features.filter(feature => {
+              const g = feature.geometry;
+              if (!g || g.type !== "LineString" || !g.coordinates.length) return false;
+              let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
+              for (const [x, y] of g.coordinates as [number, number][]) {
+                w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
+              }
+              return e >= box.getWest() && w <= box.getEast() && n >= box.getSouth() && s <= box.getNorth();
+            }),
+          } as GeoJSON.FeatureCollection<GeoJSON.LineString>;
+          layers.setCityBridges(map, name, mask.crossings(near));
+          bridged.add(name);
         }
         installed.add(name);
       }
