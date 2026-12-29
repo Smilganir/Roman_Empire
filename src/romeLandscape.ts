@@ -189,3 +189,48 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
   }
   return { type: "FeatureCollection", features } as GeoJSON.FeatureCollection<GeoJSON.Polygon>;
 }
+
+/**
+ * Where a source documents the channel carried on a solid substruction wall
+ * rather than on arches, the city view draws a low continuous wall: the same
+ * channel prism, a few metres above the ground, with no openings. Height and
+ * width are schematic, as they are for the arcade.
+ */
+export function aqueductSubstructure(routes: GeoJSON.FeatureCollection<GeoJSON.LineString, { name: string; from: number }>,
+  clip?: { center: [number, number]; radiusM: number }): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  const [clipLon, clipLat] = clip?.center ?? [0, 0];
+  const clipKx = 111320 * Math.cos((clipLat * Math.PI) / 180), clipKy = 110540;
+  const reachM = clip ? clip.radiusM + 25 : Infinity;
+  const withinReach = (lon: number, lat: number) =>
+    Math.hypot((lon - clipLon) * clipKx, (lat - clipLat) * clipKy) <= reachM;
+  const WALL_HALF = 2.6;  // half the width of the wall across the run
+  const FOOTING = -2;     // the wall runs a little below the surface
+  const TOP = 3.1;        // a low wall, not an arcade: the channel a few metres up
+  for (const route of routes.features) {
+    const path = route.geometry.coordinates as Position[];
+    const props = route.properties;
+    const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#ddcaa2", aqueduct: true, substructure: true };
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1], [bx, by] = path[i];
+      const kx = 111320 * Math.cos(ay * Math.PI / 180), ky = 110540;
+      const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+      const length = Math.hypot(dx, dy);
+      const steps = Math.max(1, Math.round(length / 17));
+      const angle = Math.atan2(dx, dy);
+      const sin = Math.sin(angle), cos = Math.cos(angle);
+      const run = length / steps;
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
+        if (!withinReach(lon, lat)) continue;
+        const at = (u: number, v: number): Position => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
+        const u0 = -run / 2 - 0.4, u1 = run / 2 + 0.4;
+        features.push({ type: "Feature", geometry: { type: "Polygon",
+          coordinates: [[at(u0, -WALL_HALF), at(u1, -WALL_HALF), at(u1, WALL_HALF), at(u0, WALL_HALF), at(u0, -WALL_HALF)]] },
+          properties: { ...base, base: FOOTING, height: TOP - FOOTING } });
+      }
+    }
+  }
+  return { type: "FeatureCollection", features } as GeoJSON.FeatureCollection<GeoJSON.Polygon>;
+}

@@ -7,7 +7,7 @@ import { cityWaterMask, cityWaterLineMask, cityWaterCrossings } from "./cityWate
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
 import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
-import { aqueductArcade, romeTreeCollection } from "./romeLandscape";
+import { aqueductArcade, aqueductSubstructure, romeTreeCollection } from "./romeLandscape";
 
 export interface CityScene {
   name: string;
@@ -179,12 +179,16 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       // The line into town is extended below for the drawn course, but that
       // extension is not documented as elevated, so it is kept out of this set.
       const elevated: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      // A stretch a source puts on a solid substruction wall is built as a low
+      // wall, not as an arcade.
+      const substructure: GeoJSON.Feature<GeoJSON.LineString>[] = [];
       for (const route of empire.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
         const path = route.geometry.coordinates as [number, number][];
         const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best);
         const gap = metres(arrival, city);
         if (gap > 2500) continue;
         if (route.properties?.arches === true) elevated.push(route);
+        if (route.properties?.substructure === true) substructure.push(route);
         if (gap <= 200) { routes.push(route); continue; }
         // The line always runs all the way in, stopping at the edge of the built
         // area rather than in the forum; the masonry carries the last stretch of
@@ -205,7 +209,11 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         // part of one) the sources describe as standing on arches is drawn as
         // masonry along its whole documented course. A covered or unsourced
         // stretch keeps the dashed line, and every route still runs into the town.
-        if (elevated.length) scene.aqueductArches = aqueductArcade({ ...empire, features: elevated }, { center: scene.center, radiusM: 2500 });
+        const clip = { center: scene.center, radiusM: 2500 };
+        const arches = elevated.length ? aqueductArcade({ ...empire, features: elevated }, clip) : undefined;
+        const walls = substructure.length ? aqueductSubstructure({ ...empire, features: substructure }, clip) : undefined;
+        if (arches || walls) scene.aqueductArches = { type: "FeatureCollection",
+          features: [...(arches?.features ?? []), ...(walls?.features ?? [])] };
       }
     }
   }
