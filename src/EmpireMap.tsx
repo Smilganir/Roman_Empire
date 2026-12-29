@@ -936,6 +936,10 @@ export default function EmpireMap({
     };
     const bridged: Record<string, number> = {};
     const applyWaterMask = () => {
+      // The water mask is sampled from the tiles on screen, and at world zoom those
+      // tiles are far too coarse: a single water polygon covers a whole city and
+      // would wipe its blocks. The mask only means anything at city zoom.
+      if (map.getZoom() < 11) return;
       if (!layers || !sceneVisible.current || !mounted.size || map.isMoving()) return;
       const mask = layers.visibleCityWaterMask(map);
       if (!mask) return;
