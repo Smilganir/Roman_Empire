@@ -86,7 +86,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   Syracusae:{...extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
     "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),compact:{center:[15.2845,37.0705] as [number,number],zoom:14.9}},
   Roma: {
-    center: [12.4891, 41.89245], zoom: 13.4, bearing: 38,
+    center: [12.4817, 41.8952], zoom: 14.15, bearing: 38,
     compact: { center: [12.48883, 41.89245], zoom: 14.15 },
     stories: [
       { from: -Infinity, text: "The Roman Forum was the center of public life. The imperial forums shown in later years had yet to be built.", source: romeForums },
