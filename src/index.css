@@ -1936,3 +1936,16 @@ select {
   .landscape-map-details-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; }
   .landscape-map-details-actions button { min-height: 44px; border: 0; padding: 0 6px 0 0; color: #553529; background: none; text-decoration: underline; cursor: pointer; }
 }
+
+/* The relief and source credit runs across the bottom of the map on a phone and
+   covers the city view. It folds behind a small button there. */
+.map-relief-credit-toggle { display: none; }
+@media (max-width: 900px) {
+  .map-relief-credit-toggle {
+    display: inline-block; border: 0; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255, 248, 241, .92); color: #553529; font: inherit; font-size: 11px;
+    cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  }
+  .map-relief-credit-body { display: none; }
+  .map-relief-credit-body[data-open="true"] { display: inline; }
+}

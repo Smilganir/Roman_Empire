@@ -232,6 +232,7 @@ export default function EmpireMap({
 }: Props) {
   const [scenes, setScenes] = useState<CityScene[]>([]);
   const [showReset, setShowReset] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
   const [active3D, setActive3D] = useState(false);
   const [sceneStatus, setSceneStatus] = useState("");
   // Pompeii has no standing monument at AD 117, so nothing on the map carries a
@@ -1890,6 +1891,10 @@ export default function EmpireMap({
         </div>
       )}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
+        {/* On a phone this line runs across the bottom of the map. It folds behind
+            a small Credits button there and stays open on wider screens. */}
+        <button type="button" className="map-relief-credit-toggle" aria-expanded={creditOpen} onClick={() => setCreditOpen(open => !open)}>Credits</button>
+        <span className="map-relief-credit-body" data-open={creditOpen}>
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
@@ -1897,6 +1902,7 @@ export default function EmpireMap({
         {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
+        </span>
       </div>
     </div>
   );
