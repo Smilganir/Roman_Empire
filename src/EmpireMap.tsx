@@ -947,7 +947,7 @@ export default function EmpireMap({
         const scene = mounted.get(name);
         if (!scene) continue;
         const previous = filtered.get(name);
-        const next = mask.buildings(scene.buildings);
+        const next = scene.buildings;
         const same = previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i]);
         // A schematic street grid is drawn across the whole outline, and part of
         // that outline is modern water today, so the grid takes the same mask.
