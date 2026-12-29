@@ -149,18 +149,44 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       scene.aqueductArches = aqueductArcade(routes);
     }
   } else {
-    // A city without its own aqueduct file still gets the empire routes the
-    // sources put above ground near it, so the arcade reads as masonry here
-    // instead of only as the distant sprite.
+    // A city without its own aqueduct file still draws every route the sources
+    // bring to it, and each one runs all the way in: the documented course keeps
+    // its own character, and the last stretch into the town is carried on an
+    // arcade that starts where the channel comes above ground. The masonry is
+    // illustrative, as the city card says.
     const empire = await fetch(asset("data/empire-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (empire?.type === "FeatureCollection") {
       const [cx, cy] = scene.center;
-      const near = empire.features.filter((f: GeoJSON.Feature<GeoJSON.LineString>) => f.properties?.arches === true
-        && (f.geometry.coordinates as [number, number][]).some(([x, y]) => Math.abs(x - cx) < 0.16 && Math.abs(y - cy) < 0.16));
-      if (near.length) {
-        const routes = { ...empire, features: near };
-        scene.aqueducts = routes;
-        scene.aqueductArches = aqueductArcade(routes);
+      const kx = 111.32 * Math.cos(cy * Math.PI / 180), ky = 110.57;
+      const metres = (p: number[], q: number[]) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) * 1000;
+      const city: number[] = [cx, cy];
+      const routes: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      const approaches: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      for (const route of empire.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
+        const path = route.geometry.coordinates as [number, number][];
+        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best);
+        const gap = metres(arrival, city);
+        if (gap > 2500) continue;
+        if (gap <= 200) { routes.push(route); continue; }
+        // The line always runs all the way in, stopping at the edge of the built
+        // area rather than in the forum; the masonry carries the last stretch of
+        // it above ground and the rest keeps the course's own dashed line.
+        const dx = city[0] - arrival[0], dy = city[1] - arrival[1];
+        const span = Math.hypot(dx * kx, dy * ky) * 1000;
+        const toCity = (metresFromCity: number): [number, number] => {
+          const t = span > 0 ? Math.max(0, Math.min(1, 1 - metresFromCity / span)) : 1;
+          return [arrival[0] + dx * t, arrival[1] + dy * t];
+        };
+        const target = toCity(200);
+        routes.push({ ...route, geometry: { type: "LineString", coordinates: [...path, target] } });
+        approaches.push({ ...route, geometry: { type: "LineString", coordinates: [toCity(1400), target] } });
+      }
+      if (routes.length) {
+        scene.aqueducts = { ...empire, features: routes };
+        // Documented arcades keep their sourced extent; every other route is
+        // carried in on the illustrative approach.
+        const arched = routes.filter(route => route.properties?.arches === true);
+        scene.aqueductArches = aqueductArcade({ ...empire, features: [...arched, ...approaches] });
       }
     }
   }
@@ -450,6 +476,47 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
           "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
     }
   }
+  // Aqueducts are drawn whether or not the city has monument massing: a route that
+  // reaches the town is part of the scene, not a decoration of the monuments.
+  if (scene.aqueducts?.features.length) {
+    add("city3d-aqueducts", scene.aqueducts);
+    add("city3d-aqueduct-anchors", {
+      type: "FeatureCollection", features: scene.aqueducts.features.map(route => {
+        const path = route.geometry.coordinates;
+        // Anchor the label on the route vertex nearest the city, so the aqueduct
+        // can be found from the city view instead of only far out in the hills.
+        const [cx, cy] = scene.center;
+        const distance = ([x, y]: GeoJSON.Position) => ((x - cx) * Math.cos(cy * Math.PI / 180)) ** 2 + (y - cy) ** 2;
+        const coordinates = path.reduce((best, p) => distance(p) < distance(best) ? p : best);
+        return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
+      }),
+    });
+    if (scene.aqueductArches?.features.length) {
+      add("city3d-aqueduct-arches", scene.aqueductArches);
+      addLayer({
+        id: id("city3d-aqueduct-arcade"), type: "fill-extrusion", source: id("city3d-aqueduct-arches"),
+        filter: ["<=", ["get", "from"], year],
+        paint: { "fill-extrusion-color": ["coalesce", ["get", "stone"], "#e2d2ad"],
+          "fill-extrusion-base": ["coalesce", ["get", "base"], 0], "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]] },
+      });
+    }
+    addLayer({
+      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
+      paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
+    });
+    addLayer({
+      id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
+      layout: {
+        // Republican aqueducts carry negative years, so the era word has to follow the sign.
+        "text-field": ["case", ["<", ["get", "from"], 0],
+          ["concat", ["get", "name"], " · ", ["to-string", ["abs", ["get", "from"]]], " BC"],
+          ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]]],
+        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.55, "text-padding": 4,
+      },
+      paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
+    });
+  }
+
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   // Rome reads as a city of marble monuments among terracotta roofs, so its
@@ -545,44 +612,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-halo-width": 1.6,
     },
   });
-  if (scene.aqueducts?.features.length) {
-    add("city3d-aqueducts", scene.aqueducts);
-    add("city3d-aqueduct-anchors", {
-      type: "FeatureCollection", features: scene.aqueducts.features.map(route => {
-        const path = route.geometry.coordinates;
-        // Anchor the label on the route vertex nearest the city, so the aqueduct
-        // can be found from the city view instead of only far out in the hills.
-        const [cx, cy] = scene.center;
-        const distance = ([x, y]: GeoJSON.Position) => ((x - cx) * Math.cos(cy * Math.PI / 180)) ** 2 + (y - cy) ** 2;
-        const coordinates = path.reduce((best, p) => distance(p) < distance(best) ? p : best);
-        return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
-      }),
-    });
-    if (scene.aqueductArches?.features.length) {
-      add("city3d-aqueduct-arches", scene.aqueductArches);
-      addLayer({
-        id: id("city3d-aqueduct-arcade"), type: "fill-extrusion", source: id("city3d-aqueduct-arches"),
-        filter: ["<=", ["get", "from"], year],
-        paint: { "fill-extrusion-color": ["coalesce", ["get", "stone"], "#e2d2ad"],
-          "fill-extrusion-base": ["coalesce", ["get", "base"], 0], "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]] },
-      });
-    }
-    addLayer({
-      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
-      paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
-    });
-    addLayer({
-      id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
-      layout: {
-        // Republican aqueducts carry negative years, so the era word has to follow the sign.
-        "text-field": ["case", ["<", ["get", "from"], 0],
-          ["concat", ["get", "name"], " · ", ["to-string", ["abs", ["get", "from"]]], " BC"],
-          ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]]],
-        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.55, "text-padding": 4,
-      },
-      paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
-    });
-  }
   setMonumentYear(map, scene.name, year);
 }
 // Reuse the basemap's mapped modern water for every reconstruction. This is an
