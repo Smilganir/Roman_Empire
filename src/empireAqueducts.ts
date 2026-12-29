@@ -35,7 +35,7 @@ function ensureAqueductSprite(map: MapLibreMap) {
 
 export function addEmpireAqueducts(map: MapLibreMap, routes: EmpireAqueducts) {
   const anchors: GeoJSON.FeatureCollection<GeoJSON.Point, EmpireAqueductProperties> = {
-    type: "FeatureCollection", features: routes.features.map(f => {
+    type: "FeatureCollection", features: routes.features.filter(f => (f.properties as unknown as { label?: boolean }).label !== false).map(f => {
       const path = f.geometry.coordinates;
       const [a,b] = [path[0],path[path.length-1]];
       const distance = ([x,y]: GeoJSON.Position) => (x-(a[0]+b[0])/2)**2 + (y-(a[1]+b[1])/2)**2;

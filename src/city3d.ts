@@ -175,11 +175,16 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       const city: number[] = [cx, cy];
       const routes: GeoJSON.Feature<GeoJSON.LineString>[] = [];
       const approaches: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      // Masonry follows only the stretch a source documents as standing on arches.
+      // The line into town is extended below for the drawn course, but that
+      // extension is not documented as elevated, so it is kept out of this set.
+      const elevated: GeoJSON.Feature<GeoJSON.LineString>[] = [];
       for (const route of empire.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
         const path = route.geometry.coordinates as [number, number][];
         const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best);
         const gap = metres(arrival, city);
         if (gap > 2500) continue;
+        if (route.properties?.arches === true) elevated.push(route);
         if (gap <= 200) { routes.push(route); continue; }
         // The line always runs all the way in, stopping at the edge of the built
         // area rather than in the forum; the masonry carries the last stretch of
@@ -200,8 +205,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         // part of one) the sources describe as standing on arches is drawn as
         // masonry along its whole documented course. A covered or unsourced
         // stretch keeps the dashed line, and every route still runs into the town.
-        const arched = routes.filter(route => route.properties?.arches === true);
-        if (arched.length) scene.aqueductArches = aqueductArcade({ ...empire, features: arched }, { center: scene.center, radiusM: 2500 });
+        if (elevated.length) scene.aqueductArches = aqueductArcade({ ...empire, features: elevated }, { center: scene.center, radiusM: 2500 });
       }
     }
   }
@@ -573,7 +577,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   if (scene.aqueducts?.features.length) {
     add("city3d-aqueducts", scene.aqueducts);
     add("city3d-aqueduct-anchors", {
-      type: "FeatureCollection", features: scene.aqueducts.features.map(route => {
+      type: "FeatureCollection", features: scene.aqueducts.features.filter(route => (route.properties as unknown as { label?: boolean })?.label !== false).map(route => {
         const path = route.geometry.coordinates;
         // Anchor the label on the route vertex nearest the city, so the aqueduct
         // can be found from the city view instead of only far out in the hills.
