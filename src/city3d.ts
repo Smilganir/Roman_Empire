@@ -192,6 +192,61 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       }
     }
   }
+/**
+ * Rome's street plan comes from the excavated street network, which runs on past
+ * the housing. Lanes are only drawn where there are blocks to line, so a street
+ * keeps just the runs that pass within `margin` metres of a building.
+ */
+function clipStreetsToBuiltArea(
+  streets: GeoJSON.FeatureCollection<GeoJSON.LineString>,
+  buildings: GeoJSON.FeatureCollection,
+  margin = 45,
+): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const cell = 0.0006;
+  const buckets = new Map<string, [number, number][]>();
+  const key = (x: number, y: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+  for (const feature of buildings.features as GeoJSON.Feature<GeoJSON.Polygon>[]) {
+    const rings = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates[0]]
+      : feature.geometry.type === "MultiPolygon" ? feature.geometry.coordinates.map(poly => poly[0]) : [];
+    for (const ring of rings) {
+      for (const p of ring as [number, number][]) {
+        const k = key(p[0], p[1]);
+        const list = buckets.get(k);
+        if (list) list.push(p); else buckets.set(k, [p]);
+      }
+    }
+  }
+  const metres = (a: [number, number], b: [number, number]) =>
+    Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110540);
+  const near = (p: [number, number]) => {
+    const cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell);
+    const reach = Math.ceil(margin / (cell * 111320 * Math.cos((p[1] * Math.PI) / 180))) + 1;
+    for (let i = -reach; i <= reach; i++) {
+      for (let j = -reach; j <= reach; j++) {
+        const list = buckets.get(`${cx + i},${cy + j}`);
+        if (!list) continue;
+        for (const q of list) if (metres(p, q) <= margin) return true;
+      }
+    }
+    return false;
+  };
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  for (const feature of streets.features) {
+    const path = feature.geometry.coordinates as [number, number][];
+    let run: [number, number][] = [];
+    const flush = () => { if (run.length > 1) features.push({ ...feature, geometry: { type: "LineString", coordinates: run } }); run = []; };
+    for (let i = 0; i < path.length; i++) {
+      if (near(path[i])) {
+        if (!run.length && i > 0) run.push(path[i - 1]);
+        run.push(path[i]);
+      } else flush();
+    }
+    flush();
+  }
+  return { type: "FeatureCollection", features };
+}
+
+  if (name === "Roma" && scene.streets) scene.streets = clipStreetsToBuiltArea(scene.streets, scene.buildings);
   if (name === "Roma") scene.trees = romeTreeCollection(scene);
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
