@@ -247,6 +247,28 @@ function clipStreetsToBuiltArea(
 }
 
   if (name === "Roma" && scene.streets) scene.streets = clipStreetsToBuiltArea(scene.streets, scene.buildings);
+  // The masonry is drawn bay by bay along the whole documented course: tens of
+  // thousands of polygons, most of them hundreds of kilometres outside the city
+  // frame. Only the stretch a city view can show is worth building.
+  if (scene.aqueductArches?.features.length) {
+    const [ax, ay] = scene.center;
+    const kx = 111.32 * Math.cos((ay * Math.PI) / 180), ky = 110.57;
+    const near = (feature: GeoJSON.Feature) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      const walk = (positions: unknown) => {
+        if (!Array.isArray(positions)) return;
+        if (typeof positions[0] === "number") {
+          const [x, y] = positions as number[];
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        } else positions.forEach(walk);
+      };
+      if ("coordinates" in feature.geometry) walk(feature.geometry.coordinates);
+      const dx = x1 < ax ? (ax - x1) * kx : x0 > ax ? (x0 - ax) * kx : 0;
+      const dy = y1 < ay ? (ay - y1) * ky : y0 > ay ? (y0 - ay) * ky : 0;
+      return Math.hypot(dx, dy) <= 2.5;
+    };
+    scene.aqueductArches = { ...scene.aqueductArches, features: scene.aqueductArches.features.filter(near) };
+  }
   if (name === "Roma") scene.trees = romeTreeCollection(scene);
   recentScenes.set(name, scene);
   if (recentScenes.size > 16) recentScenes.delete(recentScenes.keys().next().value!);
