@@ -86,6 +86,28 @@ export function applyCorrections(data: AppData): AppData {
     }
   }
 
+  // A correction that matches no record is silently lost, usually because an
+  // earlier correction renamed or moved the record it was written against. Test
+  // each one against the source data and the corrected data, and report the ones
+  // that hit neither, so this cannot rot unnoticed.
+  const poolsFor = (dataset: string): Record<string, unknown>[][] => {
+    if (dataset === "cities") return [data.cities as unknown as Record<string, unknown>[], cities as unknown as Record<string, unknown>[]];
+    if (dataset === "provinces") return [data.provinces.features.map((feature) => feature.properties as unknown as Record<string, unknown>),
+      provinces.features.map((feature) => feature.properties as unknown as Record<string, unknown>)];
+    if (dataset === "emperors") return [data.emperors as unknown as Record<string, unknown>[], emperors as unknown as Record<string, unknown>[]];
+    if (dataset === "events") return [data.events as unknown as Record<string, unknown>[], events as unknown as Record<string, unknown>[]];
+    return [];
+  };
+  const unmatched = CORRECTIONS.filter((correction) => {
+    if (correction.field === "add" || correction.dataset === "captions") return false;
+    const pools = poolsFor(correction.dataset);
+    if (!pools.length) return false;
+    return !pools.some((pool) => pool.some((record) => matches(record, correction.match)));
+  });
+  if (unmatched.length) {
+    console.warn(`[corrections] ${unmatched.length} matched no record: ${unmatched.map((c) => c.id).join(", ")}`);
+  }
+
   const keptCities = cities.filter((city) => !removed.has(`${city.ancient}|${city.lon}|${city.lat}`));
 
   timeline = applyCaptions(timeline);
