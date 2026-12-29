@@ -36,10 +36,10 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
     // The phone camera sits just south of the Acropolis so the hill fills the
     // frame and the Agora stays in the upper half.
     : name === "Athenae" ? {center:[23.7257,37.9708] as [number,number],zoom:15.60}
-    // Alexandria: the same fit shows a uniform block carpet with no label in
-    // frame, so the phone camera sits on the Serapeum site at the south-west of
-    // the drawn city, the one monument the sources place here.
-    : name === "Alexandria (Aegyptus)" ? {center:[29.8975,31.1840] as [number,number],zoom:14.60}
+    // Alexandria: a straight fit showed a block carpet with nothing in frame. The
+    // phone camera now holds the shore, so the Great Harbour, the Pharos and the
+    // Caesareum read together instead of inland blocks.
+    : name === "Alexandria (Aegyptus)" ? {center:[29.893,31.200] as [number,number],zoom:13.75,bearing:-16}
     // Capua and Pompeii: the outline fit leaves the drawn city as a small patch
     // in a pale field, so both get a camera on the city itself.
     : name === "Capua" ? {center:[14.2515,41.0848] as [number,number],zoom:14.60}
