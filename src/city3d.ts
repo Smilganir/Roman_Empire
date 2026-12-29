@@ -183,10 +183,12 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       }
       if (routes.length) {
         scene.aqueducts = { ...empire, features: routes };
-        // Documented arcades keep their sourced extent; every other route is
-        // carried in on the illustrative approach.
+        // Elevation is only shown where a source documents it: a route (or the
+        // part of one) the sources describe as standing on arches is drawn as
+        // masonry along its whole documented course. A covered or unsourced
+        // stretch keeps the dashed line, and every route still runs into the town.
         const arched = routes.filter(route => route.properties?.arches === true);
-        scene.aqueductArches = aqueductArcade({ ...empire, features: [...arched, ...approaches] });
+        if (arched.length) scene.aqueductArches = aqueductArcade({ ...empire, features: arched });
       }
     }
   }
@@ -486,8 +488,23 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
         // Anchor the label on the route vertex nearest the city, so the aqueduct
         // can be found from the city view instead of only far out in the hills.
         const [cx, cy] = scene.center;
-        const distance = ([x, y]: GeoJSON.Position) => ((x - cx) * Math.cos(cy * Math.PI / 180)) ** 2 + (y - cy) ** 2;
-        const coordinates = path.reduce((best, p) => distance(p) < distance(best) ? p : best);
+        const kx = 111.32 * Math.cos(cy * Math.PI / 180), ky = 110.57;
+        const gapTo = ([x, y]: GeoJSON.Position) => Math.hypot((x - cx) * kx, (y - cy) * ky) * 1000;
+        const last = path[path.length - 1];
+        // Anchor the label on the route's own approach just outside the town, so it
+        // lands in the default frame instead of on a far vertex out in the hills.
+        const onApproach = gapTo(last) <= 400;
+        const coordinates = onApproach
+          ? (() => {
+            // Sit the label about a third of a kilometre out on the approach: far
+            // enough from the town's own monument labels not to collide with them,
+            // close enough to stay in the default frame.
+            const before = path[path.length - 2] ?? last;
+            const span = Math.hypot((last[0] - before[0]) * kx, (last[1] - before[1]) * ky) * 1000;
+            const t = span > 0 ? Math.min(1, 70 / span) : 0;
+            return [last[0] + (before[0] - last[0]) * t, last[1] + (before[1] - last[1]) * t] as [number, number];
+          })()
+          : path.reduce((best, p) => gapTo(p) < gapTo(best) ? p : best);
         return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
       }),
     });
@@ -511,7 +528,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
         "text-field": ["case", ["<", ["get", "from"], 0],
           ["concat", ["get", "name"], " · ", ["to-string", ["abs", ["get", "from"]]], " BC"],
           ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]]],
-        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.55, "text-padding": 4,
+        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": 0.55, "text-padding": 4,
       },
       paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
     });
