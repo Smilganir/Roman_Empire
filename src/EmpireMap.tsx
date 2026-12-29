@@ -512,7 +512,7 @@ export default function EmpireMap({
       fit = boundaryFocusCamera(map, boundary, compact?.bearing ?? pilot.bearing);
     }
     const camera = fit ?? (pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
-      zoom: (compact?.zoom ?? pilot.zoom) + (narrow ? 0.6 : 0),
+      zoom: compact?.zoom ?? (pilot.zoom - (narrow ? 0.6 : 0)),
       pitch: 52, padding: { top: 74, right: 0, bottom: 0, left: 0 }, duration: 850 }
       : cityFocusCamera(map, cityPoint(city), scene, city.ancient));
     if (camera.pitch > 60) {
