@@ -141,7 +141,7 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
         const t = (s + 0.5) / steps;
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
         // Local frame: u runs along the route, v across it.
-        const at = (u: number, v: number): Position => [lon + (v * cos + u * sin) / kx, lat + (-u * sin + v * cos) / ky];
+        const at = (u: number, v: number): Position => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
         const strip = (u0: number, u1: number, half: number): Position[] =>
           [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
         const block = (u0: number, u1: number, half: number, from: number, to: number) => {
