@@ -934,7 +934,7 @@ export default function EmpireMap({
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
-    const bridged = new Set<string>();
+    const bridged: Record<string, number> = {};
     const applyWaterMask = () => {
       if (!layers || !sceneVisible.current || !mounted.size || map.isMoving()) return;
       const mask = layers.visibleCityWaterMask(map);
@@ -966,7 +966,13 @@ export default function EmpireMap({
         // A drawn road that crosses mapped water needs a crossing: the bridges are
         // illustrative (no source records one at these points) and the city card
         // says so. Computed once per city, when the water source is loaded.
-        if (!bridged.has(name)) {
+        // The water mask only holds water that has been rendered, so a city's
+        // crossings grow as the map loads more tiles: a phone opens tight on the
+        // town, and a river crossing just outside that first frame would never be
+        // built. Recompute whenever the zoom band changes, so the deck set follows
+        // the water the map has actually loaded.
+        const band = Math.round(map.getZoom() * 2);
+        if (bridged[name] !== band) {
           // Every road near this city, not just the ones in the opening frame:
           // the camera starts tight, and a crossing computed from the first
           // viewport left the wider river crossing unbuilt for good.
@@ -983,7 +989,7 @@ export default function EmpireMap({
             }),
           } as GeoJSON.FeatureCollection<GeoJSON.LineString>;
           layers.setCityBridges(map, name, mask.crossings(near));
-          bridged.add(name);
+          bridged[name] = band;
         }
         installed.add(name);
       }
