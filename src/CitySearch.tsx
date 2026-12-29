@@ -14,7 +14,7 @@ function unavailable(city: City, year: number) {
   return city.startDate == null ? "No map date recorded" : "No plotted location";
 }
 
-export default function CitySearch({ cities, year, onSelect }: { cities: City[]; year: number; onSelect: (city: City) => void }) {
+export default function CitySearch({ cities, year, onSelect, onPrefetch }: { cities: City[]; year: number; onSelect: (city: City) => void; onPrefetch?: (city: City) => void }) {
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -70,7 +70,7 @@ export default function CitySearch({ cities, year, onSelect }: { cities: City[];
       <p className="city-search-status" role="status">{matches.length ? `${matches.length} ${matches.length === 1 ? "match" : "matches"} · ${yearDisplay(year)}` : "No matching cities"}</p>
       {!!matches.length && <ul ref={list} aria-label="Matching cities">
         {matches.map(({ city, title, active, i }) => <li key={i}>
-          <button type="button" disabled={!active} onClick={() => pick(city)}>
+          <button type="button" disabled={!active} onPointerDown={() => onPrefetch?.(city)} onClick={() => pick(city)}>
             <span>{title}</span>
             {city.modern && fold(title) !== fold(city.modern) && <small>{city.modern}</small>}
             {!active && <small className="city-search-unavailable">{unavailable(city, year)}</small>}

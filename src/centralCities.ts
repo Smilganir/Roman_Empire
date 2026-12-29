@@ -28,7 +28,27 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
   const entries = CENTRAL_MONUMENTS[name];
   const venueEntry = entries.find(entry => entry.id === anchor)!;
   const alternate = name === "Capua" ? {id:"capua-old-arena",caption:"See the Republican arena",text:"Excavated remains mark the earlier arena. The low ellipse does not reconstruct its lost elevation.",zoom:17.65,narrowZoom:17.2,bearing:30} : undefined;
-  const compact = name === "Rhodus" ? {center:[28.2127,36.4405] as [number,number],zoom:14.8,bearing:-18} : {zoom:compactZoom};
+  // Rhodus: the acropolis stadium and Apollo temple sit west of the town, so the
+  // phone camera keeps both in frame instead of centring on the houses alone.
+  const compact = name === "Rhodus" ? {center:[28.2145,36.4405] as [number,number],zoom:13.75,bearing:-18}
+    // Athens: the outline fit pulls back to the whole ancient circuit, which
+    // leaves the Acropolis and the Roman Agora as small labels in a pale field.
+    // The phone camera sits just south of the Acropolis so the hill fills the
+    // frame and the Agora stays in the upper half.
+    : name === "Athenae" ? {center:[23.7257,37.9708] as [number,number],zoom:15.60}
+    // Alexandria: the same fit shows a uniform block carpet with no label in
+    // frame, so the phone camera sits on the Serapeum site at the south-west of
+    // the drawn city, the one monument the sources place here.
+    : name === "Alexandria (Aegyptus)" ? {center:[29.8975,31.1840] as [number,number],zoom:14.60}
+    // Capua and Pompeii: the outline fit leaves the drawn city as a small patch
+    // in a pale field, so both get a camera on the city itself.
+    : name === "Capua" ? {center:[14.2515,41.0848] as [number,number],zoom:14.60}
+    : name === "Pompeii" ? {center:[14.4886,40.7510] as [number,number],zoom:14.85}
+    // Corinth: the outline fit ran the block carpet off every edge, so the phone
+    // camera frames the whole drawn city, monuments included, with the
+    // Acrocorinth ridge filling the foreground.
+    : name === "Corinthia" ? {center:[22.8752,37.8938] as [number,number],zoom:14.30}
+    : {zoom:compactZoom};
   return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
     stories:[geographicIntro,...entries.filter(entry=>entry.from>=-79).sort((a,b)=>a.from-b.from)
@@ -42,15 +62,15 @@ const templePlatform = "https://www.eisenbrauns.org/sample_chapter/Baruch_Chapte
 const ephesusTheatre = "https://www.ephesus.net/great-theatre/";
 
 export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
-  "Caesarea Maritima":extended("Caesarea Maritima",[34.8935,32.5025],15.15,14.70,-8,
+  "Caesarea Maritima":extended("Caesarea Maritima",[34.8905,32.4995],15.15,14.70,-8,
     "caesarea-temple","See the temple platform",17.35,intro("Herod built Caesarea on the bare shore at Straton's Tower between 22 and 10/9 BC, with an artificial harbour, a street grid, a temple to Rome and Augustus, a theatre and the palace on the promontory. The street grid in this view is schematic: no modern streets survive over the ancient city, so the blocks follow the excavated cardo and decumanus alignment rather than mapped roads.","https://bibleinterp.arizona.edu/articles/pat358031"),-8),
-  Ostia:{center:[12.2892,41.7548],zoom:15.55,bearing:-20,compact:{zoom:14.85},stories:[intro("Ostia was Rome's harbour city at the Tiber mouth, with warehouses, the Forum at the crossing of the Decumanus and Cardo, and the theatre and Square of the Corporations behind the river front. The houses are illustrative. The street lines follow the mapped course of the excavated streets, from the Decumano Massimo and the Cardo Massimo to the minor lanes of the park.","https://www.ostia-antica.org/introduction/ostia-early-imperial.htm")]},
+  Ostia:{center:[12.2892,41.7548],zoom:15.55,bearing:-20,compact:{center:[12.28953,41.7552],zoom:15.05},stories:[intro("Ostia was Rome's harbour city at the Tiber mouth, with warehouses, the Forum at the crossing of the Decumanus and Cardo, and the theatre and Square of the Corporations behind the river front. The houses are illustrative. The street lines follow the mapped course of the excavated streets, from the Decumano Massimo and the Cardo Massimo to the minor lanes of the park.","https://www.ostia-antica.org/introduction/ostia-early-imperial.htm")]},
   "Alexandria (Aegyptus)":extended("Alexandria (Aegyptus)",[29.8948,31.1971],13.85,13.42,-16,
     "alex-pharos","See Pharos",17.45,intro("Alexandria stood on a low strip between the Mediterranean and Lake Mareotis. Pharos guarded the harbour entrance. Today’s shore is not the ancient waterfront.","https://www.cealex.org/valorisation/expositions/ports-dalexandrie/antiquite/"),-30),
   "Antiochia (Syria)":extended("Antiochia (Syria)",[36.1749,36.2060],15.23,14.66,27,
-    "antioch-porticoes","See the street",18.0,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
-  Carthago:extended("Carthago",[10.32458,36.8491],15,14.50,-17,
-    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),
+    "antioch-porticoes","See the street",17.54,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
+  Carthago:{...extended("Carthago",[10.32458,36.8491],15,14.50,-17,
+    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),compact:{center:[10.32458,36.8491] as [number,number],zoom:14.50}},
   Corinthia:extended("Corinthia",[22.8788,37.9039],15.39,14.95,11,
     "corinth-peirene","See the fountain",17.5,intro("Ancient Corinth occupied an inland terrace below Acrocorinth. The Lechaion Road led north toward the port. The Roman colony dates to 44 BC, not the start of the timeline.","https://ascsa.edu.gr/excavations/ancient-corinth/about-the-excavations-1/history-timeline"),-63),
   Rhodus:extended("Rhodus",[28.2150,36.4421],15.05,14.53,-28,
@@ -63,11 +83,11 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     "london-arena","See the timber arena",17.5,intro("Early Roman London grew at a Thames crossing. The first harbour sat inland of today’s north-bank frontage; the later city walls are left out.","https://www.londonmuseum.org.uk/collections/london-stories/timeline-roman-london-londinium/"),56),
   Capua:extended("Capua",[14.25255,41.0844],15.77,15.35,13,
     "capua-campanian","See the later arena",17.14,intro("Ancient Capua lay on the Campanian plain at present-day Santa Maria Capua Vetere. Its Republican amphitheatre stood just southeast of the arena that replaced it.","https://reggiadicaserta.cultura.gov.it/en/discover-the-complex/the-archaeological-circuit-of-ancient-capua/"),32),
-  Syracusae:extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
-    "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),
+  Syracusae:{...extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
+    "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),compact:{center:[15.2845,37.0705] as [number,number],zoom:14.9}},
   Roma: {
     center: [12.4891, 41.89245], zoom: 13.4, bearing: 38,
-    compact: { center: [12.48883, 41.89245], zoom: 12.7 },
+    compact: { center: [12.48883, 41.89245], zoom: 14.15 },
     stories: [
       { from: -Infinity, text: "The Roman Forum was the center of public life. The imperial forums shown in later years had yet to be built.", source: romeForums },
       { from: -46, text: "Caesar inaugurated his new forum in 46 BC while it was still under construction.", source: romeForums },
@@ -89,7 +109,9 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   },
   Hierosolyma: {
     center: [35.2333, 31.7702], zoom: 15.5, bearing: 0,
-    compact: { zoom: 15.3 },
+    // The Temple Mount platform and the Western Wall are the only standing
+    // remains at AD 117, so the phone frame sits on them rather than the city.
+    compact: { center: [35.2355, 31.7765] as [number, number], zoom: 15.55 },
     stories: [
       { from: -Infinity, text: "Part of Jerusalem’s First Wall survives in the Citadel excavations, where it is dated to the Hasmonean period.", source: "https://biblical-archaeology.org/en/locations/jerusalems-hasmonean-period-city-wall/" },
       { from: 17, text: "Herod began enlarging the Temple Mount. Coins beneath a section of the Western Wall show work continued after his death.", source: "https://bibleinterp.arizona.edu/articles/rep358016" },
@@ -112,7 +134,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   "Lepcis Magna": {
     venue: { id:"lepcis-amphitheatre", caption:"See amphitheatre", text:"Dedicated in AD 56, the amphitheatre was cut into rock. Its two rounded ends meet short straight sides rather than forming an ellipse.", zoom:17.48, narrowZoom:17.12, bearing:-19 },
     center: [14.29650, 32.63400], zoom: 15.42, bearing: -29,
-    compact: { center: [14.29710, 32.63420], zoom: 14.74, bearing: -36 },
+    compact: { center: [14.2935, 32.6364], zoom: 14.45, bearing: -36 },
     stories: [
       { from: -8, text: "The market was dedicated to Augustus in 8 BC. The two pavilion forms are schematic.", source: "https://inslib.kcl.ac.uk/irt2009/IRT319.html" },
       { from: 2, text: "The market was dedicated in 8 BC. The theatre’s surviving inscription dates its dedication to AD 1–2.", source: "https://inslib.kcl.ac.uk/irt2009/IRT321.html" },

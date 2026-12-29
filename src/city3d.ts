@@ -1,12 +1,13 @@
 import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
+import { CITY_PILOTS } from "./centralCities";
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
-import { cityWaterMask } from "./cityWater";
+import { cityWaterMask, cityWaterLineMask, cityWaterCrossings } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
-import { ensureTreeSprite, loadPilotLandscape, nearestStreet, streetCollection, treeCollection } from "./cityLandscapeDraft";
-import { aqueductArcade, romeTreeCollection } from "./romeLandscape";
+import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
+import { aqueductArcade, aqueductSubstructure, romeTreeCollection } from "./romeLandscape";
 
 export interface CityScene {
   name: string;
@@ -56,6 +57,29 @@ export interface CityIndexEntry {
 let cityIndex: Promise<Record<string, CityIndexEntry>> | undefined;
 const recentScenes = new Map<string, CityScene>();
 
+async function cityEntry(name: string): Promise<CityIndexEntry | undefined> {
+  cityIndex ??= fetch(asset("data/cities3d/index.json"))
+    .then((res) => {
+      if (!res.ok) throw new Error("City index unavailable");
+      return res.json() as Promise<Record<string, CityIndexEntry>>;
+    })
+    .catch((err) => {
+      cityIndex = undefined;
+      throw err;
+    });
+  return (await cityIndex)[name];
+}
+
+/** The drawn city outline alone, for fitting a phone camera before the blocks load. */
+export async function loadCityBoundary(name: string): Promise<GeoJSON.FeatureCollection | undefined> {
+  const entry = await cityEntry(name);
+  if (!entry) return undefined;
+  const res = await fetch(asset(`data/cities3d/${entry.file}`));
+  if (!res.ok) return undefined;
+  const scene = await res.json() as { boundary?: GeoJSON.FeatureCollection };
+  return scene.boundary;
+}
+
 export async function loadCityScene(name: string): Promise<CityScene | null> {
   const cached = recentScenes.get(name);
   if (cached) {
@@ -74,12 +98,16 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     });
   const entry = (await cityIndex)[name];
   if (!entry) return null;
-  const [res, pilot] = await Promise.all([
+  const [res, loadedLandscape] = await Promise.all([
     fetch(asset(`data/cities3d/${entry.file}`)),
     loadPilotLandscape(name).catch(() => undefined),
   ]);
   if (!res.ok) throw new Error("City scene unavailable");
   const scene = await res.json() as CityScene;
+  // A city with no traced street network still gets the same treatment as the
+  // ones that have one: a grid of streets, paving and street trees, with the
+  // blocks hugging them. The grid is schematic, and the card says so.
+  const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0) : undefined);
   // Rome's curated streets are loaded before the blocks: the block grid is drawn
   // against them, so building it twice would only throw the first grid away.
   let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;
@@ -92,22 +120,179 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     if (streets?.type === "FeatureCollection") { scene.streets = streets; romaStreets = streets; }
   }
   const schematic = !!pilot?.streets.length && pilot.streets.every(street => street.way === "schematic");
+  // Rome's drawn lanes come from its schematic grid, not from the curated Forum
+  // streets: those carry the city's own bearing, so the block lattice has to be
+  // turned to that bearing too, or the lanes cut across the rows of houses.
   const grid = romaStreets
-    ? { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
-    : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined };
+    ? pilot
+      ? { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15,
+          snap: pilot.streets.every(street => street.way.startsWith("schematic")) ? pilot.streets.map(street => street.points) : undefined }
+      : { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
+    : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined, density: pilot.density, clearance: schematic ? undefined : 4 };
   scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
+
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   if (pilot) {
-    scene.streets = streetCollection(pilot);
-    scene.trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
+    const streets = streetCollection(pilot);
+    // A network projected from excavation polygons runs past the built area, so it
+    // is cut to the drawn city outline. Authored schematic streets are left alone.
+    scene.streets = pilot.streets.some(street => street.way !== "schematic") ? clipStreetsToBoundary(streets, scene.boundary) : streets;
+    // Rome's trees are drawn by romeTreeCollection below, so the street planting
+    // built here would be thrown away. Placement tests every candidate against
+    // every block footprint, and against Rome's packed block set that is the
+    // longest step in the whole city load - so it is skipped where it is wasted.
+    if (name !== "Roma") {
+      const trees = treeCollection(pilot, scene.boundary, {type:"FeatureCollection",features:[...scene.buildings.features,...scene.landmarks.features]});
+      // Courtyard planting: one small tree in the open court of the houses that carry one.
+      for (const court of scene.buildings.features.filter(f => f.properties?.courtyard).slice(0, 160)) {
+        const ring = court.geometry.type === "Polygon" ? court.geometry.coordinates[0] : [];
+        if (!ring.length) continue;
+        const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+        const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+        trees.features.push({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cx, cy] }, properties: { size: 0.5, tint: 1 } });
+      }
+      scene.trees = trees;
+    }
   }
   const aqueductFile = CITY_AQUEDUCT_FILES[name];
   if (aqueductFile) {
     const routes = await fetch(asset(aqueductFile)).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") {
       scene.aqueducts = routes;
-      scene.aqueductArches = aqueductArcade(routes);
+      scene.aqueductArches = aqueductArcade(routes, { center: scene.center, radiusM: 2500 });
     }
+  } else {
+    // A city without its own aqueduct file still draws every route the sources
+    // bring to it, and each one runs all the way in: the documented course keeps
+    // its own character, and the last stretch into the town is carried on an
+    // arcade that starts where the channel comes above ground. The masonry is
+    // illustrative, as the city card says.
+    const empire = await fetch(asset("data/empire-aqueducts.v1.geojson")).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
+    if (empire?.type === "FeatureCollection") {
+      const [cx, cy] = scene.center;
+      const kx = 111.32 * Math.cos(cy * Math.PI / 180), ky = 110.57;
+      const metres = (p: number[], q: number[]) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) * 1000;
+      const city: number[] = [cx, cy];
+      const routes: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      const approaches: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      // Masonry follows only the stretch a source documents as standing on arches.
+      // The line into town is extended below for the drawn course, but that
+      // extension is not documented as elevated, so it is kept out of this set.
+      const elevated: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      // A stretch a source puts on a solid substruction wall is built as a low
+      // wall, not as an arcade.
+      const substructure: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      for (const route of empire.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
+        const path = route.geometry.coordinates as [number, number][];
+        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best);
+        const gap = metres(arrival, city);
+        if (gap > 2500) continue;
+        if (route.properties?.arches === true) elevated.push(route);
+        if (route.properties?.substructure === true) substructure.push(route);
+        if (gap <= 200) { routes.push(route); continue; }
+        // The line always runs all the way in, stopping at the edge of the built
+        // area rather than in the forum; the masonry carries the last stretch of
+        // it above ground and the rest keeps the course's own dashed line.
+        const dx = city[0] - arrival[0], dy = city[1] - arrival[1];
+        const span = Math.hypot(dx * kx, dy * ky) * 1000;
+        const toCity = (metresFromCity: number): [number, number] => {
+          const t = span > 0 ? Math.max(0, Math.min(1, 1 - metresFromCity / span)) : 1;
+          return [arrival[0] + dx * t, arrival[1] + dy * t];
+        };
+        const target = toCity(200);
+        routes.push({ ...route, geometry: { type: "LineString", coordinates: [...path, target] } });
+        approaches.push({ ...route, geometry: { type: "LineString", coordinates: [toCity(1400), target] } });
+      }
+      if (routes.length) {
+        scene.aqueducts = { ...empire, features: routes };
+        // Elevation is only shown where a source documents it: a route (or the
+        // part of one) the sources describe as standing on arches is drawn as
+        // masonry along its whole documented course. A covered or unsourced
+        // stretch keeps the dashed line, and every route still runs into the town.
+        const clip = { center: scene.center, radiusM: 2500 };
+        const arches = elevated.length ? aqueductArcade({ ...empire, features: elevated }, clip) : undefined;
+        const walls = substructure.length ? aqueductSubstructure({ ...empire, features: substructure }, clip) : undefined;
+        if (arches || walls) scene.aqueductArches = { type: "FeatureCollection",
+          features: [...(arches?.features ?? []), ...(walls?.features ?? [])] };
+      }
+    }
+  }
+/**
+ * Rome's street plan comes from the excavated street network, which runs on past
+ * the housing. Lanes are only drawn where there are blocks to line, so a street
+ * keeps just the runs that pass within `margin` metres of a building.
+ */
+function clipStreetsToBuiltArea(
+  streets: GeoJSON.FeatureCollection<GeoJSON.LineString>,
+  buildings: GeoJSON.FeatureCollection,
+  margin = 45,
+): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const cell = 0.0006;
+  const buckets = new Map<string, [number, number][]>();
+  const key = (x: number, y: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+  for (const feature of buildings.features as GeoJSON.Feature<GeoJSON.Polygon>[]) {
+    const rings = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates[0]]
+      : feature.geometry.type === "MultiPolygon" ? feature.geometry.coordinates.map(poly => poly[0]) : [];
+    for (const ring of rings) {
+      for (const p of ring as [number, number][]) {
+        const k = key(p[0], p[1]);
+        const list = buckets.get(k);
+        if (list) list.push(p); else buckets.set(k, [p]);
+      }
+    }
+  }
+  const metres = (a: [number, number], b: [number, number]) =>
+    Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110540);
+  const near = (p: [number, number]) => {
+    const cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell);
+    const reach = Math.ceil(margin / (cell * 111320 * Math.cos((p[1] * Math.PI) / 180))) + 1;
+    for (let i = -reach; i <= reach; i++) {
+      for (let j = -reach; j <= reach; j++) {
+        const list = buckets.get(`${cx + i},${cy + j}`);
+        if (!list) continue;
+        for (const q of list) if (metres(p, q) <= margin) return true;
+      }
+    }
+    return false;
+  };
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  for (const feature of streets.features) {
+    const path = feature.geometry.coordinates as [number, number][];
+    let run: [number, number][] = [];
+    const flush = () => { if (run.length > 1) features.push({ ...feature, geometry: { type: "LineString", coordinates: run } }); run = []; };
+    for (let i = 0; i < path.length; i++) {
+      if (near(path[i])) {
+        if (!run.length && i > 0) run.push(path[i - 1]);
+        run.push(path[i]);
+      } else flush();
+    }
+    flush();
+  }
+  return { type: "FeatureCollection", features };
+}
+
+  if (name === "Roma" && scene.streets) scene.streets = clipStreetsToBuiltArea(scene.streets, scene.buildings);
+  // The masonry is drawn bay by bay along the whole documented course: tens of
+  // thousands of polygons, most of them hundreds of kilometres outside the city
+  // frame. Only the stretch a city view can show is worth building.
+  if (scene.aqueductArches?.features.length) {
+    const [ax, ay] = scene.center;
+    const kx = 111.32 * Math.cos((ay * Math.PI) / 180), ky = 110.57;
+    const near = (feature: GeoJSON.Feature) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      const walk = (positions: unknown) => {
+        if (!Array.isArray(positions)) return;
+        if (typeof positions[0] === "number") {
+          const [x, y] = positions as number[];
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        } else positions.forEach(walk);
+      };
+      if ("coordinates" in feature.geometry) walk(feature.geometry.coordinates);
+      const dx = x1 < ax ? (ax - x1) * kx : x0 > ax ? (x0 - ax) * kx : 0;
+      const dy = y1 < ay ? (ay - y1) * ky : y0 > ay ? (y0 - ay) * ky : 0;
+      return Math.hypot(dx, dy) <= 2.5;
+    };
+    scene.aqueductArches = { ...scene.aqueductArches, features: scene.aqueductArches.features.filter(near) };
   }
   if (name === "Roma") scene.trees = romeTreeCollection(scene);
   recentScenes.set(name, scene);
@@ -201,7 +386,9 @@ function addTimelineData(scene: CityScene) {
     return true;
   });
   for (const entry of entries) {
-    if (entry.site) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
+    // A monument that also draws a mass is labelled on the mass itself; a site
+    // label at the same spot would print the name twice.
+    if (entry.site && !entry.mass) scene.labels.features.push({type:"Feature", geometry:{type:"Point", coordinates:entry.site}, properties:{name:entry.title,monumentId:entry.id,from:entry.from,h:0,later:false,...(entry.labelSide ? {labelSide:entry.labelSide} : {})}});
     if (!entry.mass) continue;
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
@@ -309,8 +496,8 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels", "city3d-bridge"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -345,12 +532,14 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     add("city3d-streets", scene.streets);
     const layout = { "line-join": "round" as const, "line-cap": "round" as const,
       visibility: streetsVisible ? "visible" as const : "none" as const };
+    // Roman road surfaces: a narrow basalt kerb and a grey limestone carriageway,
+    // kept thin so the streets read as lanes rather than as ribbons.
     addLayer({ id: id("city3d-street-edge"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
-      paint: {"line-color":"#8a7350","line-opacity":0.95,
-        "line-width":["interpolate",["linear"],["zoom"],13.2,3.2,16,["+",3,["*",0.9,["get","width"]]],18,["+",5,["get","width"]]]} });
+      paint: {"line-color":"#8d8578","line-opacity":0.8,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,1.3,16,["+",1.1,["*",0.40,["get","width"]]],18,["+",1.8,["*",0.48,["get","width"]]]]} });
     addLayer({ id: id("city3d-street-paving"), type:"line", source:id("city3d-streets"), minzoom:13.2, layout,
-      paint: {"line-color":"#f0dcb8","line-opacity":1,
-        "line-width":["interpolate",["linear"],["zoom"],13.2,2,16,["*",0.85,["get","width"]],18,["+",1.5,["get","width"]]]} });
+      paint: {"line-color":"#cdc8ba","line-opacity":0.95,
+        "line-width":["interpolate",["linear"],["zoom"],13.2,0.9,16,["*",0.52,["get","width"]],18,["+",0.9,["*",0.60,["get","width"]]]]} });
     addLayer({ id:id("city3d-street-names"), type:"symbol", source:id("city3d-streets"), minzoom:14.75,
       layout:{visibility:layout.visibility,"symbol-placement":"line","symbol-spacing":520,"text-field":["get","name"],
         "text-size":10,"text-font":["Noto Sans Bold"],"text-offset":[0,0.9],"text-padding":4,"text-optional":true},
@@ -391,6 +580,62 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
           "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
     }
   }
+  // Aqueducts are drawn whether or not the city has monument massing: a route that
+  // reaches the town is part of the scene, not a decoration of the monuments.
+  if (scene.aqueducts?.features.length) {
+    add("city3d-aqueducts", scene.aqueducts);
+    add("city3d-aqueduct-anchors", {
+      type: "FeatureCollection", features: scene.aqueducts.features.filter(route => (route.properties as unknown as { label?: boolean })?.label !== false).map(route => {
+        const path = route.geometry.coordinates;
+        // Anchor the label on the route vertex nearest the city, so the aqueduct
+        // can be found from the city view instead of only far out in the hills.
+        const [cx, cy] = scene.center;
+        const kx = 111.32 * Math.cos(cy * Math.PI / 180), ky = 110.57;
+        const gapTo = ([x, y]: GeoJSON.Position) => Math.hypot((x - cx) * kx, (y - cy) * ky) * 1000;
+        const last = path[path.length - 1];
+        // Anchor the label on the route's own approach just outside the town, so it
+        // lands in the default frame instead of on a far vertex out in the hills.
+        const onApproach = gapTo(last) <= 400;
+        const coordinates = onApproach
+          ? (() => {
+            // Sit the label about a third of a kilometre out on the approach: far
+            // enough from the town's own monument labels not to collide with them,
+            // close enough to stay in the default frame.
+            const before = path[path.length - 2] ?? last;
+            const span = Math.hypot((last[0] - before[0]) * kx, (last[1] - before[1]) * ky) * 1000;
+            const t = span > 0 ? Math.min(1, 70 / span) : 0;
+            return [last[0] + (before[0] - last[0]) * t, last[1] + (before[1] - last[1]) * t] as [number, number];
+          })()
+          : path.reduce((best, p) => gapTo(p) < gapTo(best) ? p : best);
+        return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
+      }),
+    });
+    if (scene.aqueductArches?.features.length) {
+      add("city3d-aqueduct-arches", scene.aqueductArches);
+      addLayer({
+        id: id("city3d-aqueduct-arcade"), type: "fill-extrusion", source: id("city3d-aqueduct-arches"),
+        filter: ["<=", ["get", "from"], year],
+        paint: { "fill-extrusion-color": ["coalesce", ["get", "stone"], "#e2d2ad"],
+          "fill-extrusion-base": ["coalesce", ["get", "base"], 0], "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]] },
+      });
+    }
+    addLayer({
+      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
+      paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
+    });
+    addLayer({
+      id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
+      layout: {
+        // Republican aqueducts carry negative years, so the era word has to follow the sign.
+        "text-field": ["case", ["<", ["get", "from"], 0],
+          ["concat", ["get", "name"], " · ", ["to-string", ["abs", ["get", "from"]]], " BC"],
+          ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]]],
+        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": 0.55, "text-padding": 4,
+      },
+      paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
+    });
+  }
+
   const byYear = filtersForYear(scene.name, year);
   if (!byYear) return;
   // Rome reads as a city of marble monuments among terracotta roofs, so its
@@ -486,44 +731,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-halo-width": 1.6,
     },
   });
-  if (scene.aqueducts?.features.length) {
-    add("city3d-aqueducts", scene.aqueducts);
-    add("city3d-aqueduct-anchors", {
-      type: "FeatureCollection", features: scene.aqueducts.features.map(route => {
-        const path = route.geometry.coordinates;
-        // Anchor the label on the route vertex nearest the city, so the aqueduct
-        // can be found from the city view instead of only far out in the hills.
-        const [cx, cy] = scene.center;
-        const distance = ([x, y]: GeoJSON.Position) => ((x - cx) * Math.cos(cy * Math.PI / 180)) ** 2 + (y - cy) ** 2;
-        const coordinates = path.reduce((best, p) => distance(p) < distance(best) ? p : best);
-        return { type: "Feature", properties: route.properties, geometry: { type: "Point", coordinates } };
-      }),
-    });
-    if (scene.aqueductArches?.features.length) {
-      add("city3d-aqueduct-arches", scene.aqueductArches);
-      addLayer({
-        id: id("city3d-aqueduct-arcade"), type: "fill-extrusion", source: id("city3d-aqueduct-arches"),
-        filter: ["<=", ["get", "from"], year],
-        paint: { "fill-extrusion-color": ["coalesce", ["get", "stone"], "#e2d2ad"],
-          "fill-extrusion-base": ["coalesce", ["get", "base"], 0], "fill-extrusion-height": ["+", ["coalesce", ["get", "base"], 0], ["get", "height"]] },
-      });
-    }
-    addLayer({
-      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
-      paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
-    });
-    addLayer({
-      id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
-      layout: {
-        // Republican aqueducts carry negative years, so the era word has to follow the sign.
-        "text-field": ["case", ["<", ["get", "from"], 0],
-          ["concat", ["get", "name"], " · ", ["to-string", ["abs", ["get", "from"]]], " BC"],
-          ["concat", ["get", "name"], " · AD ", ["to-string", ["get", "from"]]]],
-        "text-font": ["Noto Sans Bold"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 0.55, "text-padding": 4,
-      },
-      paint: { "text-color": "#174b50", "text-halo-color": "#fffdf6", "text-halo-width": 2 },
-    });
-  }
   setMonumentYear(map, scene.name, year);
 }
 // Reuse the basemap's mapped modern water for every reconstruction. This is an
@@ -534,7 +741,65 @@ export function visibleCityWaterMask(map: MapLibreMap) {
   const water = map.querySourceFeatures(source, { sourceLayer: "water" });
   const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
     .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
-  return cityWaterMask(water, waterways);
+  return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways),
+    crossings: cityWaterCrossings(water, waterways) };
+}
+
+/** Replace a city's street geometry, for the schematic grids that get cut at
+ * the mapped modern shoreline. */
+export function setCityStreets(map: MapLibreMap, name: string, streets: GeoJSON.FeatureCollection<GeoJSON.LineString>) {
+  const source = map.getSource(sceneId("city3d-streets", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  source?.setData(streets);
+}
+
+/** An illustrative bridge wherever a drawn road crosses mapped water: a stone
+ * deck on piers, the same masonry palette as the aqueduct arcades. No source
+ * records a bridge at these points, so the data carries `illustrative: true` and
+ * the city card says the same. */
+export function setCityBridges(map: MapLibreMap, name: string, spans: GeoJSON.FeatureCollection<GeoJSON.LineString>) {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  for (const span of spans.features) {
+    const path = span.geometry.coordinates as [number, number][];
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1], [bx, by] = path[i];
+      const kx = 111320 * Math.cos((ay * Math.PI) / 180), ky = 110540;
+      const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+      const length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const angle = Math.atan2(dx, dy), cos = Math.cos(angle), sin = Math.sin(angle);
+      const steps = Math.max(1, Math.round(length / 14));
+      const piece = length / steps;
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
+        const at = (u: number, v: number): [number, number] => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
+        const strip = (u0: number, u1: number, half: number): [number, number][] =>
+          [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
+        const props = { illustrative: true, bridge: true };
+        const deck = (u0: number, u1: number, v0: number, v1: number): [number, number][] =>
+          [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), at(u0, v0)];
+        // The deck, a little wider than the road it carries.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, 4.6)] },
+          properties: { ...props, base: 4.2, height: 1.4 } });
+        // A parapet along each edge, not a slab across the top.
+        for (const side of [-1, 1]) {
+          features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [deck(-piece / 2, piece / 2, side * 4.6, side * 5.4)] },
+            properties: { ...props, base: 5.6, height: 1.5 } });
+        }
+        // A pier under every joint, running down below the water.
+        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2 - 1.9, -piece / 2 + 1.9, 3.4)] },
+          properties: { ...props, base: -9, height: 13.2 } });
+      }
+    }
+  }
+  const data = { type: "FeatureCollection", features } as GeoJSON.FeatureCollection;
+  const sourceId = sceneId("city3d-bridges", name);
+  const existing = map.getSource(sourceId) as import("maplibre-gl").GeoJSONSource | undefined;
+  if (existing) { existing.setData(data); return; }
+  map.addSource(sourceId, { type: "geojson", data });
+  map.addLayer({ id: sceneId("city3d-bridge", name), type: "fill-extrusion", source: sourceId,
+    paint: { "fill-extrusion-color": "#ddcaa2", "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-base": ["get", "base"], "fill-extrusion-opacity": 1 } });
 }
 
 export function setSimulatedBuildings(map: MapLibreMap, name: string, buildings: GeoJSON.FeatureCollection) {

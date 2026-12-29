@@ -12443,6 +12443,1378 @@
       "newValue": -1100,
       "source": "https://en.wikipedia.org/wiki/Palmyra",
       "note": "Tadmor/Palmyra appears in Assyrian records of the 12th-11th century BC; -27 marked the Roman period, not the city's existence."
+    },
+    {
+      "id": "city.Verona.10.997047.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Verona",
+        "lon": 10.997047,
+        "lat": 45.442663
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -550,
+      "source": "https://en.wikipedia.org/wiki/Verona",
+      "note": "Verona was an Euganei town taken by the Cenomani in 550 BC; 89 BC is the Roman colonia, not the town."
+    },
+    {
+      "id": "city.Mediolanum (Italia (XI Transpadana)).9.188141.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Mediolanum (Italia (XI Transpadana))",
+        "lon": 9.188141,
+        "lat": 45.463689
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -590,
+      "source": "https://en.wikipedia.org/wiki/Mediolanum",
+      "note": "Settled by the Insubres around 590 BC; 89 BC records the Roman grant of Latin rights."
+    },
+    {
+      "id": "city.Brixia.10.219836.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Brixia",
+        "lon": 10.219836,
+        "lat": 45.539406
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -700,
+      "source": "https://en.wikipedia.org/wiki/Brescia",
+      "note": "Capital of the Cenomani from the 7th century BC; 89 BC is the Roman colony."
+    },
+    {
+      "id": "city.Vicetia.11.54551.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vicetia",
+        "lon": 11.54551,
+        "lat": 45.547333
+      },
+      "field": "startDate",
+      "oldValue": -89,
+      "newValue": -300,
+      "source": "https://en.wikipedia.org/wiki/Vicenza",
+      "note": "Settled by the Euganei and then the Veneti in the 3rd-2nd centuries BC; the name Vicetia is 2nd century BC."
+    },
+    {
+      "id": "city.Patavium.11.876589.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Patavium",
+        "lon": 11.876589,
+        "lat": 45.409568
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -1000,
+      "source": "https://en.wikipedia.org/wiki/Patavium",
+      "note": "Archaeology puts the foundation of the centre in the 11th-10th centuries BC; 50 BC records the municipium."
+    },
+    {
+      "id": "city.Altinum.12.400964.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Altinum",
+        "lon": 12.400964,
+        "lat": 45.549242
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -500,
+      "source": "https://en.wikipedia.org/wiki/Altinum",
+      "note": "A Venetic sacred area of the late 6th century BC underlies the town; 50 BC is not its origin."
+    },
+    {
+      "id": "city.Opitergum.12.490642.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Opitergum",
+        "lon": 12.490642,
+        "lat": 45.781115
+      },
+      "field": "startDate",
+      "oldValue": -100,
+      "newValue": -1000,
+      "source": "https://en.wikipedia.org/wiki/Oderzo",
+      "note": "Earliest settlement on the site is Iron Age, around the 10th century BC."
+    },
+    {
+      "id": "city.Vercellae.8.422795.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vercellae",
+        "lon": 8.422795,
+        "lat": 45.325287
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -600,
+      "source": "https://en.wikipedia.org/wiki/Vercelli",
+      "note": "One of the oldest urban sites in northern Italy, founded around 600 BC as the capital of the Libici."
+    },
+    {
+      "id": "city.Castulo.-3.623611.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Castulo",
+        "lon": -3.623611,
+        "lat": 38.035833
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -600,
+      "source": "https://en.wikipedia.org/wiki/Castulo",
+      "note": "Seat of the Oretani, settled from the sixth century BC; 50 BC is the Roman date, not the town."
+    },
+    {
+      "id": "city.Urso.-5.103412.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Urso",
+        "lon": -5.103412,
+        "lat": 37.237271
+      },
+      "field": "startDate",
+      "oldValue": -45,
+      "newValue": -211,
+      "source": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0006:entry%3Durso",
+      "note": "PECS (Princeton Encyclopedia of Classical Sites), entry URSO: Appian (Hisp. 16) has the Scipios wintering between Urso and Castulo in 211 BC, so the town existed well before the Caesarian colony; 45 BC records the colony."
+    },
+    {
+      "id": "city.Malaca.-4.416667.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Malaca",
+        "lon": -4.416667,
+        "lat": 36.716667
+      },
+      "field": "startDate",
+      "oldValue": -200,
+      "newValue": -770,
+      "source": "https://en.wikipedia.org/wiki/M%C3%A1laga",
+      "note": "Phoenicians from Tyre founded the colony of Malake about 770 BC; 50 BC records the Roman city, not the origin."
+    },
+    {
+      "id": "city.Scallabis.-8.687059.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Scallabis",
+        "lon": -8.687059,
+        "lat": 39.236177
+      },
+      "field": "startDate",
+      "oldValue": -49,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/Santar%C3%A9m%2C_Portugal",
+      "note": "The town is attributed to the Romans who occupied the region in the 2nd century BC and named it Scalabis; -49 records the later colony."
+    },
+    {
+      "id": "city.Copia.16.490517.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Copia",
+        "lon": 16.490517,
+        "lat": 39.715622
+      },
+      "field": "startDate",
+      "oldValue": -194,
+      "newValue": -443,
+      "source": "https://en.wikipedia.org/wiki/Thurii",
+      "note": "Thurii was founded on the site as an Athenian colony with Sybaris exiles in 443 BC; Copia is the Roman colony of 193 BC."
+    },
+    {
+      "id": "city.Salmantica.-5.663087.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Salmantica",
+        "lon": -5.663087,
+        "lat": 40.964965
+      },
+      "field": "startDate",
+      "oldValue": -50,
+      "newValue": -300,
+      "source": "https://en.wikipedia.org/wiki/Salamanca",
+      "note": "English Wikipedia: urban settlement in the Teso de las Catedrales had consolidated by the 3rd century BC under Vaccaei and Vettones influence, and the indigenous oppidum became the Roman civitas of Salmantica; -50 records the Roman date."
+    },
+    {
+      "id": "city.Pax Iulia.-7.865235.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Pax Iulia",
+        "lon": -7.865235,
+        "lat": 38.015624
+      },
+      "field": "startDate",
+      "oldValue": -49,
+      "newValue": -700,
+      "source": "https://en.wikipedia.org/wiki/Beja%2C_Portugal",
+      "note": "English Wikipedia (Beja): remains as far back as the 7th century BC were found in the city centre, and the pre-Roman settlement was named Ges; -49 records the Caesarian colony of Pax Iulia."
+    },
+    {
+      "id": "city.Acrae.14.894215.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Acrae",
+        "lon": 14.894215,
+        "lat": 37.057781
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Adranum.13.13773.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Adranum",
+        "lon": 13.13773,
+        "lat": 37.663228
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Agrigentum.13.576956.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Agrigentum",
+        "lon": 13.576956,
+        "lat": 37.311188
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Camarina.14.447679.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Camarina",
+        "lon": 14.447679,
+        "lat": 36.872063
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Catania.15.087834.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Catania",
+        "lon": 15.087834,
+        "lat": 37.502482
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Himera.13.696264.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Himera",
+        "lon": 13.696264,
+        "lat": 37.983949
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Leontini.15.000592.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Leontini",
+        "lon": 15.000592,
+        "lat": 37.286523
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Lilybaeum.12.434233.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lilybaeum",
+        "lon": 12.434233,
+        "lat": 37.799084
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Messana.15.555523.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Messana",
+        "lon": 15.555523,
+        "lat": 38.192332
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Panormus.13.361376.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Panormus",
+        "lon": 13.361376,
+        "lat": 38.115619
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Segesta.12.832376.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Segesta",
+        "lon": 12.832376,
+        "lat": 37.941352
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Syracusae.15.28444.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Syracusae",
+        "lon": 15.28444,
+        "lat": 37.066484
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Tauromenium.15.287916.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tauromenium",
+        "lon": 15.287916,
+        "lat": 37.853066
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Tyndaris.15.03996.province",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tyndaris",
+        "lon": 15.03996,
+        "lat": 38.145393
+      },
+      "field": "province",
+      "oldValue": "Silicia",
+      "newValue": "Sicilia",
+      "source": "https://en.wikipedia.org/wiki/Sicilia_(Roman_province)",
+      "note": "Display fix only: the OxREP/Hanson 2016 catalogue spells the province 'Silicia'; the Roman province is Sicilia. Source catalogue left unchanged."
+    },
+    {
+      "id": "city.Vesunna.0.721994.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vesunna",
+        "lon": 0.721994,
+        "lat": 45.183546
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rigueux",
+      "note": "English Wikipedia (Périgueux): in 200 BC the Petrocorii came from the north and settled at Périgueux, the site of Roman Vesunna."
+    },
+    {
+      "id": "city.Segodunum.2.573786.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Segodunum",
+        "lon": 2.573786,
+        "lat": 44.351011
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -500,
+      "source": "https://en.wikipedia.org/wiki/Rodez",
+      "note": "English Wikipedia (Rodez): the site existed from at least the 5th century BC."
+    },
+    {
+      "id": "city.Lucus Augusti (Hispania Tarraconensis).-7.557873.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lucus Augusti (Hispania Tarraconensis)",
+        "lon": -7.557873,
+        "lat": 43.011212
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -13,
+      "source": "https://en.wikipedia.org/wiki/Lugo",
+      "note": "English Wikipedia (Lugo): the place was named Lucus Augusti in 13 BC on the positioning of a Roman military camp."
+    },
+    {
+      "id": "city.Fanum Martis.3.517835.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Fanum Martis",
+        "lon": 3.517835,
+        "lat": 50.311862
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -10,
+      "source": "https://en.wikipedia.org/wiki/Corseul",
+      "note": "English Wikipedia (Corseul): Fanum Martis was founded in 10 BC."
+    },
+    {
+      "id": "city.Cenabum.1.903976.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Cenabum",
+        "lon": 1.903976,
+        "lat": 47.901387
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/Orl%C3%A9ans",
+      "note": "English Wikipedia (Orléans): the city was founded in the 2nd century BC as a trade emporium on the Loire."
+    },
+    {
+      "id": "city.Avaricum.2.39449.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Avaricum",
+        "lon": 2.39449,
+        "lat": 47.07325
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -400,
+      "source": "https://en.wikipedia.org/wiki/Bourges",
+      "note": "English Wikipedia (Bourges): in the 4th century BC the area was the centre of a Gallic confederacy, the Avaricum of Caesar."
+    },
+    {
+      "id": "city.Divodurum.6.175634.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Divodurum",
+        "lon": 6.175634,
+        "lat": 49.120221
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -52,
+      "source": "https://en.wikipedia.org/wiki/Metz",
+      "note": "English Wikipedia (Metz): before Caesar conquered Gaul in 52 BC it was the oppidum of the Celtic Mediomatrici."
+    },
+    {
+      "id": "city.Tolosa.1.436275.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tolosa",
+        "lon": 1.436275,
+        "lat": 43.61905
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -200,
+      "source": "https://en.wikipedia.org/wiki/Toulouse",
+      "note": "English Wikipedia (Toulouse): Tolosa enters the historical period in the 2nd century BC as a Roman military outpost."
+    },
+    {
+      "id": "city.Agedincum.3.287659.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Agedincum",
+        "lon": 3.287659,
+        "lat": 48.24754
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -53,
+      "source": "https://en.wikipedia.org/wiki/Sens",
+      "note": "English Wikipedia (Sens): Caesar wintered six legions south of the city in 53 BC, so the place existed then; the Roman city was built in the 1st century BC."
+    },
+    {
+      "id": "city.Aquae Sextiae.5.448322.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aquae Sextiae",
+        "lon": 5.448322,
+        "lat": 43.529405
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -123,
+      "source": "https://en.wikipedia.org/wiki/Aix-en-Provence",
+      "note": "English Wikipedia (Aix-en-Provence): Aquae Sextiae was founded in 123 BC by the consul Sextius Calvinus, after the destruction of the Gallic oppidum at Entremont."
+    },
+    {
+      "id": "city.Colonia Augusta Treverorum.6.637075.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Colonia Augusta Treverorum",
+        "lon": 6.637075,
+        "lat": 49.752611
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -16,
+      "source": "https://en.wikipedia.org/wiki/Trier",
+      "note": "English Wikipedia (Trier): Rome subdued the Treveri in the 1st century BC and established Augusta Treverorum about 16 BC."
+    },
+    {
+      "id": "city.Bracara.-8.42699.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Bracara",
+        "lon": -8.42699,
+        "lat": 41.550136
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -16,
+      "source": "https://en.wikipedia.org/wiki/Braga",
+      "note": "English Wikipedia (Braga): the civitas of Bracara Augusta was founded in 16 BC and rededicated to the emperor."
+    },
+    {
+      "id": "city.Iuliomagus.-0.552047.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Iuliomagus",
+        "lon": -0.552047,
+        "lat": 47.47903
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -500,
+      "source": "https://en.wikipedia.org/wiki/Angers",
+      "note": "English Wikipedia (Angers): in the 5th century BC the Andecavi, a Celtic people, settled north of the Loire at the site of Roman Iuliomagus."
+    },
+    {
+      "id": "city.Aginnum.0.612095.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aginnum",
+        "lon": 0.612095,
+        "lat": 44.201491
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -750,
+      "source": "https://fr.wikipedia.org/wiki/Agen",
+      "note": "Iberian settlement attested on the Ermitage plateau in the 8th-7th centuries BC, and the Nitiobroges (a Celtic people who arrived around 400 BC) made it their capital. 27 BC is not the town's origin."
+    },
+    {
+      "id": "city.Augusta Taurinorum.7.686619.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Augusta Taurinorum",
+        "lon": 7.686619,
+        "lat": 45.070562
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -218,
+      "source": "https://en.wikipedia.org/wiki/Turin",
+      "note": "The Taurini held the site and were attacked by Hannibal in 218 BC; the Roman colony of Julia Augusta Taurinorum came after 28 BC."
+    },
+    {
+      "id": "city.Augustobona.4.074806.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Augustobona",
+        "lon": 4.074806,
+        "lat": 48.297473
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -58,
+      "source": "https://fr.wikipedia.org/wiki/Troyes",
+      "note": "The town is mentioned in the Gallic War from 58 BC; Augustobona is the later Roman name, not the settlement's origin."
+    },
+    {
+      "id": "city.Avennio.4.80676.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Avennio",
+        "lon": 4.80676,
+        "lat": 43.947655
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -600,
+      "source": "https://fr.wikipedia.org/wiki/Avignon",
+      "note": "The Celto-Ligurian oppidum of Auenion was in contact with Massalia and Mediterranean trade networks from the 6th century BC."
+    },
+    {
+      "id": "city.Circeii (2).13.096164.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Circeii (2)",
+        "lon": 13.096164,
+        "lat": 41.235449
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -495,
+      "source": "https://en.wikipedia.org/wiki/Circeii",
+      "note": "A Roman colony was founded at Circeii under Tarquinius Superbus, before 495 BC, and a Greek town preceded it."
+    },
+    {
+      "id": "city.Durocortorum.4.033091.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Durocortorum",
+        "lon": 4.033091,
+        "lat": 49.256602
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -80,
+      "source": "https://en.wikipedia.org/wiki/Reims",
+      "note": "Reims served as the capital of the Remi before the Roman conquest, founded around 80 BC."
+    },
+    {
+      "id": "city.Genava.6.139959.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Genava",
+        "lon": 6.139959,
+        "lat": 46.20381
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -58,
+      "source": "https://fr.wikipedia.org/wiki/Gen%C3%A8ve",
+      "note": "Caesar mentions Genava in De Bello Gallico I, 6-7 (58 BC); the oppidum then grew into a Roman town. 27 BC is not its origin."
+    },
+    {
+      "id": "city.Gisacum.1.240067.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Gisacum",
+        "lon": 1.240067,
+        "lat": 49.00458
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -50,
+      "source": "https://fr.wikipedia.org/wiki/Gisacum",
+      "note": "The oldest remains in the central temple are shortly after the Roman conquest, in the middle of the 1st century BC."
+    },
+    {
+      "id": "city.Limonum.0.344832.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Limonum",
+        "lon": 0.344832,
+        "lat": 46.580343
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -58,
+      "source": "https://fr.wikipedia.org/wiki/Poitiers",
+      "note": "The town existed before Caesar arrived, as the Celtic oppidum Lemonum, and was rebuilt on the Roman model in the 1st century AD."
+    },
+    {
+      "id": "city.Lutetia.2.351107.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lutetia",
+        "lon": 2.351107,
+        "lat": 48.856515
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -300,
+      "source": "https://en.wikipedia.org/wiki/Lutetia",
+      "note": "The Parisii oppidum is dated to the 3rd century BC; Lutetia was refounded as a civitas in 52 BC."
+    },
+    {
+      "id": "city.Augustonemetum.3.082418.startDate",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Augustonemetum",
+        "lon": 3.082418,
+        "lat": 45.777168
+      },
+      "field": "startDate",
+      "oldValue": -27,
+      "newValue": -100,
+      "source": "https://fr.wikipedia.org/wiki/Clermont-Ferrand",
+      "note": "Nemessos was the capital of the Arverni by the 1st century BC (Strabo calls it their metropolis) and Vercingetorix was born there around 72 BC."
+    },
+    {
+      "id": "city.Aelia Capitolina.35.235357.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aelia Capitolina",
+        "lon": 35.235357,
+        "lat": 31.777766
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Jerusalem",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Narbo Martius.3.004192.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Narbo Martius",
+        "lon": 3.004192,
+        "lat": 43.183566
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://doi.org/10.1002/9781444338386.wbeah16095",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Hispalis.-5.996676.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Hispalis",
+        "lon": -5.996676,
+        "lat": 37.394112
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://www.visitarsevilla.info/en/roman-period.html",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Gaza.34.468099.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Gaza",
+        "lon": 34.468099,
+        "lat": 31.511559
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://biblical-archaeology.org/en/locations/gaza/",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Petra.35.442275.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Petra",
+        "lon": 35.442275,
+        "lat": 30.328981
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://www.penn.museum/sites/expedition/the-city-of-petra/",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Palmyra.38.267749.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Palmyra",
+        "lon": 38.267749,
+        "lat": 34.551677
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Palmyra",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Verona.10.997047.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Verona",
+        "lon": 10.997047,
+        "lat": 45.442663
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Verona",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Mediolanum (Italia (XI Transpadana)).9.188141.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Mediolanum (Italia (XI Transpadana))",
+        "lon": 9.188141,
+        "lat": 45.463689
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Mediolanum",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Brixia.10.219836.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Brixia",
+        "lon": 10.219836,
+        "lat": 45.539406
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Brescia",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Vicetia.11.54551.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vicetia",
+        "lon": 11.54551,
+        "lat": 45.547333
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Vicenza",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Patavium.11.876589.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Patavium",
+        "lon": 11.876589,
+        "lat": 45.409568
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Patavium",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Altinum.12.400964.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Altinum",
+        "lon": 12.400964,
+        "lat": 45.549242
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Altinum",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Opitergum.12.490642.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Opitergum",
+        "lon": 12.490642,
+        "lat": 45.781115
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Oderzo",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Vercellae.8.422795.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vercellae",
+        "lon": 8.422795,
+        "lat": 45.325287
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Vercelli",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Castulo.-3.623611.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Castulo",
+        "lon": -3.623611,
+        "lat": 38.035833
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Castulo",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Urso.-5.103412.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Urso",
+        "lon": -5.103412,
+        "lat": 37.237271
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0006:entry%3Durso",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Malaca.-4.416667.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Malaca",
+        "lon": -4.416667,
+        "lat": 36.716667
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/M%C3%A1laga",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Scallabis.-8.687059.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Scallabis",
+        "lon": -8.687059,
+        "lat": 39.236177
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Santar%C3%A9m%2C_Portugal",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Copia.16.490517.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Copia",
+        "lon": 16.490517,
+        "lat": 39.715622
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Thurii",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Salmantica.-5.663087.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Salmantica",
+        "lon": -5.663087,
+        "lat": 40.964965
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Salamanca",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Pax Iulia.-7.865235.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Pax Iulia",
+        "lon": -7.865235,
+        "lat": 38.015624
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Beja%2C_Portugal",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Vesunna.0.721994.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Vesunna",
+        "lon": 0.721994,
+        "lat": 45.183546
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/P%C3%A9rigueux",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Segodunum.2.573786.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Segodunum",
+        "lon": 2.573786,
+        "lat": 44.351011
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Rodez",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Lucus Augusti (Hispania Tarraconensis).-7.557873.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lucus Augusti (Hispania Tarraconensis)",
+        "lon": -7.557873,
+        "lat": 43.011212
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Lugo",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Fanum Martis.3.517835.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Fanum Martis",
+        "lon": 3.517835,
+        "lat": 50.311862
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Corseul",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Cenabum.1.903976.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Cenabum",
+        "lon": 1.903976,
+        "lat": 47.901387
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Orl%C3%A9ans",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Avaricum.2.39449.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Avaricum",
+        "lon": 2.39449,
+        "lat": 47.07325
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Bourges",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Divodurum.6.175634.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Divodurum",
+        "lon": 6.175634,
+        "lat": 49.120221
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Metz",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Tolosa.1.436275.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Tolosa",
+        "lon": 1.436275,
+        "lat": 43.61905
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Toulouse",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Agedincum.3.287659.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Agedincum",
+        "lon": 3.287659,
+        "lat": 48.24754
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Sens",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Aquae Sextiae.5.448322.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aquae Sextiae",
+        "lon": 5.448322,
+        "lat": 43.529405
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Aix-en-Provence",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Colonia Augusta Treverorum.6.637075.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Colonia Augusta Treverorum",
+        "lon": 6.637075,
+        "lat": 49.752611
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Trier",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Bracara.-8.42699.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Bracara",
+        "lon": -8.42699,
+        "lat": 41.550136
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Braga",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Iuliomagus.-0.552047.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Iuliomagus",
+        "lon": -0.552047,
+        "lat": 47.47903
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Angers",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Aginnum.0.612095.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Aginnum",
+        "lon": 0.612095,
+        "lat": 44.201491
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Agen",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Augusta Taurinorum.7.686619.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Augusta Taurinorum",
+        "lon": 7.686619,
+        "lat": 45.070562
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Turin",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Augustobona.4.074806.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Augustobona",
+        "lon": 4.074806,
+        "lat": 48.297473
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Troyes",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Avennio.4.80676.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Avennio",
+        "lon": 4.80676,
+        "lat": 43.947655
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Avignon",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Circeii (2).13.096164.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Circeii (2)",
+        "lon": 13.096164,
+        "lat": 41.235449
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Circeii",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Durocortorum.4.033091.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Durocortorum",
+        "lon": 4.033091,
+        "lat": 49.256602
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Reims",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Genava.6.139959.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Genava",
+        "lon": 6.139959,
+        "lat": 46.20381
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Gen%C3%A8ve",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Gisacum.1.240067.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Gisacum",
+        "lon": 1.240067,
+        "lat": 49.00458
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Gisacum",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Limonum.0.344832.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Limonum",
+        "lon": 0.344832,
+        "lat": 46.580343
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Poitiers",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Lutetia.2.351107.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Lutetia",
+        "lon": 2.351107,
+        "lat": 48.856515
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://en.wikipedia.org/wiki/Lutetia",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Augustonemetum.3.082418.startDateLabel",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Augustonemetum",
+        "lon": 3.082418,
+        "lat": 45.777168
+      },
+      "field": "startDateLabel",
+      "oldValue": null,
+      "newValue": "Start date (earliest documented)",
+      "source": "https://fr.wikipedia.org/wiki/Clermont-Ferrand",
+      "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
     }
   ]
 }

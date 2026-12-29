@@ -36,6 +36,8 @@ export interface City {
   province: string | null;
   country: string | null;
   startDate: number | null;
+  /** Card label for startDate when the date is a sourced origin rather than the Oxford catalogue's. */
+  startDateLabel?: string;
   endDate?: number | null;
   /** Year the site was destroyed. The town stays on the map from here on, shown as ruins. */
   ruinFrom?: number | null;

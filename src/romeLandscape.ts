@@ -105,8 +105,18 @@ export function romeTreeCollection(scene: CityScene): GeoJSON.FeatureCollection<
  * Each arch is a run of narrow slices whose base follows the arch curve and whose
  * top is the springing of the range above; at city zoom the slices read as a curve.
  */
-export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineString, { name: string; from: number }>): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineString, { name: string; from: number }>,
+  clip?: { center: [number, number]; radiusM: number }): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
   const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  // A city view only ever shows the last couple of kilometres of a course, so the
+  // bays outside that radius are never built at all: building the whole network
+  // and filtering it afterwards cost a full main-thread stall on the cities with
+  // the longest courses.
+  const [clipLon, clipLat] = clip?.center ?? [0, 0];
+  const clipKx = 111320 * Math.cos((clipLat * Math.PI) / 180), clipKy = 110540;
+  const reachM = clip ? clip.radiusM + 25 : Infinity;
+  const withinReach = (lon: number, lat: number) =>
+    Math.hypot((lon - clipLon) * clipKx, (lat - clipLat) * clipKy) <= reachM;
   // Heights are metres above the datum the piers stand on, and the channel keeps
   // the course it had on the old pier-and-beam version. `arches` splits a bay into
   // that many openings with a mullion between them; `slices` is the resolution of
@@ -140,8 +150,9 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
       for (let s = 0; s < steps; s++) {
         const t = (s + 0.5) / steps;
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
+        if (!withinReach(lon, lat)) continue;
         // Local frame: u runs along the route, v across it.
-        const at = (u: number, v: number): Position => [lon + (v * cos + u * sin) / kx, lat + (-u * sin + v * cos) / ky];
+        const at = (u: number, v: number): Position => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
         const strip = (u0: number, u1: number, half: number): Position[] =>
           [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
         const block = (u0: number, u1: number, half: number, from: number, to: number) => {
@@ -173,6 +184,51 @@ export function aqueductArcade(routes: GeoJSON.FeatureCollection<GeoJSON.LineStr
         for (const range of RANGES.slice(1)) block(-bay / 2, bay / 2, WALL_HALF + 0.3, range.spring - COURSE, range.spring);
         // The channel itself, continuous over the joints.
         block(-bay / 2 - 0.3, bay / 2 + 0.3, WALL_HALF - 0.3, 32.05, 35.2);
+      }
+    }
+  }
+  return { type: "FeatureCollection", features } as GeoJSON.FeatureCollection<GeoJSON.Polygon>;
+}
+
+/**
+ * Where a source documents the channel carried on a solid substruction wall
+ * rather than on arches, the city view draws a low continuous wall: the same
+ * channel prism, a few metres above the ground, with no openings. Height and
+ * width are schematic, as they are for the arcade.
+ */
+export function aqueductSubstructure(routes: GeoJSON.FeatureCollection<GeoJSON.LineString, { name: string; from: number }>,
+  clip?: { center: [number, number]; radiusM: number }): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  const [clipLon, clipLat] = clip?.center ?? [0, 0];
+  const clipKx = 111320 * Math.cos((clipLat * Math.PI) / 180), clipKy = 110540;
+  const reachM = clip ? clip.radiusM + 25 : Infinity;
+  const withinReach = (lon: number, lat: number) =>
+    Math.hypot((lon - clipLon) * clipKx, (lat - clipLat) * clipKy) <= reachM;
+  const WALL_HALF = 2.6;  // half the width of the wall across the run
+  const FOOTING = -2;     // the wall runs a little below the surface
+  const TOP = 3.1;        // a low wall, not an arcade: the channel a few metres up
+  for (const route of routes.features) {
+    const path = route.geometry.coordinates as Position[];
+    const props = route.properties;
+    const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#ddcaa2", aqueduct: true, substructure: true };
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1], [bx, by] = path[i];
+      const kx = 111320 * Math.cos(ay * Math.PI / 180), ky = 110540;
+      const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+      const length = Math.hypot(dx, dy);
+      const steps = Math.max(1, Math.round(length / 17));
+      const angle = Math.atan2(dx, dy);
+      const sin = Math.sin(angle), cos = Math.cos(angle);
+      const run = length / steps;
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
+        if (!withinReach(lon, lat)) continue;
+        const at = (u: number, v: number): Position => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
+        const u0 = -run / 2 - 0.4, u1 = run / 2 + 0.4;
+        features.push({ type: "Feature", geometry: { type: "Polygon",
+          coordinates: [[at(u0, -WALL_HALF), at(u1, -WALL_HALF), at(u1, WALL_HALF), at(u0, WALL_HALF), at(u0, -WALL_HALF)]] },
+          properties: { ...base, base: FOOTING, height: TOP - FOOTING } });
       }
     }
   }

@@ -232,7 +232,8 @@ export default function App() {
                 <div className="year-context">{yearContext}</div>
               </div>
 
-              <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })} />
+              <CitySearch cities={data.cities} year={year} onSelect={city => setCitySearchSelection({ city })}
+                onPrefetch={city => { void import("./city3d").then(({ loadCityScene }) => loadCityScene(city.ancient)).catch(() => undefined); }} />
               <EmpireMap
                 provinces={data.provinces}
                 lateGap={lateGap.extent}

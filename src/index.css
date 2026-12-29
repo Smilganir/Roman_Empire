@@ -1226,6 +1226,44 @@ select {
   line-height: 1.25;
 }
 
+/* A city whose site is buried or otherwise gone at the chosen year carries its
+   own note on the frame, so the drawing is never read as the town at that date. */
+.city3d-note {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  top: 56px;
+  max-width: min(300px, calc(100% - 24px));
+  padding: 8px 11px;
+  border: 1px solid #d9c9a8;
+  border-radius: 4px;
+  background: #fdf6e6;
+  color: #4a3a28;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.city3d-note a { color: #7a4a24; }
+
+/* Pompeii's buried site has no standing monument to label, so the site itself
+   carries a tag drawn like the map's own labels. */
+.city3d-site-tag {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  padding: 0 2px;
+  color: #463321;
+  font-family: "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 2px #fff7e6, 0 0 2px #fff7e6, 0 0 3px #fff7e6;
+}
+
 .city3d-key-heading {
   display: flex;
   align-items: center;
@@ -1769,6 +1807,9 @@ select {
   .dash-bg { height: var(--portrait-header); }
 
   .timeline-wrap { padding: 0 6px; }
+  /* The rail is wider than a phone, so the next reign label gets cut by the
+     frame edge. Fade the last few pixels so the cut reads as a scroll edge. */
+  .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }
   .timeline-board { height: var(--portrait-timeline); }
   .timeline-track { top: 12px; height: 72px; }
   .dynasty-mark { top: 2px; transform: translateX(-16px); }
@@ -1820,6 +1861,7 @@ select {
   .top-bar, .dash-bg { display: none; }
 
   .timeline-wrap { padding: 0 6px; }
+  .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }
   .timeline-board { height: var(--landscape-timeline); }
   .timeline-track { height: 62px; }
   .dynasty-mark { top: 1px; transform: translateX(-12px); }

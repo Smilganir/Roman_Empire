@@ -5,28 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map, MapMouseEvent, type LngLatLike } from "maplibre-gl";
 import { CITY_MONUMENTS, CITY_MONUMENT_NAMES, showMonumentAtYear } from "./cityMonuments";
 import { frameObliqueEmpire, setObliqueCityGroups, showObliqueRelief, styleObliqueMapDetails, styleOverviewRoads, styleReliefAcrossTerritory } from "./empireOblique";
-import { cityFocusCamera } from "./cityFocus";
+import { boundaryFocusCamera, cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions, FilterSpecification } from "maplibre-gl";
 import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
-import {
-  EMPEROR_COLORS,
-  EVENT_MARKER,
-  GROUP_COLORS,
-  MAP_BOUNDS,
-  MAP_VIEW_BOUNDS,
-  ROAD_BASE_OPACITY,
-  ROAD_FLAT_WIDTH,
-  ROAD_INK,
-  asset,
-  cityLabel,
-  isDatedBy,
-  isTerritoryVisible,
-  provinceLabel,
-  territoryDisplayGroup,
-} from "./constants";
+import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_INK, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
@@ -43,6 +28,8 @@ const LANDSCAPE_CAMERA = { center: [14.56, 38.65] as LngLatLike, zoom: 3.10, wid
 // Roman Britain and Elephantine together, with both sides of the empire visible.
 const DESKTOP_CAMERA = { center: [16.73, 40.17] as LngLatLike, zoom: 4.00, width: 1330, height: 976 };
 const CITY3D_ZOOM = 10.4;
+// The excavated heart of Pompeii, used to place the site tag on screen.
+const POMPEII_SITE: [number, number] = [14.4886, 40.7510];
 const PAN_SCAN_MS = 120;
 const MAX_CONCURRENT_SCENES = 4;
 const MAX_BUFFER_SCENES = 8;
@@ -247,6 +234,12 @@ export default function EmpireMap({
   const [showReset, setShowReset] = useState(false);
   const [active3D, setActive3D] = useState(false);
   const [sceneStatus, setSceneStatus] = useState("");
+  // Pompeii has no standing monument at AD 117, so nothing on the map carries a
+  // label for the buried site. A small tag tracks the site on screen instead.
+  const [siteTag, setSiteTag] = useState<{ x: number; y: number } | null>(null);
+  // A big city scene can take many seconds on a phone; say so instead of leaving
+  // the map looking empty.
+  const [cityLoading, setCityLoading] = useState(false);
   const [oblique, setOblique] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [polygonsVisible, setPolygonsVisible] = useState(true);
@@ -418,6 +411,7 @@ export default function EmpireMap({
       savedCamera.current = readFlatCamera(map);
       obliqueView.current = true;
       focus.current = null;
+    setCityLoading(false);
       map.setProjection({ type: "globe" });
       styleObliqueMapDetails(map, true);
       styleOverviewRoads(map, true, roadHighlight.current);
@@ -446,41 +440,6 @@ export default function EmpireMap({
     if (map && city) void openCity(map, city);
   }
 
-  // The map canvas runs taller than the window on most screens (the page scrolls),
-  // and the venue card covers one side of it, so the venue camera aims at the middle
-  // of the part a visitor can actually see rather than the middle of the whole canvas.
-  function venueCamera() {
-    const map = mapRef.current;
-    if (!map || !cityVenue || !venueMonument?.mass) return null;
-    const rect = map.getContainer().getBoundingClientRect();
-    const canvas = map.getCanvas();
-    const narrow = canvas.clientWidth < 550;
-    const compactNewCity = narrow && !!CENTRAL_MONUMENTS[identity];
-    const agoraMobile = compactNewCity && cityVenue.id === "athens-agora";
-    const vw = window.innerWidth || document.documentElement.clientWidth;
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    const card = document.getElementById("city-identity-card")?.getBoundingClientRect();
-    // The card is docked on the right on wide screens and across the top on narrow ones.
-    const cardRight = card && !narrow ? Math.min(rect.width*.5, Math.max(0, vw - card.left) + 12) : 0;
-    const cardTop = card && narrow ? Math.min(rect.height*.7, Math.max(0, card.bottom - rect.top) + 10) : 0;
-    const visibleTop = Math.max(0, -rect.top) + cardTop;
-    const visibleBottom = Math.min(rect.height, vh - rect.top);
-    // Padding moves the padded centre onto the middle of the visible band: the centre
-    // sits at (top + (height - top - bottom) / 2) from the canvas top.
-    const band = visibleBottom - visibleTop;
-    let padTop = 0, padBottom = 0;
-    if (band > 120) {
-      padBottom = Math.round(rect.height - (visibleTop + visibleBottom));
-      if (padBottom < 0) { padTop = -padBottom; padBottom = 0; }
-    }
-    // The Agora sits against the Acropolis terrain. Give its whole courtyard room
-    // below the card on narrow screens instead of zooming into one edge.
-    if (agoraMobile && padTop < Math.round(canvas.clientHeight*.58)) padTop = Math.round(canvas.clientHeight*.58);
-    return { center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
-      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing,
-      padding: { top: padTop, bottom: padBottom, left: 0, right: Math.round(cardRight) } };
-  }
-
   function visitVenue() {
     if (atVenue) return returnFromVenue();
     const map = mapRef.current;
@@ -492,18 +451,24 @@ export default function EmpireMap({
     setCityIdentity(identity);
     venuePhase.current = cityVenue.id;
     setVenueCity(identity);
-    const target = venueCamera();
-    if (!target) return;
+    const narrow = map.getCanvas().clientWidth < 550;
+    const compactNewCity = narrow && !!CENTRAL_MONUMENTS[identity];
+    const agoraMobile = compactNewCity && cityVenue.id === "athens-agora";
+    // The Agora sits against the Acropolis terrain. Give its whole courtyard
+    // room below the card on narrow screens instead of zooming into one edge.
+    const top = agoraMobile ? Math.round(map.getCanvas().clientHeight*.58)
+      : compactNewCity ? Math.round(Math.min(235, map.getCanvas().clientHeight*.44)) : 112;
+    const bottom = compactNewCity ? 6 : 42;
+    const target = { center: venueMonument.mass.center, zoom: narrow ? cityVenue.narrowZoom - (agoraMobile ? .50 : 0) : cityVenue.zoom,
+      pitch: agoraMobile ? 31 : compactNewCity ? 43 : 48, bearing: cityVenue.bearing, padding: { top, bottom, left: 0, right: 0 } };
     venueGuard.current = true;
     map.easeTo({ ...target, duration: 660 }, { cityFocus: identity });
     // Anything that reaches the camera after this flight (a late scene mount, the
     // 3D tilt, a terrain style change) cancels it and leaves the city view up, so
-    // put the venue camera back once the map settles. The card is on screen by then,
-    // so the framing is measured again here.
+    // put the venue camera back once the map settles.
     const settle = () => {
       if (mapRef.current !== map || venuePhase.current !== cityVenue.id) return;
-      const next = venueCamera();
-      if (next) map.jumpTo(next);
+      map.jumpTo(target);
     };
     map.once("idle", settle);
     window.setTimeout(settle, 1400);
@@ -534,12 +499,22 @@ export default function EmpireMap({
       !plottedCities.current.some(entry => entry.ancient === city.ancient)) return;
     focus.current = { name: city.ancient };
     setCityIdentity(city.ancient);
+    setCityLoading(true);
     const narrow = map.getCanvas().clientWidth < 550;
     const compact = narrow ? pilot?.compact : undefined;
-    const camera = pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
-      zoom: compact?.zoom ?? (pilot.zoom - (narrow ? 0.6 : 0)),
+    // A phone frames a curated city from its drawn outline unless that city has
+    // its own tuned compact camera, so a coastal or lopsided town lands in the
+    // frame instead of in the water beside it.
+    let fit: ReturnType<typeof boundaryFocusCamera> = null;
+    if (pilot && narrow && !compact?.center) {
+      const boundary = await import("./city3d").then(({ loadCityBoundary }) => loadCityBoundary(city.ancient)).catch(() => undefined);
+      if (request !== cityRequest.current || mapRef.current !== map || focus.current?.name !== city.ancient) return;
+      fit = boundaryFocusCamera(map, boundary, compact?.bearing ?? pilot.bearing);
+    }
+    const camera = fit ?? (pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
+      zoom: (compact?.zoom ?? pilot.zoom) + (narrow ? 0.6 : 0),
       pitch: 52, padding: { top: 74, right: 0, bottom: 0, left: 0 }, duration: 850 }
-      : cityFocusCamera(map, cityPoint(city), scene, city.ancient);
+      : cityFocusCamera(map, cityPoint(city), scene, city.ancient));
     if (camera.pitch > 60) {
       // Let elevation and the local tile frame settle at an ordinary pitch
       // before lowering the view toward the ridge. A near-horizon flight
@@ -553,6 +528,22 @@ export default function EmpireMap({
       map.once("idle", lowerView);
     } else {
       map.flyTo(camera, { cityFocus: city.ancient });
+    }
+    if (fit) {
+      // A late scene mount or terrain change can still move the camera after the
+      // flight, which on a phone leaves a coastal town half out of frame. Put the
+      // fitted camera back while the scene settles, unless the view has only
+      // drifted a little (the 3D tilt is wanted, a recentring is not).
+      const restore = () => {
+        if (mapRef.current !== map || request !== cityRequest.current || focus.current?.name !== city.ancient || venuePhase.current) return;
+        const centre = map.getCenter();
+        const target = fit;
+        const moved = Math.abs(map.getZoom() - target.zoom) > 0.2 ||
+          Math.abs(centre.lng - target.center.lng) > 0.0012 || Math.abs(centre.lat - target.center.lat) > 0.0012;
+        if (moved) map.jumpTo({ center: target.center, zoom: target.zoom }, { cityFocus: city.ancient });
+      };
+      map.once("idle", restore);
+      for (const delay of [1600, 4000, 8000]) window.setTimeout(restore, delay);
     }
   }
 
@@ -727,6 +718,7 @@ export default function EmpireMap({
     const mounted = new globalThis.Map<string, CityScene>();
     const prepared = new globalThis.Map<string, CityScene>();
     const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
+    const filteredStreets = new globalThis.Map<string, GeoJSON.FeatureCollection<GeoJSON.LineString>>();
     const installed = new Set<string>();
     const pending = new Set<string>();
     const failed = new Set<string>();
@@ -786,6 +778,7 @@ export default function EmpireMap({
         lastPublished = onScreen;
         setScenes(onScreen);
       }
+      if (focus.current && mounted.has(focus.current.name)) setCityLoading(false);
       setSceneStatus(visible.some((name) => failed.has(name)) ? "Some city details could not load" : "");
     }
 
@@ -941,7 +934,12 @@ export default function EmpireMap({
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
+    const bridged = new Set<string>();
     const applyWaterMask = () => {
+      // The water mask is sampled from the tiles on screen, and at world zoom those
+      // tiles are far too coarse: a single water polygon covers a whole city and
+      // would wipe its blocks. The mask only means anything at city zoom.
+      if (map.getZoom() < 11) return;
       if (!layers || !sceneVisible.current || !mounted.size || map.isMoving()) return;
       const mask = layers.visibleCityWaterMask(map);
       if (!mask) return;
@@ -949,11 +947,48 @@ export default function EmpireMap({
         const scene = mounted.get(name);
         if (!scene) continue;
         const previous = filtered.get(name);
-        const next = mask(scene.buildings);
+        const next = mask.buildings(scene.buildings);
         const same = previous && previous.features.length === next.features.length && previous.features.every((feature, i) => feature === next.features[i]);
-        if (same && installed.has(name)) continue;
+        // A schematic street grid is drawn across the whole outline, and part of
+        // that outline is modern water today, so the grid takes the same mask.
+        // A traced network is left as surveyed.
+        const grid = scene.streets?.features.length
+          && scene.streets.features.every(feature => feature.properties?.way === "schematic-grid")
+          ? scene.streets : undefined;
+        const cutStreets = grid ? mask.lines(grid) : undefined;
+        const previousStreets = filteredStreets.get(name);
+        const sameStreets = !cutStreets || (previousStreets
+          && previousStreets.features.length === cutStreets.features.length
+          && previousStreets.features.every((feature, i) => feature === cutStreets.features[i]));
+        if (same && sameStreets && installed.has(name)) continue;
         filtered.set(name, next);
         layers.setSimulatedBuildings(map, name, next);
+        if (cutStreets && !sameStreets) {
+          filteredStreets.set(name, cutStreets);
+          layers.setCityStreets(map, name, cutStreets);
+        }
+        // A drawn road that crosses mapped water needs a crossing: the bridges are
+        // illustrative (no source records one at these points) and the city card
+        // says so. Computed once per city, when the water source is loaded.
+        if (!bridged.has(name)) {
+          // Every road near this city, not just the ones in the opening frame:
+          // the camera starts tight, and a crossing computed from the first
+          // viewport left the wider river crossing unbuilt for good.
+          const [cx, cy] = scene.center;
+          const kx = 111.32 * Math.cos((cy * Math.PI) / 180), ky = 110.57;
+          const reachKm = 6;
+          const near = {
+            type: "FeatureCollection" as const,
+            features: roads.features.filter(feature => {
+              const g = feature.geometry;
+              if (!g || g.type !== "LineString" || !g.coordinates.length) return false;
+              return (g.coordinates as [number, number][]).some(([x, y]) =>
+                Math.hypot((x - cx) * kx, (y - cy) * ky) <= reachKm);
+            }),
+          } as GeoJSON.FeatureCollection<GeoJSON.LineString>;
+          layers.setCityBridges(map, name, mask.crossings(near));
+          bridged.add(name);
+        }
         installed.add(name);
       }
     };
@@ -973,6 +1008,21 @@ export default function EmpireMap({
       refreshScene.current = () => {};
     };
   }, []);
+
+  const pompeiiSite = active3D && identity === "Pompeii";
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !pompeiiSite) { setSiteTag(null); return; }
+    const update = () => {
+      const point = map.project(POMPEII_SITE);
+      const x = Math.round(point.x), y = Math.round(point.y);
+      setSiteTag(previous => previous && Math.abs(previous.x - x) < 1 && Math.abs(previous.y - y) < 1 ? previous : { x, y });
+    };
+    update();
+    map.on("move", update);
+    map.on("moveend", update);
+    return () => { map.off("move", update); map.off("moveend", update); };
+  }, [pompeiiSite, mapReady]);
 
   const lastFramedStoryYear = useRef(year);
   useEffect(() => {
@@ -1086,15 +1136,39 @@ export default function EmpireMap({
           },
           layout: { visibility: "none" },
         });
+        // Roman roads across the empire: a weathered kerb under a pale limestone
+        // surface, so the network reads as paved stone rather than an ink line.
+        map.addLayer({
+          id: "minor-road-kerb",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "class"], "Minor Road"],
+          paint: {
+            "line-color": ROAD_KERB,
+            "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Minor Road"]],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9 * ROAD_BASE_OPACITY["Minor Road"]],
+          },
+        });
         map.addLayer({
           id: "minor-roads",
           type: "line",
           source: "roads",
           filter: ["==", ["get", "class"], "Minor Road"],
           paint: {
-            "line-color": ROAD_INK,
+            "line-color": ["interpolate", ["linear"], ["zoom"], 4, ROAD_INK, 7.5, ROAD_STONE],
             "line-width": ROAD_FLAT_WIDTH["Minor Road"],
             "line-opacity": ROAD_BASE_OPACITY["Minor Road"],
+          },
+        });
+        map.addLayer({
+          id: "major-road-kerb",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "class"], "Major Road"],
+          paint: {
+            "line-color": ROAD_KERB,
+            "line-width": ["*", 1.9, ROAD_FLAT_WIDTH["Major Road"]],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 7.5, 0.9 * ROAD_BASE_OPACITY["Major Road"]],
           },
         });
         map.addLayer({
@@ -1103,9 +1177,21 @@ export default function EmpireMap({
           source: "roads",
           filter: ["==", ["get", "class"], "Major Road"],
           paint: {
-            "line-color": ROAD_INK,
+            "line-color": ["interpolate", ["linear"], ["zoom"], 4, ROAD_INK, 7.5, ROAD_STONE],
             "line-width": ROAD_FLAT_WIDTH["Major Road"],
             "line-opacity": ROAD_BASE_OPACITY["Major Road"],
+          },
+        });
+        map.addLayer({
+          id: "approximate-roads",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "approximate"], true],
+          paint: {
+            "line-color": ["interpolate", ["linear"], ["zoom"], 4, ROAD_INK, 7.5, ROAD_STONE],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.2, 8, 2.4],
+            "line-dasharray": [2, 2],
+            "line-opacity": 0.75,
           },
         });
         styleReliefAcrossTerritory(map);
@@ -1431,7 +1517,7 @@ export default function EmpireMap({
       for (const layer of map.getStyle().layers ?? []) {
         if (layer.id.startsWith("city3d-street-")) setVisible(layer.id, roadsVisible && focused);
       }
-      for (const id of ["major-roads", "minor-roads"]) setVisible(id, roadsVisible && !focused);
+      for (const id of ["major-road-kerb", "major-roads", "minor-road-kerb", "minor-roads", "approximate-roads"]) setVisible(id, roadsVisible && !focused);
       for (const id of CITY_HIT_LAYERS) {
         if (focused && citiesVisible) continue;
         const onGlobe = id.startsWith("oblique-");
@@ -1777,7 +1863,18 @@ export default function EmpireMap({
             aria-expanded={false} aria-controls="city-identity-card" data-city-card="closed" onClick={() => setCityCardOpen(true)}>
             <img src={asset("images/i-button.png")} alt="" />
           </button>)}
-      {sceneStatus && <div className="city3d-status" role="status">{sceneStatus}</div>}
+      {(sceneStatus || cityLoading) && <div className="city3d-status" role="status">{sceneStatus || "Loading the city…"}</div>}
+      {pompeiiSite && siteTag && (
+        <div className="city3d-site-tag" style={{ left: siteTag.x, top: siteTag.y }} role="note">
+          Pompeii{year >= 79 ? " · buried AD 79" : ""}
+        </div>
+      )}
+      {active3D && identity === "Pompeii" && year >= 79 && (
+        <div className="city3d-note" role="note">
+          Vesuvius buried Pompeii in AD 79. The dashed line marks the site; the excavated street grid and the trees drawn over it are illustrative, not the town as it stood at this date.
+          {" "}<a href="https://pompeiisites.org/en/archaeological-park-of-pompeii/press-kit/" target="_blank" rel="noreferrer">Source</a>
+        </div>
+      )}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}

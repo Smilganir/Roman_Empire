@@ -1,16 +1,45 @@
 import type { Map } from "maplibre-gl";
 import { pointInRing } from "./cityBlocks";
 
-export type PilotLandscape = { rotation: number; streets: { name: string; way: string; width: number; points: [number, number][] }[] };
+export type PilotLandscape = { rotation: number; density?: number; streets: { name: string; way: string; width: number; points: [number, number][] }[] };
 type Point = [number, number];
 const treeSprite = "city-tree-canopy-v1";
 
 export async function loadPilotLandscape(name: string): Promise<PilotLandscape | undefined> {
   if (name === "Ephesus") return (await import("./landscapeEphesus")).default;
   if (name === "Lepcis Magna") return (await import("./landscapeLepcis")).default;
+  if (name === "Carthago") return (await import("./landscapeCarthago")).default;
   if (name === "Caesarea Maritima") return (await import("./landscapeCaesarea")).default;
   if (name === "Ostia") return (await import("./landscapeOstia")).default;
   return undefined;
+}
+
+/** A schematic street grid for a city whose streets are not traced from a
+ * survey: two families of parallel streets across the drawn outline, turned to
+ * the city's own street bearing. Illustrative, and the city's card says so. */
+export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing: number, spacing = 95): PilotLandscape {
+  const polygon = boundary.features.find(f => f.geometry.type === "Polygon");
+  const ring = polygon && polygon.geometry.type === "Polygon" ? polygon.geometry.coordinates[0] as Point[] : undefined;
+  if (!ring?.length) return { rotation: bearing, density: 3, streets: [] };
+  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const lat = (minY + maxY) / 2, kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const radius = Math.max((maxX - minX) * kx, (maxY - minY) * ky) / 2 + 150;
+  const streets: PilotLandscape["streets"] = [];
+  for (let family = 0; family < 2; family++) {
+    const theta = bearing * Math.PI / 180 + family * Math.PI / 2;
+    const ux = Math.sin(theta), uy = Math.cos(theta);
+    const vx = Math.cos(theta), vy = -Math.sin(theta);
+    for (let offset = -radius; offset <= radius; offset += spacing) {
+      const ox = cx + (vx * offset) / kx, oy = cy + (vy * offset) / ky;
+      streets.push({ name: "", way: "schematic-grid", width: 8, points: [
+        [ox - (ux * radius) / kx, oy - (uy * radius) / ky],
+        [ox + (ux * radius) / kx, oy + (uy * radius) / ky],
+      ]});
+    }
+  }
+  return { rotation: bearing, density: 3, streets };
 }
 
 export function nearestStreet(landscape: PilotLandscape, [lon,lat]: Point) {
@@ -29,6 +58,34 @@ export function nearestStreet(landscape: PilotLandscape, [lon,lat]: Point) {
 export function streetCollection(pilot: PilotLandscape): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   return { type:"FeatureCollection", features:pilot.streets.map(({name,way,width,points})=>({type:"Feature",
     properties:{name,way,width}, geometry:{type:"LineString",coordinates:points}})) };
+}
+
+/** Cut projected street lines to the drawn city outline: a network traced from
+ * insula polygons runs on past the built area and would pave the countryside. */
+export function clipStreetsToBoundary(streets: GeoJSON.FeatureCollection<GeoJSON.LineString>, boundary: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const rings = boundary.features.flatMap(f => f.geometry.type === "Polygon" ? [f.geometry.coordinates[0]] : []);
+  if (!rings.length) return streets;
+  const inside = ([x, y]: Point) => rings.some(ring => pointInRing(x, y, ring));
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  for (const feature of streets.features) {
+    const points = feature.geometry.coordinates as Point[];
+    let run: Point[] = [];
+    const flush = () => {
+      if (run.length > 1) features.push({ type: "Feature", properties: feature.properties, geometry: { type: "LineString", coordinates: run } });
+      run = [];
+    };
+    for (let i = 1; i < points.length; i++) {
+      const [x0, y0] = points[i-1], [x1, y1] = points[i];
+      const kx = 111320 * Math.cos(y0 * Math.PI / 180), ky = 110540;
+      const steps = Math.max(1, Math.ceil(Math.hypot((x1-x0)*kx, (y1-y0)*ky) / 25));
+      for (let k = i > 1 ? 1 : 0; k <= steps; k++) {
+        const point: Point = [x0 + (x1-x0)*k/steps, y0 + (y1-y0)*k/steps];
+        if (inside(point)) run.push(point); else flush();
+      }
+    }
+    flush();
+  }
+  return { type: "FeatureCollection", features };
 }
 
 export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureCollection, reserved: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection<GeoJSON.Point> {
@@ -62,18 +119,24 @@ export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureC
 
 // Shared atlas sprite, reused by every tree. World positions are unique; the
 // crown and trunk art is uploaded once and batched by MapLibre's symbol layer.
+// A cluster of overlapping blobs rather than one ellipse, so a tree does not
+// read as a lollipop at city zoom.
 export function ensureTreeSprite(map: Map) {
   if (map.hasImage(treeSprite)) return treeSprite;
-  const surface=document.createElement("canvas"); surface.width=28; surface.height=42;
+  const surface=document.createElement("canvas"); surface.width=40; surface.height=48;
   const ctx=surface.getContext("2d");
   if (!ctx) return undefined;
-  ctx.fillStyle="#654f39"; ctx.fillRect(12,29,3,11);
-  ctx.fillStyle="#536348";
-  ctx.beginPath();ctx.ellipse(14,19,10.5,15,-.17,0,2*Math.PI);ctx.fill();
-  ctx.fillStyle="#748356";
-  ctx.beginPath();ctx.ellipse(11,16,7.5,11,-.24,0,2*Math.PI);ctx.fill();
-  ctx.fillStyle="#8b9660";
-  ctx.beginPath();ctx.ellipse(9,13,4.4,7.3,-.34,0,2*Math.PI);ctx.fill();
-  map.addImage(treeSprite,ctx.getImageData(0,0,28,42),{pixelRatio:2});
+  ctx.fillStyle="rgba(58,52,36,0.18)";
+  ctx.beginPath();ctx.ellipse(20,45,9.2,2.6,0,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle="#5d4834";
+  ctx.beginPath();ctx.moveTo(18.7,46);ctx.lineTo(19.5,26);ctx.lineTo(22.3,26);ctx.lineTo(22.1,46);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#5d4834";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(20.8,30.5);ctx.lineTo(15.9,24.6);ctx.moveTo(21,29.5);ctx.lineTo(25.2,24.2);ctx.stroke();
+  const blobs:[number,number,number,number,number,string][]=[
+    [20,17.4,13.4,12.2,-0.2,"#46583f"],[14.2,20.8,8.4,7.4,-0.5,"#4d6044"],[25.8,20.4,8,7.2,0.4,"#516647"],
+    [17.4,11.6,7.3,6.6,-0.3,"#5d7250"],[23.4,12.8,6.4,6,0.3,"#63795a"],[14.8,14.4,4.8,4.4,-0.6,"#6d8462"],
+    [22.2,16.9,4.2,4,0.2,"#748a68"]];
+  for(const [cx,cy,rx,ry,rot,fill] of blobs){ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,rot,0,2*Math.PI);ctx.fill();}
+  map.addImage(treeSprite,ctx.getImageData(0,0,40,48),{pixelRatio:2});
   return treeSprite;
 }
