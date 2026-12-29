@@ -42,11 +42,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Rome is drawn as a packed city: more blocks, a tighter grid and fewer
   // street breaks than the other settlements.
   const packed = scene.name === "Roma";
-  // Rome used to be drawn with about 24,000 block features, which is enough to
-  // stall the scene on a phone. The packed look comes from the tighter grid and
-  // the larger footprints, not from the raw count, so the target is lower and
-  // each block is a little bigger.
-  const target = Math.min(packed ? 4200 : textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1) * (packed ? 1.5 : 1) * (pilot?.density ?? 1)));
+  const target = Math.min(packed ? 9000 : textured ? 4500 : 8000, Math.round(area * density * (textured ? .83 : 1) * (packed ? 2.1 : 1) * (pilot?.density ?? 1)));
   const rng = visualRandom(scene.name);
   const angle = pilot ? pilot.rotation * Math.PI / 180 : rng() * Math.PI;
   const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -68,7 +64,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   const drawableArea = rims.reduce((sum, ring) => sum + ringArea(ring), 0) - holes.reduce((sum, ring) => sum + ringArea(ring), 0);
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
-  const spacing = Math.max(packed ? 15 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.88 : pilot ? 0.72 : 0.64));
+  const spacing = Math.max(packed ? 13 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.6 : pilot ? 0.72 : 0.64));
   const maxRadius = Math.max(...rims.flat().map(([x, y]) => Math.hypot(x, y)));
   // Each polygon is scored around its own centre, so a small separate quarter
   // (Syracuse's island) keeps its blocks instead of losing them all to the
