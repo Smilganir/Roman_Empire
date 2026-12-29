@@ -967,17 +967,19 @@ export default function EmpireMap({
         // illustrative (no source records one at these points) and the city card
         // says so. Computed once per city, when the water source is loaded.
         if (!bridged.has(name)) {
-          const box = map.getBounds();
+          // Every road near this city, not just the ones in the opening frame:
+          // the camera starts tight, and a crossing computed from the first
+          // viewport left the wider river crossing unbuilt for good.
+          const [cx, cy] = scene.center;
+          const kx = 111.32 * Math.cos((cy * Math.PI) / 180), ky = 110.57;
+          const reachKm = 6;
           const near = {
             type: "FeatureCollection" as const,
             features: roads.features.filter(feature => {
               const g = feature.geometry;
               if (!g || g.type !== "LineString" || !g.coordinates.length) return false;
-              let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
-              for (const [x, y] of g.coordinates as [number, number][]) {
-                w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
-              }
-              return e >= box.getWest() && w <= box.getEast() && n >= box.getSouth() && s <= box.getNorth();
+              return (g.coordinates as [number, number][]).some(([x, y]) =>
+                Math.hypot((x - cx) * kx, (y - cy) * ky) <= reachKm);
             }),
           } as GeoJSON.FeatureCollection<GeoJSON.LineString>;
           layers.setCityBridges(map, name, mask.crossings(near));
