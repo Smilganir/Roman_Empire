@@ -3,7 +3,7 @@ import { CITY_PILOTS } from "./centralCities";
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
-import { cityWaterMask, cityWaterLineMask, cityWaterCrossings } from "./cityWater";
+import { cityWaterMask, cityWaterLineMask, cityWaterCrossings, cityWaterPoints } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
 import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
@@ -763,7 +763,7 @@ export function visibleCityWaterMask(map: MapLibreMap) {
   const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
     .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
   return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways),
-    crossings: cityWaterCrossings(water, waterways) };
+    points: cityWaterPoints(water, waterways), crossings: cityWaterCrossings(water, waterways) };
 }
 
 /** Replace a city's street geometry, for the schematic grids that get cut at
@@ -821,6 +821,13 @@ export function setCityBridges(map: MapLibreMap, name: string, spans: GeoJSON.Fe
   map.addLayer({ id: sceneId("city3d-bridge", name), type: "fill-extrusion", source: sourceId,
     paint: { "fill-extrusion-color": "#ddcaa2", "fill-extrusion-height": ["get", "height"],
       "fill-extrusion-base": ["get", "base"], "fill-extrusion-opacity": 1 } });
+}
+
+/** Street planting keeps off mapped water: the scatter follows the street
+ * lines, and a riverside street runs over the river. */
+export function setCityTrees(map: MapLibreMap, name: string, trees: GeoJSON.FeatureCollection<GeoJSON.Point>) {
+  const source = map.getSource(sceneId("city3d-trees", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  source?.setData(trees);
 }
 
 export function setSimulatedBuildings(map: MapLibreMap, name: string, buildings: GeoJSON.FeatureCollection) {

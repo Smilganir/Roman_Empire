@@ -46,6 +46,37 @@ function crosses(block: Shape, mask: Shape) {
   return false;
 }
 
+
+/** A point is on mapped water when it falls inside a water polygon (outside its
+ * holes) or within a few metres of a mapped waterway line. Street planting
+ * follows the street lines, so a riverside street's trees would otherwise stand
+ * in the river. */
+export function cityWaterPoints(water: GeoJSON.Feature[], streams: GeoJSON.Feature[]) {
+  const mask = [...shapes(water, true), ...shapes(streams, false)];
+  const onWater = ([x, y]: P) => {
+    const kx = 111320 * Math.cos((y * Math.PI) / 180), ky = 110540;
+    return mask.some(shape => {
+      const [rim, ...holes] = shape.rings;
+      if (shape.water) {
+        if (!pointInRing(x, y, rim) || holes.some(hole => pointInRing(x, y, hole))) return false;
+        return true;
+      }
+      for (const ring of shape.rings) for (let i = 1; i < ring.length; i++) {
+        const [ax, ay] = ring[i - 1], [bx, by] = ring[i];
+        const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+        const length = dx * dx + dy * dy;
+        const t = length ? Math.max(0, Math.min(1, (((x - ax) * kx) * dx + ((y - ay) * ky) * dy) / length)) : 0;
+        if (Math.hypot((x - ax) * kx - t * dx, (y - ay) * ky - t * dy) <= 4) return true;
+      }
+      return false;
+    });
+  };
+  return (points: GeoJSON.FeatureCollection<GeoJSON.Point>): GeoJSON.FeatureCollection<GeoJSON.Point> => {
+    const features = points.features.filter(feature => !onWater(feature.geometry.coordinates as P));
+    return features.length === points.features.length ? points : { type: "FeatureCollection", features };
+  };
+}
+
 export function cityWaterMask(water: GeoJSON.Feature[], streams: GeoJSON.Feature[]) {
   const mask = [...shapes(water, true), ...shapes(streams, false)];
   return (buildings: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection => {

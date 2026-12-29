@@ -719,6 +719,7 @@ export default function EmpireMap({
     const prepared = new globalThis.Map<string, CityScene>();
     const filtered = new globalThis.Map<string, GeoJSON.FeatureCollection>();
     const filteredStreets = new globalThis.Map<string, GeoJSON.FeatureCollection<GeoJSON.LineString>>();
+    const filteredTrees = new globalThis.Map<string, GeoJSON.FeatureCollection<GeoJSON.Point>>();
     const installed = new Set<string>();
     const pending = new Set<string>();
     const failed = new Set<string>();
@@ -934,7 +935,7 @@ export default function EmpireMap({
       if (focus.current && event.cityFocus === focus.current.name) focus.current.landingZoom = map.getZoom();
       update();
     };
-    const bridged = new Set<string>();
+    const bridged = new globalThis.Map<string, number>();
     const applyWaterMask = () => {
       // The water mask is sampled from the tiles on screen, and at world zoom those
       // tiles are far too coarse: a single water polygon covers a whole city and
@@ -960,20 +961,22 @@ export default function EmpireMap({
         const sameStreets = !cutStreets || (previousStreets
           && previousStreets.features.length === cutStreets.features.length
           && previousStreets.features.every((feature, i) => feature === cutStreets.features[i]));
-        if (same && sameStreets && installed.has(name)) continue;
-        filtered.set(name, next);
-        layers.setSimulatedBuildings(map, name, next);
-        if (cutStreets && !sameStreets) {
-          filteredStreets.set(name, cutStreets);
-          layers.setCityStreets(map, name, cutStreets);
-        }
+        // Planting follows those street lines, so it needs the same test, on the
+        // points themselves: a riverside street puts trees in the river.
+        const nextTrees = scene.trees?.features.length ? mask.points(scene.trees) : undefined;
+        const previousTrees = filteredTrees.get(name);
+        const sameTrees = !nextTrees || (previousTrees
+          && previousTrees.features.length === nextTrees.features.length
+          && previousTrees.features.every((feature, i) => feature === nextTrees.features[i]));
         // A drawn road that crosses mapped water needs a crossing: the bridges are
         // illustrative (no source records one at these points) and the city card
-        // says so. Computed once per city, when the water source is loaded.
-        if (!bridged.has(name)) {
-          // Every road near this city, not just the ones in the opening frame:
-          // the camera starts tight, and a crossing computed from the first
-          // viewport left the wider river crossing unbuilt for good.
+        // says so. The water geometry comes from the tiles on screen, so a bridge
+        // built at one zoom sits wrong at the next: rebuild it per zoom level, and
+        // before the "nothing changed" skip below, which would otherwise keep the
+        // opening zoom's crossing for good.
+        const zoomKey = Math.round(map.getZoom());
+        if (bridged.get(name) !== zoomKey) {
+          // Every road near this city, not just the ones in the opening frame.
           const [cx, cy] = scene.center;
           const kx = 111.32 * Math.cos((cy * Math.PI) / 180), ky = 110.57;
           const reachKm = 6;
@@ -987,7 +990,18 @@ export default function EmpireMap({
             }),
           } as GeoJSON.FeatureCollection<GeoJSON.LineString>;
           layers.setCityBridges(map, name, mask.crossings(near));
-          bridged.add(name);
+          bridged.set(name, zoomKey);
+        }
+        if (same && sameStreets && sameTrees && installed.has(name)) continue;
+        filtered.set(name, next);
+        layers.setSimulatedBuildings(map, name, next);
+        if (cutStreets && !sameStreets) {
+          filteredStreets.set(name, cutStreets);
+          layers.setCityStreets(map, name, cutStreets);
+        }
+        if (nextTrees && !sameTrees) {
+          filteredTrees.set(name, nextTrees);
+          layers.setCityTrees(map, name, nextTrees);
         }
         installed.add(name);
       }
