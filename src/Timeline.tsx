@@ -257,14 +257,21 @@ export default function Timeline({
     measure();
     return () => { size.disconnect(); mobile.removeEventListener("change", measure); };
   }, []);
+  // Keep the selected year in the middle of the strip on phones. The ruler is
+  // wider than the screen, so a step or a tap that leaves the marker off-screen
+  // reads as if the selection was lost. This follows the year itself, not just
+  // the arrows, so a tap on an event or on the ruler centres the same way.
+  const centredOn = useRef<number | null>(null);
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const board = boardRef.current;
-    if (!canFollow || !arrowFocus || !scroll || !board) return;
-    const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(arrowFocus.year) / 100;
+    if (!canFollow || !scroll || !board) return;
+    if (centredOn.current === year) return;
+    centredOn.current = year;
+    const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scroll.scrollTo({ left: board.offsetLeft + x - scroll.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
-  }, [arrowFocus, canFollow]);
+  }, [year, canFollow]);
   const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
   const successionStyle = year < SUCCESSION_END
     ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
