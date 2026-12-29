@@ -508,6 +508,20 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
       ["any", ["!", ["has", "until"]], [">", ["get", "until"], year]],
     ]);
   }
+  const ruinFeet = sceneId("city3d-ruin-footprints", name);
+  if (map.getLayer(ruinFeet)) {
+    // The footprints of the houses that ended: shown only once the site is in ruins.
+    // Driven by the scene's own destruction year, not by `standing`, which only
+    // tracks Pompeii's eruption.
+    const ruined = year >= (ruinedFrom.get(name) ?? Infinity);
+    map.setLayoutProperty(ruinFeet, "visibility", ruined ? "visible" : "none");
+    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year]]);
+  }
+  // The legion's camp belongs to the ruined state for the same reason.
+  for (const layer of ["city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label"]) {
+    const legionLayer = sceneId(layer, name);
+    if (map.getLayer(legionLayer)) map.setLayoutProperty(legionLayer, "visibility", year >= (ruinedFrom.get(name) ?? Infinity) ? "visible" : "none");
+  }
   const buried = sceneId("city3d-buried-site", name);
   if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
   // Pompeii after the eruption: the excavated footprints stand in for the town.
@@ -517,11 +531,50 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels", "city3d-bridge"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels", "city3d-bridge"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
+}
+
+/** Year each scene's houses end; drives the ruin-footprint and legion layers. */
+const ruinedFrom = new Map<string, number>();
+
+/** The legionary camp drawn south-west of the Temple Mount after AD 70. */
+const LEGION_CAMP = { center: [35.2295, 31.7740] as [number, number], width: 240, depth: 190, bearing: -18 };
+
+function legionCamp(): GeoJSON.FeatureCollection {
+  const { center, width, depth, bearing } = LEGION_CAMP;
+  const rad = (bearing * Math.PI) / 180;
+  const toLngLat = (x: number, y: number): [number, number] => {
+    const dx = x * Math.cos(rad) - y * Math.sin(rad);
+    const dy = x * Math.sin(rad) + y * Math.cos(rad);
+    return [center[0] + dx / (111320 * Math.cos((center[1] * Math.PI) / 180)), center[1] + dy / 111320];
+  };
+  const ring = (cx: number, cy: number, hx: number, hy: number): [number, number][] => [
+    toLngLat(cx - hx, cy - hy), toLngLat(cx + hx, cy - hy), toLngLat(cx + hx, cy + hy), toLngLat(cx - hx, cy + hy), toLngLat(cx - hx, cy - hy),
+  ];
+  const features: GeoJSON.Feature[] = [
+    { type: "Feature", properties: { kind: "precinct" }, geometry: { type: "LineString", coordinates: ring(0, 0, width / 2, depth / 2) } },
+  ];
+  const rows = 4, cols = 5;
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = (col - (cols - 1) / 2) * (width / (cols + 1.4));
+        const y = side * (20 + row * (depth / (rows * 2 + 0.8)));
+        features.push({ type: "Feature", properties: { kind: "tent", height: 3.4, tone: row % 2 ? "#cdb894" : "#c3ad86" },
+          geometry: { type: "Polygon", coordinates: [ring(x, y, 9, 7)] } });
+      }
+    }
+  }
+  for (const [x, y] of [[-width / 2 + 18, -depth / 2 + 18], [width / 2 - 18, -depth / 2 + 18], [-width / 2 + 18, depth / 2 - 18], [width / 2 - 18, depth / 2 - 18], [0, 0]] as [number, number][]) {
+    features.push({ type: "Feature", properties: { kind: "banner", height: 9 }, geometry: { type: "Polygon", coordinates: [ring(x, y, 1.8, 0.7)] } });
+  }
+  features.push({ type: "Feature", properties: { kind: "label", name: "Legio X Fretensis camp (approximate site)" },
+    geometry: { type: "Point", coordinates: toLngLat(0, -depth / 2 - 26) } });
+  return { type: "FeatureCollection", features };
 }
 
 function clearColosseum(map: MapLibreMap) {
@@ -577,6 +630,37 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "fill-extrusion-opacity": 0.88,
     },
   });
+  if (scene.destroyedFrom != null) {
+    // Mirror of the Pompeii convention: after the destruction the same footprints
+    // stay on the map as flat excavated masses, in the ruin tone and at the same
+    // 1.8 m the excavated Pompeii outlines use, instead of vanishing outright.
+    ruinedFrom.set(scene.name, scene.destroyedFrom);
+    addLayer({
+      id: id("city3d-ruin-footprints"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 10.3,
+      layout: { visibility: "none" },
+      paint: { "fill-extrusion-color": "#c0ab90", "fill-extrusion-height": 1.8, "fill-extrusion-opacity": 0.9 },
+      filter: ["all", ["has", "until"], ["<=", ["get", "until"], 117]],
+    });
+  }
+  if (scene.name === "Hierosolyma" && scene.destroyedFrom != null) {
+    // The legion's camp after AD 70. Its site is debated, so it is drawn as an
+    // explicit illustration - a dashed precinct, rows of tents and Roman standards -
+    // and the city card says the location is approximate.
+    add("city3d-legion-camp", legionCamp());
+    addLayer({ id: id("city3d-legion-precinct"), type: "line", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "precinct"], layout: { visibility: "none" },
+      paint: { "line-color": "#8d5c36", "line-width": 2.2, "line-dasharray": [2, 1.5] } });
+    addLayer({ id: id("city3d-legion-tents"), type: "fill-extrusion", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "tent"], layout: { visibility: "none" },
+      paint: { "fill-extrusion-color": ["get", "tone"], "fill-extrusion-height": ["get", "height"], "fill-extrusion-opacity": 0.92 } });
+    addLayer({ id: id("city3d-legion-banners"), type: "fill-extrusion", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "banner"], layout: { visibility: "none" },
+      paint: { "fill-extrusion-color": "#9d3b31", "fill-extrusion-height": ["get", "height"], "fill-extrusion-opacity": 0.95 } });
+    addLayer({ id: id("city3d-legion-label"), type: "symbol", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "label"], layout: { visibility: "none", "text-field": ["get", "name"],
+        "text-size": 11, "text-font": ["Noto Sans Bold"], "text-offset": [0, -0.7], "text-padding": 3 },
+      paint: { "text-color": "#6e5137", "text-halo-color": "#fbedd7", "text-halo-width": 1.3 } });
+  }
   if (scene.roads?.features.length) {
     // Paved consular roads. A dark kerb, a pale limestone surface and a jointed
     // slab band on top read as Roman stone paving; screen-space widths keep the
