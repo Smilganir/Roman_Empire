@@ -123,7 +123,9 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   const grid = romaStreets
     ? { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
     : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined, density: pilot.density, clearance: schematic ? undefined : 4 };
+  const __t0 = Date.now();
   scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
+  { const w = globalThis as any; (w.__blocks ||= []).push({ name, blocks: scene.buildings.features.length, ms: Date.now() - __t0, t: Date.now() }); }
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
   if (pilot) {
     const streets = streetCollection(pilot);
