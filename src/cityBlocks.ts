@@ -23,7 +23,7 @@ function visualRandom(name: string) {
   };
 }
 
-export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number; density?: number }, textured = false): GeoJSON.FeatureCollection {
+export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: number; streetDistance: (point: [number, number]) => number; reach?: number; clearance?: number; density?: number; snap?: [number, number][][] }, textured = false): GeoJSON.FeatureCollection {
   // A scene may carry a derived pre-117 extent when its authored boundary is a
   // later circuit (Rome uses the Aurelian Wall line, built after 117).
   const source = scene.boundaryPre117 ?? scene.boundary;
@@ -69,6 +69,34 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Authored footprints sometimes cover only the compact part of a larger
   // settlement. Size the grid to the actual drawing area, not its metadata.
   const spacing = Math.max(packed ? 15 : pilot ? 15 : 13, Math.sqrt(Math.max(1, drawableArea) / target) * (packed ? 0.88 : pilot ? 0.72 : 0.64));
+  // Where the lanes are a schematic grid, the lattice is snapped to them: a whole
+  // number of rows fits between two lanes, and the rows are phased so a lane falls
+  // in the gap between rows instead of through a row of houses. Spacing moves by
+  // less than one row, so the packed look is unchanged.
+  let stepX = spacing, stepY = spacing, phaseX = 0, phaseY = 0;
+  if (pilot?.snap?.length) {
+    const along: number[] = [], across: number[] = [];
+    for (const points of pilot.snap) {
+      if (points.length < 2) continue;
+      const a = toGrid(points[0]), b = toGrid(points[points.length - 1]);
+      if (Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1])) along.push((a[1] + b[1]) / 2);
+      else across.push((a[0] + b[0]) / 2);
+    }
+    const snapAxis = (values: number[]) => {
+      if (values.length < 2) return { step: spacing, phase: 0 };
+      const sorted = [...values].sort((p, q) => p - q);
+      const gaps = sorted.slice(1).map((v, i) => v - sorted[i]).filter((g) => g > 1).sort((p, q) => p - q);
+      const lane = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 95;
+      const rows = Math.max(1, Math.round(lane / spacing));
+      const step = lane / rows;
+      // A lane at coordinate L must sit halfway between two rows: L/step - phase = k + 0.5.
+      const frac = ((sorted[0] / step) % 1 + 1) % 1;
+      return { step, phase: frac - 0.5 };
+    };
+    const a = snapAxis(along), b = snapAxis(across);
+    stepY = a.step; phaseY = a.phase;
+    stepX = b.step; phaseX = b.phase;
+  }
   const maxRadius = Math.max(...rims.flat().map(([x, y]) => Math.hypot(x, y)));
   // Each polygon is scored around its own centre, so a small separate quarter
   // (Syracuse's island) keeps its blocks instead of losing them all to the
@@ -101,8 +129,8 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       if (packed ? (row % 9 === 0 || column % 11 === 0 || ((row+3) % 17 === 0 && column % 4 === 0))
                 : pilot ? rng() < 0.14
                 : row % 5 === 0 || column % 6 === 0) continue;
-      const x = (column + (rng() - 0.5) * 0.18) * spacing;
-      const y = (row + (rng() - 0.5) * 0.18) * spacing;
+      const x = (column + phaseX + (rng() - 0.5) * 0.18) * stepX;
+      const y = (row + phaseY + (rng() - 0.5) * 0.18) * stepY;
       const halfLength = Math.min(35, spacing * (0.46 + rng() * 0.26)) / 2;
       const halfWidth = Math.min(26, spacing * (0.39 + rng() * 0.22)) / 2;
       const corners = [[x - halfLength, y - halfWidth], [x + halfLength, y - halfWidth],

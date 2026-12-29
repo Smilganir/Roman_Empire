@@ -125,7 +125,8 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   // turned to that bearing too, or the lanes cut across the rows of houses.
   const grid = romaStreets
     ? pilot
-      ? { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
+      ? { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15,
+          snap: pilot.streets.every(street => street.way.startsWith("schematic")) ? pilot.streets.map(street => street.points) : undefined }
       : { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
     : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined, density: pilot.density, clearance: schematic ? undefined : 4 };
   scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
