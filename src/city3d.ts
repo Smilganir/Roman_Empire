@@ -81,7 +81,6 @@ export async function loadCityBoundary(name: string): Promise<GeoJSON.FeatureCol
 }
 
 export async function loadCityScene(name: string): Promise<CityScene | null> {
-
   const cached = recentScenes.get(name);
   if (cached) {
     recentScenes.delete(name);
@@ -121,8 +120,13 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
     if (streets?.type === "FeatureCollection") { scene.streets = streets; romaStreets = streets; }
   }
   const schematic = !!pilot?.streets.length && pilot.streets.every(street => street.way === "schematic");
+  // Rome's drawn lanes come from its schematic grid, not from the curated Forum
+  // streets: those carry the city's own bearing, so the block lattice has to be
+  // turned to that bearing too, or the lanes cut across the rows of houses.
   const grid = romaStreets
-    ? { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
+    ? pilot
+      ? { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
+      : { rotation: streetGridAngle(romaStreets), streetDistance: (p: [number, number]) => nearestCuratedStreet(romaStreets!, p), clearance: 15 }
     : pilot && { rotation: pilot.rotation, streetDistance: (p: [number, number]) => nearestStreet(pilot, p), reach: schematic ? 75 : undefined, density: pilot.density, clearance: schematic ? undefined : 4 };
   scene.buildings = buildIllustrativeBlocks(scene, grid, !!CENTRAL_MONUMENTS[name] || name === "Roma");
   if (CITY_MONUMENTS[name]) addTimelineData(scene);
