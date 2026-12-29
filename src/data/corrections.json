@@ -12291,11 +12291,7 @@
     {
       "id": "city.Aelia Capitolina.startDate",
       "dataset": "cities",
-      "match": {
-        "ancient": "Aelia Capitolina",
-        "lon": 35.235357,
-        "lat": 31.777766
-      },
+      "match": {"ancient": "Hierosolyma", "modern": "Jerusalem"},
       "field": "startDate",
       "oldValue": -40,
       "newValue": -323,
@@ -12671,11 +12667,7 @@
     {
       "id": "city.Adranum.13.13773.province",
       "dataset": "cities",
-      "match": {
-        "ancient": "Adranum",
-        "lon": 13.13773,
-        "lat": 37.663228
-      },
+      "match": {"ancient": "Adranum", "lat": 37.667},
       "field": "province",
       "oldValue": "Silicia",
       "newValue": "Sicilia",
@@ -13189,11 +13181,7 @@
     {
       "id": "city.Aelia Capitolina.35.235357.startDateLabel",
       "dataset": "cities",
-      "match": {
-        "ancient": "Aelia Capitolina",
-        "lon": 35.235357,
-        "lat": 31.777766
-      },
+      "match": {"ancient": "Hierosolyma", "modern": "Jerusalem"},
       "field": "startDateLabel",
       "oldValue": null,
       "newValue": "Start date (earliest documented)",
