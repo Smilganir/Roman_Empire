@@ -351,6 +351,10 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               </span>
               <span className="footer-sep">|</span>
               <span>
+                <b>Images:</b> Wikimedia Commons (<a href={asset("images/busts-fall/credits.html")} target="_blank" rel="noreferrer">portrait credits</a>)
+              </span>
+              <span className="footer-sep">|</span>
+              <span>
                 <b>Design:</b> Nir Smilga
               </span>
               <button type="button" className="fall-story-switch fall-switch-foot" onClick={onExit}>
@@ -367,6 +371,9 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                 </a>
                 <a href="https://ko-fi.com/nirsmilga" target="_blank" rel="noreferrer" aria-label="Support my work on Ko-fi">
                   <img src={asset("images/ko-fi.png")} width="18" height="16" alt="" />
+                </a>
+                <a href="https://public.tableau.com/app/profile/nir.smilga" target="_blank" rel="noreferrer">
+                  <img src={asset("images/tableau.png")} alt="Tableau" />
                 </a>
               </span>
             </div>
@@ -403,6 +410,14 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                 the empire still held, not who held it next. Britain drops out at 410 and the African provinces at
                 439, both by hand along the island and the Tripolitanian boundary. Area totals are computed from the
                 drawn outlines, so they are as approximate as the outlines.
+              </p>
+              <h3>Portraits</h3>
+              <p>
+                Each emperor on the timeline has a portrait: a photograph of a surviving bust where one exists, and
+                where none does, the emperor's portrait from his own coins. A coin is a contemporary image but it is
+                not a sculpture, and the timeline never presents one as a bust: the portrait credits list every file,
+                its photographer and its licence, and mark which emperors are shown from coins.
+                <a href={asset("images/busts-fall/credits.html")}>Portrait credits and licences</a>.
               </p>
               <h3>Reigns</h3>
               <p>
