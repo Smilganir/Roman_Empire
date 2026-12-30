@@ -96,12 +96,12 @@ select {
   text-indent: 0.085em;
   text-transform: uppercase;
   color: #fbfbf9;
+  /* Hard carve: no blur radius at all, so the edge stays crisp at 74px. */
   text-shadow:
     0 1px 0 #ffffff,
-    0 -1px 1px #4a443c80,
-    2px 3px 1px #6f6a61,
-    3px 6px 5px #6f6a6173,
-    5px 10px 14px #6f6a6133;
+    0 -1px 0 #5d574e,
+    2px 3px 0 #6f6a61,
+    3px 5px 0 #6f6a6180;
 }
 .site-subtitle {
   margin: 2px 0 0;
@@ -110,8 +110,8 @@ select {
   letter-spacing: 0.18em;
   text-indent: 0.18em;
   text-transform: uppercase;
-  color: #f4f4f2;
-  text-shadow: 0 1px 0 #ffffff, 0 -1px 1px #4a443c73, 1px 2px 1px #6f6a61b3, 2px 4px 4px #6f6a6140;
+  color: #6b655c;
+  text-shadow: 0 1px 0 #ffffff;
 }
 .site-header::after {
   content: "";
