@@ -47,7 +47,7 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
     // Corinth: the outline fit ran the block carpet off every edge, so the phone
     // camera frames the whole drawn city, monuments included, with the
     // Acrocorinth ridge filling the foreground.
-    : name === "Corinthia" ? {center:[22.8752,37.8938] as [number,number],zoom:14.30}
+    : name === "Corinthia" ? {center:[22.8795,37.9058] as [number,number],zoom:14.95}
     : {zoom:compactZoom};
   return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
