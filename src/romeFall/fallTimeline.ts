@@ -162,6 +162,7 @@ export const FALL_TIMELINE_CONFIG: TimelineConfig = {
   nameMinYears: 20,
   lanes: 3,
   trackLabels: [{ text: "Roman emperors · after 395 West on top, East below", year: FALL_FIRST_YEAR }],
+  rootClass: "timeline-fall",
 };
 
 export const FALL_MAP_EVENTS: MapEvent[] = FALL_EVENTS.map((event) => ({
