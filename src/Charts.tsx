@@ -248,7 +248,7 @@ export function AreaPie({
   );
 }
 
-function Donut<Key extends string>({
+export function Donut<Key extends string>({
   slices,
   center,
   finalTotal,
