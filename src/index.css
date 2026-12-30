@@ -84,7 +84,9 @@ select {
   padding: 4px 18px 6px;
   text-align: center;
   pointer-events: none;
-  background: #f1f1f1;
+  /* No fill of its own: the band is the frame's own paper, so the frame border
+     runs unbroken from the top edge through the title into the timeline. */
+  background: transparent;
 }
 .site-title {
   margin: 0;
@@ -1828,7 +1830,7 @@ select {
      keeps the portraits, the bars and the chapter medals only. */
   .timeline-fall .reign-name,
   .timeline-fall .track-label { display: none; }
-  .site-header { padding: 3px 8px 4px; gap: 1px; }
+  .site-header { padding: 3px 8px 4px; gap: 1px; background: #f1f1f1; }
   /* Phone scale: the desktop carve shadow blurs into mud at 16px, so the shadow
      here is tight and light and the type sits a step larger. */
   .site-title {
