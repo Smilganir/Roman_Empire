@@ -95,13 +95,16 @@ select {
   letter-spacing: 0.085em;
   text-indent: 0.085em;
   text-transform: uppercase;
-  color: #fbfbf9;
-  /* Hard carve: no blur radius at all, so the edge stays crisp at 74px. */
+  color: #ffffff;
+  /* Fine relief: a tight top light, a soft dark edge and two short falls.
+     Radii stay at 1-2px so the letterform reads crisp at 74px, and the
+     stack still reads as carved stone rather than a hard outline. */
   text-shadow:
     0 1px 0 #ffffff,
-    0 -1px 0 #5d574e,
-    2px 3px 0 #6f6a61,
-    3px 5px 0 #6f6a6180;
+    0 -1px 1px rgba(90, 84, 76, 0.55),
+    1px 2px 1px rgba(111, 106, 97, 0.55),
+    2px 4px 2px rgba(111, 106, 97, 0.3),
+    3px 6px 5px rgba(111, 106, 97, 0.14);
 }
 .site-subtitle {
   margin: 2px 0 0;
