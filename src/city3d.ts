@@ -865,8 +865,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     layout: {
       ...labelLayout,
       "text-anchor": ["get", "clampAnchor"],
-      "text-offset": ["match", ["get", "clampAnchor"], "left", ["literal", [0.6, 0]], "right", ["literal", [-0.6, 0]],
-        "top", ["literal", [0, 0.6]], ["literal", [0, -0.6]]],
+      "text-offset": ["get", "clampOffset"],
     } as unknown as SymbolLayerSpecification["layout"],
     paint: {
       "text-color": "#3b2d1c",
@@ -895,6 +894,7 @@ export function clampCityLabels(map: MapLibreMap, name: string) {
   const features = base.features.map(feature => {
     const properties: Record<string, unknown> = { ...(feature.properties ?? {}) };
     delete properties.clampAnchor;
+    delete properties.clampOffset;
     const geometry = feature.geometry;
     if (!properties.labelSide && geometry.type === "Point") {
       const point = map.project(geometry.coordinates as [number, number]);
@@ -903,12 +903,24 @@ export function clampCityLabels(map: MapLibreMap, name: string) {
       const half = Math.min(7 * size, String(properties.name ?? "").length * size * 0.62) / 2 + size * 1.6;
       // The phone view keeps floating controls over the map (back, info, credits),
       // so the usable box is inset from the canvas: a name that runs under them is
-      // as lost as one that runs off the edge.
-      const edge = point.x < INSET.left + half ? "left" : point.x > width - INSET.right - half ? "right"
-        : point.y < INSET.top + 26 ? "top" : point.y > height - INSET.bottom - 26 ? "bottom" : null;
-      if (edge) {
-        properties.clampAnchor = edge;
-        edges.push(`${properties.monumentId}:${edge}`);
+      // as lost as one that runs off the edge. A marker just outside the box pulls
+      // its own text back in, so the name still shows next to where the site is.
+      const clamp = (ems: number) => Math.min(9, Math.max(0.6, ems));
+      let anchor: string | null = null;
+      let offset: [number, number] | null = null;
+      if (point.x < INSET.left + half) {
+        anchor = "left"; offset = [clamp((INSET.left + 4 - point.x) / size), 0];
+      } else if (point.x > width - INSET.right - half) {
+        anchor = "right"; offset = [-clamp((point.x - width + INSET.right + 4) / size), 0];
+      } else if (point.y < INSET.top + 26) {
+        anchor = "top"; offset = [0, clamp((INSET.top + 4 - point.y) / size)];
+      } else if (point.y > height - INSET.bottom - 26) {
+        anchor = "bottom"; offset = [0, -clamp((point.y - height + INSET.bottom + 4) / size)];
+      }
+      if (anchor && offset) {
+        properties.clampAnchor = anchor;
+        properties.clampOffset = offset;
+        edges.push(`${properties.monumentId}:${anchor}:${offset[0]},${offset[1]}`);
       }
     }
     return { ...feature, properties };
