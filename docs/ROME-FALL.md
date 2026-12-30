@@ -63,8 +63,13 @@ Amida and Edessa fall outside at 118 and come back at 165.
     469, Aquitania 418, Narbonensis 462, Lugdunensis 475, Germania Superior 406, Germania
     Inferior 459, Pannonia Superior 433, Pannonia Inferior 441, and Italy with its islands and
     the Alpine provinces in 476.
-  - **Still Roman in 476**: the Eastern provinces, plus Dalmatia (Nepos to 480) and Belgica
-    (Syagrius to 486).
+  - **Still Roman in 476**: the Eastern provinces, plus Dalmatia (Nepos to 480).
+  - **Mixed control from 461**: Belgica. Northern Gaul came loose from the central Roman
+    government in 461; the Salian Franks held the north from Tournai while Aegidius and then
+    Syagrius held a Roman enclave at Soissons until 486. From 461 the polygon is drawn with the
+    dense uncertainty hatch and its area is counted apart from the sure subtotal, in the card and
+    in the donut. Sources: Britannica "Clovis I"; 1911 Britannica "Clovis"; Wikipedia "Childeric I"
+    and "Kingdom of Soissons" (which also records that the enclave's extent is disputed).
 - `public/data/provinces.geojson` — the outlines, the same file the rise story draws. The fall
   adds only the dates and the colours; no geometry is duplicated.
 - `public/data/rome-fall/fall-territory.v1.geojson` — the earlier nine stage outlines. No longer
@@ -88,15 +93,18 @@ Amida and Edessa fall outside at 118 and come back at 165.
 4. **One known approximation.** The Agri Decumates east of the Rhine were gone about 260 but
    sit inside the Germania Superior polygon, which stays until the Rhine frontier breaks in 406.
    Splitting them would need a new hand-drawn cut; the About popup says it in words instead.
-5. **Territory colours** are by the period in which a province was lost, warm for the early
+5. **Mixed control is hatched, not coloured.** Where a province's control is genuinely split the
+   map does not pick a side: Belgica is hatched from 461 and its area is reported apart from the
+   sure subtotal. No new boundary is invented for the Roman enclave, because the sources give none.
+6. **Territory colours** are by the period in which a province was lost, warm for the early
    losses and cooling towards the end, with the provinces still Roman in 476 in the East's blue.
    They are not by conqueror: the fall story is not about conquest.
-6. **No roads layer.** The rise story's road composite is clipped to its own dated borders;
+7. **No roads layer.** The rise story's road composite is clipped to its own dated borders;
    showing it here would put roads outside the territory held. The layer switch is present but
    empty, and the About popup says roads are not part of this story yet.
-7. **Area totals** are computed from the drawn outlines with an equal-area projection, so they
+8. **Area totals** are computed from the drawn outlines with an equal-area projection, so they
    are as approximate as the outlines.
-8. **Aqueducts, cities and the 3D city views** are the same data as the rise story. The cities
+9. **Aqueducts, cities and the 3D city views** are the same data as the rise story. The cities
    and their monuments are earlier than the fall years shown; they are context, not evidence of
    what stood in 476.
 
