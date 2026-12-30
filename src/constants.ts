@@ -78,6 +78,15 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Empire: "#9a6a5c",
   West: "#a9766a",
   East: "#6f7f9a",
+  // The fall map's province colours: the period in which the province was lost,
+  // warm for the early losses and cooling towards the end, with the provinces
+  // still Roman in 476 in green.
+  "Lost 117–235": "#c9a06b",
+  "Lost 235–284": "#8f4a34",
+  "Lost 284–376": "#b08f6f",
+  "Lost 376–410": "#8e6f92",
+  "Lost 410–476": "#a9766a",
+  "Still Roman in 476": "#6f7f9a",
   Nerva: "#3896c4",
   Vespasian: "#466f9d",
   Rome: "#7c979d",

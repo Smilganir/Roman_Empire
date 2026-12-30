@@ -257,6 +257,7 @@ export function Donut<Key extends string>({
   onSlice,
   format,
   centerToggle,
+  hideLabels,
 }: {
   slices: { key: Key; label: string; value: number; color: string; labelColor?: string; hatchArea?: HatchAreas; inert?: boolean }[];
   center: string;
@@ -266,6 +267,9 @@ export function Donut<Key extends string>({
   onSlice: (key: Key) => void;
   format: (n: number) => string;
   centerToggle?: { label: string; pressed: boolean; onClick: () => void };
+  /** The rise story prints a label per slice; a donut with more slices than
+   *  slots (the fall's five loss periods) uses its own key instead. */
+  hideLabels?: boolean;
 }) {
   const scale = finalTotal || 1;
   const current = slices.reduce((sum, slice) => sum + slice.value, 0);
@@ -352,7 +356,7 @@ export function Donut<Key extends string>({
         <button type="button" className="donut-center-toggle" aria-label={centerToggle.label}
           aria-pressed={centerToggle.pressed} onClick={centerToggle.onClick} />
       )}
-      {labels.map((s) => (
+      {!hideLabels && labels.map((s) => (
         <button
           key={s.key}
           type="button"
