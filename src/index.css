@@ -1926,6 +1926,9 @@ select {
   .city-view .reign-bar-slot { display: none; }
   .city-view .succession-toggle,
   .city-view .track-label { top: 44px; }
+  /* The year pin's drop line is sized for the full timeline; in the compact one
+     it would run past the rail and into the search field, so it stops short. */
+  .city-view .axis-pin { --pin-drop: 84px; }
 
   .map-viewport {
     display: grid;
