@@ -27,6 +27,7 @@ export default function App() {
   const lateGap = useLateGap(year);
   const [citySearchSelection, setCitySearchSelection] = useState<{ city: City } | null>(null);
   const [datedScene, setDatedScene] = useState(false);
+  const [cityView, setCityView] = useState(false);
   const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
     if (!data) return [];
@@ -164,7 +165,7 @@ export default function App() {
   </>;
 
   return (
-    <div className="app-shell">
+    <div className={cityView ? "app-shell city-view" : "app-shell"}>
       <div className="dash-fit">
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
@@ -249,6 +250,7 @@ export default function App() {
                 empGroup={empGroup}
                 citySearchSelection={citySearchSelection}
                 onDatedScene={setDatedScene}
+                onCityView={setCityView}
                 onAqueductYears={setAqueductYears}
                 onHoverEvent={mapTip.onHoverEvent}
                 onHoverCity={mapTip.onHoverCity}
