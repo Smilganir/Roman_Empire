@@ -1890,6 +1890,12 @@ export default function EmpireMap({
           {" "}<a href="https://pompeiisites.org/en/archaeological-park-of-pompeii/press-kit/" target="_blank" rel="noreferrer">Source</a>
         </div>
       )}
+      {active3D && identity === "Hierosolyma" && year >= 70 && (
+        <div className="city3d-note" role="note">
+          Jerusalem was taken and destroyed in AD 70, so the city is drawn as ruins here. The Legio X Fretensis camp is an approximate site: no remains of it are securely identified and its extent is still debated.
+          {" "}<a href="https://www.cambridge.org/core/books/rome-an-empire-of-many-nations/camp-of-the-legion-x-fretensis-and-the-starting-point-of-aelia-capitolina/AF8DA85224D4C1F7AC1A180A2CA7B3E3" target="_blank" rel="noreferrer">Source</a>
+        </div>
+      )}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
         {/* On a phone this line runs across the bottom of the map. It folds behind
             a small Credits button there and stays open on wider screens. */}
