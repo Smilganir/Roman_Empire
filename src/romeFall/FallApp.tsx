@@ -9,6 +9,8 @@ import { asset, establishmentLabel, yearDisplay } from "../constants";
 import type { City, Highlight, ProvinceProps } from "../types";
 import Timeline from "../Timeline";
 import { FALL_EMPEROR_ROWS, FALL_MAP_EVENTS, FALL_TIMELINE_CONFIG, FALL_TIMELINE_ROWS } from "./fallTimeline";
+import FallAreaPie, { type FallRegion } from "./FallAreaPie";
+import { SizeLegend } from "../Charts";
 import "./fall.css";
 import {
   FALL_EVENTS,
@@ -39,6 +41,8 @@ interface StageProps {
 const EMPTY_ROADS: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 /** The fall story attributes no conquest polygons, so no ruler bar claims one. */
 const FALL_NO_CONQUERORS: ReadonlySet<string> = new Set();
+/** The published AD 117 outline: the fall's reference area, as the rise uses AD 117. */
+const FALL_117_KM2 = 4_881_193;
 
 /** The stage's own key (empire/west/east) drives its era colour; the display
  *  region in the data file is capitalised, so the key is what we key on. */
@@ -325,6 +329,20 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                   {stage.kind === "sourced" ? "Sourced outline" : "Schematic outline"} · {stage.note}
                 </div>
               </div>
+
+              <div className="pies fall-pies">
+                <div className="pies-cards">
+                  <FallAreaPie
+                    regions={visibleAreas.regions}
+                    total={visibleAreas.total}
+                    finalTotal={FALL_117_KM2}
+                    selected={(highlight.dimEmperor as FallRegion) ?? null}
+                    onRegion={(region) => setHighlight((h) => ({ ...h, dimEmperor: region, emperor: null }))}
+                  />
+                </div>
+              </div>
+
+              <div className="fall-size-legend"><SizeLegend /></div>
 
               <div className="attr">
                 © <a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>

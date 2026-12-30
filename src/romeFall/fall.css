@@ -334,3 +334,28 @@
   .fall-switch-top { display: none; }
   .fall-switch-foot { display: inline-block; margin-left: 8px; font-size: 10px; padding: 2px 7px; }
 }
+
+/* The territory donut sits in the map's lower left corner, the stage card's
+   mirror, and becomes a normal block under the map on a phone. */
+.map-stage .fall-pies {
+  position: absolute;
+  left: 14px;
+  bottom: 34px;
+  z-index: 4;
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .map-stage .fall-pies { position: static; margin: 8px 10px 0; }
+}
+
+/* The city-size legend stacks above the stage card, out of its way. */
+.map-stage .fall-size-legend {
+  position: absolute;
+  right: 14px;
+  bottom: 200px;
+  z-index: 4;
+}
+@media (max-width: 900px) {
+  .map-stage .fall-size-legend { position: static; margin: 8px 10px 0; }
+}
