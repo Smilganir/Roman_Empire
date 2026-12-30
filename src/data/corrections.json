@@ -12291,7 +12291,10 @@
     {
       "id": "city.Aelia Capitolina.startDate",
       "dataset": "cities",
-      "match": {"ancient": "Hierosolyma", "modern": "Jerusalem"},
+      "match": {
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
+      },
       "field": "startDate",
       "oldValue": -40,
       "newValue": -323,
@@ -12667,7 +12670,10 @@
     {
       "id": "city.Adranum.13.13773.province",
       "dataset": "cities",
-      "match": {"ancient": "Adranum", "lat": 37.667},
+      "match": {
+        "ancient": "Adranum",
+        "lat": 37.667
+      },
       "field": "province",
       "oldValue": "Silicia",
       "newValue": "Sicilia",
@@ -13181,7 +13187,10 @@
     {
       "id": "city.Aelia Capitolina.35.235357.startDateLabel",
       "dataset": "cities",
-      "match": {"ancient": "Hierosolyma", "modern": "Jerusalem"},
+      "match": {
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
+      },
       "field": "startDateLabel",
       "oldValue": null,
       "newValue": "Start date (earliest documented)",
@@ -13803,6 +13812,19 @@
       "newValue": "Start date (earliest documented)",
       "source": "https://fr.wikipedia.org/wiki/Clermont-Ferrand",
       "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Hierosolyma.ruinFrom",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
+      },
+      "field": "ruinFrom",
+      "oldValue": null,
+      "newValue": 70,
+      "source": "https://www.cambridge.org/core/books/rome-an-empire-of-many-nations/camp-of-the-legion-x-fretensis-and-the-starting-point-of-aelia-capitolina/AF8DA85224D4C1F7AC1A180A2CA7B3E3",
+      "note": "Jerusalem was taken and destroyed in AD 70; the site stays on the map as ruins, since the colony of Aelia Capitolina came only in AD 130, outside this timeline. Nir, 2026-12-30: the city card carries the destruction date."
     }
   ]
 }
