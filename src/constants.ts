@@ -151,6 +151,17 @@ export const DYNASTY_MARKERS = [
   { year: 96, label: "96 AD" },
 ];
 
+/**
+ * The span the story covers, printed under the title. The fall story passes its
+ * own span, so the label is always built from data rather than baked artwork.
+ */
+export const STORY_SPAN = { from: YEAR_VALUES[0], to: YEAR_VALUES[YEAR_VALUES.length - 1] };
+
+export function establishmentLabel(from: number, to: number): string {
+  const edge = (year: number) => `${Math.abs(Math.trunc(year))}${year > 0 ? "AD" : "BC"}`;
+  return `${edge(from)}-${edge(to)}`;
+}
+
 export function yearDisplay(year: number): string {
   return year > 0 ? `${year} AD` : `${-Math.trunc(year)} BC`;
 }
