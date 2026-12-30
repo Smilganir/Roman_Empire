@@ -1,6 +1,6 @@
 import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
 import { CITY_PILOTS } from "./centralCities";
-import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap, SymbolLayerSpecification } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
 import { cityWaterMask, cityWaterLineMask, cityWaterCrossings, cityWaterPoints } from "./cityWater";
@@ -451,7 +451,8 @@ function filtersForYear(name: string, year: number, modelReady = false) {
     outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
-    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]]] as FilterSpecification,
+    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "clampAnchor"]]] as FilterSpecification,
+    clampedLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["has", "clampAnchor"]] as FilterSpecification,
     activeKey: active.join("|"),
   };
 }
@@ -459,6 +460,9 @@ function filtersForYear(name: string, year: number, modelReady = false) {
 const modelLayer = "city3d-colosseum-model";
 const modelState = new WeakMap<MapLibreMap, { year: number; ready: boolean }>();
 const chronologicalFilterVersions = new WeakMap<MapLibreMap, Map<string, string>>();
+/** The label features as generated, before the edge clamp rewrites their anchors. */
+const labelBases = new WeakMap<MapLibreMap, globalThis.Map<string, GeoJSON.FeatureCollection>>();
+const labelSignatures = new WeakMap<MapLibreMap, globalThis.Map<string, string>>();
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   for (const base of aqueductLayerIds) {
     const id = sceneId(base, name);
@@ -496,7 +500,7 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   for (const [layer, filter] of Object.entries({
     "city3d-outline-fill": filters.outline, "city3d-outline": filters.outline,
     "city3d-track": filters.track, "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
-    "city3d-labels": filters.regularLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
+    "city3d-labels": filters.regularLabels, "city3d-labels-clamped": filters.clampedLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
   if (map.getLayer(blocks)) {
@@ -531,7 +535,7 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels", "city3d-bridge"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
@@ -585,6 +589,7 @@ function clearColosseum(map: MapLibreMap) {
 export function removeSceneLayers(map: MapLibreMap, name: string) {
   if (name === "Roma") clearColosseum(map);
   chronologicalFilterVersions.get(map)?.delete(name);
+  labelSignatures.get(map)?.delete(name);
   for (const base of sceneLayerIds) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.removeLayer(id);
@@ -793,6 +798,9 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   add("city3d-labels", scene.labels);
+  const bases = labelBases.get(map) ?? new globalThis.Map<string, GeoJSON.FeatureCollection>();
+  bases.set(scene.name, scene.labels);
+  labelBases.set(map, bases);
   addLayer({
     id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 10.3,
     filter: byYear.labels,
@@ -836,8 +844,76 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-halo-width": 1.6,
     },
   });
+  const labelLayout = {
+    "text-field": ["get", "name"],
+    "text-font": ["Noto Sans Bold"],
+    "text-size": ["interpolate", ["linear"], ["zoom"], 12.2, 10, 16, 12],
+    "text-max-width": 7,
+    "text-padding": scene.name === "Hierosolyma" ? 3 : scene.streets ? 4 : 10,
+    "text-allow-overlap": false,
+    "text-ignore-placement": false,
+    "text-optional": true,
+    "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
+  } as Record<string, unknown>;
+  // Same label, same style: this copy differs only in taking an explicit anchor,
+  // used for the labels clampCityLabels moves back inside the canvas edge.
+  addLayer({
+    id: id("city3d-labels-clamped"),
+    type: "symbol",
+    source: id("city3d-labels"),
+    filter: byYear.clampedLabels,
+    layout: {
+      ...labelLayout,
+      "text-anchor": ["get", "clampAnchor"],
+      "text-offset": ["match", ["get", "clampAnchor"], "left", ["literal", [0.6, 0]], "right", ["literal", [-0.6, 0]],
+        "top", ["literal", [0, 0.6]], ["literal", [0, -0.6]]],
+    } as unknown as SymbolLayerSpecification["layout"],
+    paint: {
+      "text-color": "#3b2d1c",
+      "text-halo-color": "#fffaf0",
+      "text-halo-width": 1.6,
+    },
+  });
   setMonumentYear(map, scene.name, year);
 }
+/** MapLibre clips symbol text at the canvas edge instead of moving it, so a label
+ * whose anchor point sits close to a phone-sized edge loses its first or last
+ * letters. Labels that close to an edge take an explicit anchor that points the
+ * text back into the map; the rest keep the collision-aware variable anchor. */
+export function clampCityLabels(map: MapLibreMap, name: string) {
+  const source = map.getSource(sceneId("city3d-labels", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  const base = labelBases.get(map)?.get(name);
+  if (!source || !base) return;
+  const canvas = map.getCanvas();
+  const width = canvas.clientWidth || canvas.width;
+  const height = canvas.clientHeight || canvas.height;
+  const edges: string[] = [];
+  const features = base.features.map(feature => {
+    const properties: Record<string, unknown> = { ...(feature.properties ?? {}) };
+    delete properties.clampAnchor;
+    const geometry = feature.geometry;
+    if (!properties.labelSide && geometry.type === "Point") {
+      const point = map.project(geometry.coordinates as [number, number]);
+      // City labels run 10-12px, wrap at 7em, and sit 0.6em off the marker.
+      const size = 11;
+      const half = Math.min(7 * size, String(properties.name ?? "").length * size * 0.62) / 2 + size * 1.6;
+      const edge = point.x < half ? "left" : point.x > width - half ? "right"
+        : point.y < 26 ? "top" : point.y > height - 26 ? "bottom" : null;
+      if (edge) {
+        properties.clampAnchor = edge;
+        edges.push(`${properties.monumentId}:${edge}`);
+      }
+    }
+    return { ...feature, properties };
+  });
+  const signature = `${Math.round(width)}x${Math.round(height)}|${edges.join(",")}`;
+  const signatures = labelSignatures.get(map) ?? new globalThis.Map<string, string>();
+  labelSignatures.set(map, signatures);
+  if (signatures.get(name) === signature) return;
+  signatures.set(name, signature);
+  source.setData({ type: "FeatureCollection", features });
+}
+
 // Reuse the basemap's mapped modern water for every reconstruction. This is an
 // illustration mask, not a claim about ancient shorelines or river courses.
 export function visibleCityWaterMask(map: MapLibreMap) {
