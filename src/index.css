@@ -84,7 +84,10 @@ select {
   padding: 4px 18px 6px;
   text-align: center;
   pointer-events: none;
-  background: #f1f1f1;
+  /* The band carries the frame margin's own grey (#ebebeb) so it reads as the
+     same surface as the margins around the map and the timeline, exactly as the
+     frame artwork has always had it below the title. */
+  background: #ebebeb;
 }
 .site-title {
   margin: 0;
@@ -1828,7 +1831,7 @@ select {
      keeps the portraits, the bars and the chapter medals only. */
   .timeline-fall .reign-name,
   .timeline-fall .track-label { display: none; }
-  .site-header { padding: 3px 8px 4px; gap: 1px; }
+  .site-header { padding: 3px 8px 4px; gap: 1px; background: #f1f1f1; }
   /* Phone scale: the desktop carve shadow blurs into mud at 16px, so the shadow
      here is tight and light and the type sits a step larger. */
   .site-title {
