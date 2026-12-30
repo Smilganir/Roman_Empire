@@ -5,7 +5,7 @@ import CityCatalogue, { cityCatalogueName } from "../CityCatalogue";
 import { VizTooltip } from "../VizTooltip";
 import { useMapTip } from "../useMapTip";
 import { applyCorrections } from "../applyCorrections";
-import { asset, yearDisplay } from "../constants";
+import { asset, establishmentLabel, yearDisplay } from "../constants";
 import type { City, Highlight, ProvinceProps } from "../types";
 import Timeline from "../Timeline";
 import { FALL_EMPEROR_ROWS, FALL_MAP_EVENTS, FALL_TIMELINE_CONFIG, FALL_TIMELINE_ROWS } from "./fallTimeline";
@@ -216,6 +216,10 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
         <div className="dash">
           <img className="dash-bg" src={asset("images/frame-background-fall.png")} alt="" />
           <div className="dash-inner">
+            <header className="site-header">
+              <h1 className="site-title">Roman Empire</h1>
+              <p className="site-subtitle">The fall of Rome · {establishmentLabel(FALL_FIRST_YEAR, FALL_LAST_YEAR)}</p>
+            </header>
             <div className="top-bar">
               <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setInfoOpen(true)}>
                 <img src={asset("images/i-button.png")} alt="" />
