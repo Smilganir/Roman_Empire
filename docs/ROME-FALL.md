@@ -14,7 +14,8 @@ stays on the map.
   emperors sit on the upper half of the reign track and the Eastern ones below it.
 - 50 map events with dates and places.
 - A one-line note on every reign, shown when a reign bar is hovered or tapped.
-- Eight dated territory stages: 117, 118, 165, 300, 395 (West and East), 410, 439, 476.
+- A territory map of the 53 provinces of the AD 117 extent, each coloured by the period in which
+  it was lost and each dropping off the map in that year (Nir's plan, 30.12.2026).
 
 ## How much material there is (assessment)
 
@@ -39,30 +40,36 @@ Amida and Edessa fall outside at 118 and come back at 165.
 
 **Territory.** The real constraint. The Ancient World Mapping Center, which supplies the
   rise story's borders, publishes dated outlines only for 60 BC, 117 and 200. There is no
-  published outline for 118, 165, 271, 395 or 476 in that dataset. Those stages had to be
-  built by cutting the published outlines along documented boundaries: 118 from the AD 117
-  outline, 165 and everything after it from the AD 200 extent. They are labelled schematic in
-  the app, the app says so in the About popup, and a schematic stage's area is printed as
-  approximate (≈2.2M km²) because the last digits of a hand-drawn cut mean nothing. Only AD 117
-  is a published outline printed exactly.
+  published outline for any later year in that dataset. The map therefore does not try to draw a
+  dated frontier: it draws the provinces of the AD 117 extent, colours each by the period in
+  which it was lost, and removes it in that year. The province outlines are the rise story's own
+  reconstruction from the AWMC extents, so every area is printed as approximate (≈4.9M km² at
+  117) rather than as a measured figure.
 - **Busts.** The rise story's busts come from Nir's Tableau workbook and stop at Trajan, so the
   fall story has no portrait row. Reign bars and period colours carry the timeline instead.
   Adding ~75 portraits would need a new image pipeline and a licence review per image.
 
 ## Data and method
 
-- `public/data/rome-fall/fall-territory.v1.geojson` — seven polygons (six stages; 395 has a
-  Western and an Eastern part).
-  - **117** and **200**: the published AWMC extents, repaired and dissolved, exactly as the
-    rise story uses them.
-  - **300**: the AD 200 extent minus Dacia (north of the Danube) and the Agri Decumates.
-  - **395**: the 300 extent cut West/East along the documented division — Singidunum on the
-    Danube, down to the Adriatic, then the Tripolitania boundary in Africa.
-  - **410**: the Western part without Britain.
-  - **439**: the Western part without Britain or its African provinces.
-  - **476**: the Eastern part, unchanged.
-  - Geometry simplified to 0.004° for the web; areas recomputed after simplification.
-- `src/romeFall/fallData.ts` — chapters, emperors, events, stages.
+- `public/data/rome-fall/province-fate.v1.json` — the province dates. One row per province of
+  the AD 117 extent: the period it belongs to, the year it left the empire, and a one-line note.
+  Fifty-three provinces in six groups:
+  - **Lost 117–235**: Armenia Mesopotamia, given up by Hadrian in 118.
+  - **Lost 235–284**: Dacia, abandoned in 271.
+  - **Lost 284–376**: nothing. The chapter restores rather than loses, and the card says so.
+  - **Lost 376–410**: Britannia, 410.
+  - **Lost 410–476**: Africa Proconsularis 439, Numidia 435, Mauretania Caesariensis 435,
+    Mauretania Tingitana 429, Sardinia et Corsica 456, Tarraconensis and Baetica 472, Lusitania
+    469, Aquitania 418, Narbonensis 462, Lugdunensis 475, Germania Superior 406, Germania
+    Inferior 459, Pannonia Superior 433, Pannonia Inferior 441, and Italy with its islands and
+    the Alpine provinces in 476.
+  - **Still Roman in 476**: the Eastern provinces, plus Dalmatia (Nepos to 480) and Belgica
+    (Syagrius to 486).
+- `public/data/provinces.geojson` — the outlines, the same file the rise story draws. The fall
+  adds only the dates and the colours; no geometry is duplicated.
+- `public/data/rome-fall/fall-territory.v1.geojson` — the earlier nine stage outlines. No longer
+  drawn by the app; kept until the fate map is accepted.
+- `src/romeFall/fallData.ts` — chapters, emperors, events.
 - `src/romeFall/FallTimeline.tsx`, `FallApp.tsx`, `fall.css` — the fall view.
 - `src/App.tsx` — one switch: the fall view is the default on this branch, with a button back
   to the rise story.
@@ -75,12 +82,15 @@ Amida and Edessa fall outside at 118 and come back at 165.
    visible. The map does not draw Odoacer's kingdom or the other successor states as Roman.
 2. **Chapter 3 runs 284–376**, not 284–337, to bridge the gap noted in the plan; the East/West
    division of 364 is an event, not a border change.
-3. **Schematic cuts.** Dacia, the Agri Decumates, the 395 line and the 439 African loss are
-   drawn by hand from documented boundaries. They are marked "schematic" in the stage card.
-4. **Britain** is drawn as Roman until 410, when it drops out of the Western stage (a
-   hand-drawn cut around the island), and the African provinces drop at 439.
-5. **Territory colours** are by era (Empire, West, East), not by conqueror: the fall story is
-   not about conquest.
+3. **Province granularity.** A province leaves the map whole, in one year. Where a province
+   went piecemeal the year is the conventional end of Roman rule there, not a single treaty:
+   the Spanish provinces 469–472, Gaul 406–475, Pannonia 433 and 441, Africa 435–439.
+4. **One known approximation.** The Agri Decumates east of the Rhine were gone about 260 but
+   sit inside the Germania Superior polygon, which stays until the Rhine frontier breaks in 406.
+   Splitting them would need a new hand-drawn cut; the About popup says it in words instead.
+5. **Territory colours** are by the period in which a province was lost, warm for the early
+   losses and cooling towards the end, with the provinces still Roman in 476 in the East's blue.
+   They are not by conqueror: the fall story is not about conquest.
 6. **No roads layer.** The rise story's road composite is clipped to its own dated borders;
    showing it here would put roads outside the territory held. The layer switch is present but
    empty, and the About popup says roads are not part of this story yet.
