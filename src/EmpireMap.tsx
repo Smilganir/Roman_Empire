@@ -818,6 +818,9 @@ export default function EmpireMap({
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
+          // The water mask may already be known from an earlier scene: apply it now
+          // rather than leaving this city's blocks on the sea until the next idle.
+          applyWaterMask();
         } catch {
           layers.removeSceneLayers(map!, name);
           failed.add(name);
@@ -1031,6 +1034,13 @@ export default function EmpireMap({
       }
     };
     map.on("idle", applyWaterMask);
+    // The basemap's water polygons arrive with its own tiles. A city mounted before
+    // they load would keep its blocks over the sea until something else made the map
+    // idle again, so re-run the mask the moment the source reports itself loaded.
+    const handleSourceData = (event: { sourceId?: string; isSourceLoaded?: boolean }) => {
+      if (event.sourceId === "openmaptiles" && event.isSourceLoaded) applyWaterMask();
+    };
+    map.on("sourcedata", handleSourceData);
     // Labels are re-clamped whenever the camera settles: MapLibre clips text at
     // the canvas edge, so a phone view that pans puts a name half off-screen.
     const clampLabels = () => {
@@ -1044,6 +1054,7 @@ export default function EmpireMap({
     return () => {
       alive = false;
       map.off("idle", applyWaterMask);
+      map.off("sourcedata", handleSourceData);
       map.off("idle", clampLabels);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
