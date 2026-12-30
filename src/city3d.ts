@@ -431,10 +431,25 @@ function addTimelineData(scene: CityScene) {
   };
   const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
   const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
-  const reserves = [...scene.landmarks.features, ...contextReserves, ...siteReserves].map(bounds);
-  scene.buildings.features = scene.buildings.features.filter(feature => {
+  const reserveFeatures = [...scene.landmarks.features, ...contextReserves, ...siteReserves];
+  const reserves = reserveFeatures.map(feature => ({
+    box: bounds(feature),
+    // The year the reserving monument appears: before it, the space it will
+    // occupy is still ordinary city.
+    from: (CITY_MONUMENTS[scene.name] ?? []).find(entry => entry.id === String(feature.properties?.monumentId ?? ""))?.from ?? Infinity,
+  }));
+  scene.buildings.features = scene.buildings.features.flatMap(feature => {
     const [w,s,e,n] = bounds(feature);
-    return !reserves.some(([x0,y0,x1,y1]) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+    const hit = reserves.find(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+    if (!hit) return [feature];
+    // Jerusalem before AD 70: the platform precinct was not an empty field, so
+    // its blocks stay until the platform itself appears (AD 17 here) instead of
+    // leaving a hole in the middle of the city.
+    if (scene.name === "Hierosolyma" && Number.isFinite(hit.from)) {
+      const until = Math.min(Number(feature.properties?.until ?? Infinity), hit.from);
+      return [{ ...feature, properties: { ...feature.properties, until, precinct: true } }];
+    }
+    return [];
   });
 }
 
@@ -519,7 +534,9 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
     // tracks Pompeii's eruption.
     const ruined = year >= (ruinedFrom.get(name) ?? Infinity);
     map.setLayoutProperty(ruinFeet, "visibility", ruined ? "visible" : "none");
-    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year]]);
+    // Blocks that give way to a precinct (Jerusalem before AD 17) leave nothing
+    // behind: their ground is the platform, not a ruin field.
+    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year], ["!", ["has", "precinct"]]]);
   }
   // The legion's camp belongs to the ruined state for the same reason.
   for (const layer of ["city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label"]) {
