@@ -16,6 +16,15 @@ import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
 
+// Load timings for the city scene, kept in memory so a slow city can be profiled
+// from the page itself: window.__cityTimings[name] = { select, load, mount, ready }.
+type CityTiming = { select?: number; load?: number; mount?: number; ready?: number; buildings?: number; bytes?: number };
+const cityTimings: Record<string, CityTiming> = {};
+if (typeof window !== "undefined") (window as unknown as { __cityTimings: Record<string, CityTiming> }).__cityTimings = cityTimings;
+function timing(name: string): CityTiming {
+  return (cityTimings[name] ??= {});
+}
+
 const MOBILE_MAP_QUERY = "(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
 const LANDSCAPE_CAMERA_QUERY = "(max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
 const PORTRAIT_CAMERA_QUERY = "(max-width: 600px) and (orientation: portrait) and (pointer: coarse)";
@@ -492,6 +501,7 @@ export default function EmpireMap({
     monumentPopup.current?.remove();
     map.stop();
     if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
+    timing(city.ancient).select = Math.round(performance.now());
     const pilot = CITY_PILOTS[city.ancient];
     // Curated cameras need no geometry to start flying. Geometry only loads
     // once the camera is at its destination, via the normal city-scene queue.
@@ -780,7 +790,11 @@ export default function EmpireMap({
         lastPublished = onScreen;
         setScenes(onScreen);
       }
-      if (focus.current && mounted.has(focus.current.name)) setCityLoading(false);
+      if (focus.current && mounted.has(focus.current.name)) {
+        const record = timing(focus.current.name);
+        if (record.ready == null && record.select != null) record.ready = Math.round(performance.now() - record.select);
+        setCityLoading(false);
+      }
       setSceneStatus(visible.some((name) => failed.has(name)) ? "Some city details could not load" : "");
     }
 
@@ -795,7 +809,9 @@ export default function EmpireMap({
         prepared.delete(name);
         try {
           const ready = filtered.get(name) ?? scene.buildings;
+          const mountStarted = performance.now();
           layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
         } catch {
@@ -814,7 +830,10 @@ export default function EmpireMap({
       pending.add(name);
       try {
         layers ??= await import("./city3d");
+        const loadStarted = performance.now();
         const data = await layers.loadCityScene(name);
+        timing(name).load = Math.round(performance.now() - loadStarted);
+        timing(name).buildings = data?.buildings?.features.length ?? 0;
         if (!alive || !keep.has(name)) return;
         if (!data) throw new Error("City scene unavailable");
         prepared.set(name, data);
