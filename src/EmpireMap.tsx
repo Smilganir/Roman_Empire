@@ -1031,12 +1031,20 @@ export default function EmpireMap({
       }
     };
     map.on("idle", applyWaterMask);
+    // Labels are re-clamped whenever the camera settles: MapLibre clips text at
+    // the canvas edge, so a phone view that pans puts a name half off-screen.
+    const clampLabels = () => {
+      if (!layers || !mounted.size || map.isMoving()) return;
+      for (const name of visible) layers.clampCityLabels(map, name);
+    };
+    map.on("idle", clampLabels);
     refreshScene.current = update;
     map.on("move", handleMove);
     map.on("moveend", handleMoveEnd);
     return () => {
       alive = false;
       map.off("idle", applyWaterMask);
+      map.off("idle", clampLabels);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
       if (mounting != null) {
