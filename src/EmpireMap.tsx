@@ -196,6 +196,8 @@ interface Props {
   citySearchSelection: { city: City } | null;
   onDatedScene: (open: boolean) => void;
   onAqueductYears: (years: number[]) => void;
+  /** True while the map is showing a city scene, so the page can compact its chrome. */
+  onCityView?: (open: boolean) => void;
   onHoverEvent: (events: MapEvent[] | null, point?: MapTipPoint, trigger?: EventTipTrigger) => void;
   onHoverCity: (city: City | null, point?: MapTipPoint) => void;
   onDismissMapTip: () => void;
@@ -235,6 +237,7 @@ export default function EmpireMap({
   citySearchSelection,
   onDatedScene,
   onAqueductYears,
+  onCityView,
   onHoverEvent,
   onHoverCity,
   onDismissMapTip,
@@ -243,6 +246,7 @@ export default function EmpireMap({
   const [showReset, setShowReset] = useState(false);
   const [creditOpen, setCreditOpen] = useState(false);
   const [active3D, setActive3D] = useState(false);
+  useEffect(() => { onCityView?.(active3D); }, [active3D, onCityView]);
   const [sceneStatus, setSceneStatus] = useState("");
   // Pompeii has no standing monument at AD 117, so nothing on the map carries a
   // label for the buried site. A small tag tracks the site on screen instead.
