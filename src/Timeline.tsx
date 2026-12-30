@@ -45,21 +45,28 @@ const MOBILE_TIMELINE = "(max-width: 900px) and (any-pointer: coarse), (max-widt
 const BUST_WIDTH = 64;
 const BUST_GAP = 68;
 
-function placeBusts(emperors: Emperor[]) {
+function placeBusts(emperors: Emperor[], cfg: TimelineConfig) {
   const busts = emperors.flatMap((emperor) => {
-    const file = BUST_FILES[emperor.name];
+    const file = cfg.busts[emperor.name];
     if (!file || emperor.ruleStart == null || emperor.ruleEnd == null) return [];
-    const anchor = pct((emperor.ruleStart + emperor.ruleEnd) / 2) * REIGN_TRACK_WIDTH / 100;
+    const anchor = pctOf((emperor.ruleStart + emperor.ruleEnd) / 2, cfg.min, cfg.max) * REIGN_TRACK_WIDTH / 100;
     return [{ emperor, file, anchor }];
   }).sort((a, b) => a.anchor - b.anchor);
-  const ideals = busts.map(({ anchor }, i) => Math.max(
+  // A story with more rulers than the row can hold shows the longest reigns and
+  // folds the rest behind a count; the row never spills past the track.
+  const limit = cfg.maxBusts ?? Infinity;
+  const shown = busts.length > limit ? [...busts].sort((a, b) =>
+    (b.emperor.ruleEnd! - b.emperor.ruleStart!) - (a.emperor.ruleEnd! - a.emperor.ruleStart!)).slice(0, limit)
+    .sort((a, b) => a.anchor - b.anchor) : busts;
+  const ideals = shown.map(({ anchor }, i) => Math.max(
     BUST_WIDTH / 2 + i * BUST_GAP,
-    Math.min(REIGN_TRACK_WIDTH - BUST_WIDTH / 2 - (busts.length - 1 - i) * BUST_GAP, anchor),
+    Math.min(REIGN_TRACK_WIDTH - BUST_WIDTH / 2 - (shown.length - 1 - i) * BUST_GAP, anchor),
   ));
   const fromLeft = [...ideals], fromRight = [...ideals];
-  for (let i = 1; i < busts.length; i++) fromLeft[i] = Math.max(fromLeft[i], fromLeft[i - 1] + BUST_GAP);
-  for (let i = busts.length - 2; i >= 0; i--) fromRight[i] = Math.min(fromRight[i], fromRight[i + 1] - BUST_GAP);
-  return busts.map((b, i) => ({ ...b, center: (fromLeft[i] + fromRight[i]) / 2 }));
+  for (let i = 1; i < shown.length; i++) fromLeft[i] = Math.max(fromLeft[i], fromLeft[i - 1] + BUST_GAP);
+  for (let i = shown.length - 2; i >= 0; i--) fromRight[i] = Math.min(fromRight[i], fromRight[i + 1] - BUST_GAP);
+  const placed = shown.map((b, i) => ({ ...b, center: (fromLeft[i] + fromRight[i]) / 2 }));
+  return { placed, hidden: busts.length - shown.length };
 }
 
 const DYNASTIES = [
@@ -106,8 +113,43 @@ const AXIS_MARKS = [
   { year: 96, label: "96 AD" },
 ];
 
-function pct(year: number): number {
-  return ((year - RULE_MIN) / (RULE_MAX - RULE_MIN)) * 100;
+function pctOf(year: number, min: number, max: number): number {
+  return ((year - min) / (max - min)) * 100;
+}
+
+/** The story's timeline shape. The rise story uses these defaults; another
+ *  story passes its own so both share one component and one design system. */
+export interface TimelineConfig {
+  min: number;
+  max: number;
+  busts: Record<string, string>;
+  bustDir?: string;
+  /** Most busts the row can hold; the rest are counted, not drawn. */
+  maxBusts?: number;
+  eras: { order: string; year: number; roman: string; lines: string[] }[];
+  axisMarks: { year: number; label: string }[];
+  republicans?: ReadonlySet<string>;
+  /** Names drawn by a dedicated panel instead of a reign bar. */
+  panelNames?: ReadonlySet<string>;
+  /** Colour for a reign bar; defaults to the map's emperor palette. */
+  colorFor?: (name: string) => string;
+  /** A bar only earns its name on the track after this many years. */
+  nameMinYears?: number;
+  nameNudge?: Record<string, number>;
+  /** Lanes for overlapping reigns; 1 is the rise story's single band. */
+  lanes?: number;
+  trackLabels?: { text: string; year: number }[];
+  succession?: {
+    start: number;
+    end: number;
+    toggleYear: number;
+    toggleLabel: string;
+    title: string;
+    intro: string;
+    rows: { name: string; start: number; end: number; label: string; detail: string; rivalFrom?: number }[];
+  };
+  /** Adds the "no conquest attributed" tooltip row. */
+  territoryNote?: boolean;
 }
 
 interface TipState {
@@ -118,7 +160,33 @@ interface TipState {
   wide?: boolean;
 }
 
+/** The rise story keeps exactly the shape it shipped with. */
+const RISE_CONFIG: TimelineConfig = {
+  min: RULE_MIN,
+  max: RULE_MAX,
+  busts: BUST_FILES,
+  eras: DYNASTIES,
+  axisMarks: AXIS_MARKS,
+  republicans: REPUBLICANS,
+  panelNames: SUCCESSION_NAMES,
+  nameMinYears: 2,
+  nameNudge: { Vespasian: -8, Titus: 10 },
+  lanes: 1,
+  trackLabels: [{ text: "Late Republic · political and military leaders", year: RULE_MIN }, { text: "Roman emperors", year: -27 }],
+  territoryNote: true,
+  succession: {
+    start: SUCCESSION_START,
+    end: SUCCESSION_END,
+    toggleYear: 69,
+    toggleLabel: "Year of the Four Emperors",
+    title: "Year of the Four Emperors, 68–69 AD",
+    intro: "Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.",
+    rows: SUCCESSION.map((row) => ({ ...row })),
+  },
+};
+
 interface Props {
+  config?: TimelineConfig;
   year: number;
   arrowFocus: { year: number } | null;
   emperors: Emperor[];
@@ -133,6 +201,7 @@ interface Props {
 }
 
 export default function Timeline({
+  config,
   year,
   arrowFocus,
   emperors,
@@ -145,16 +214,40 @@ export default function Timeline({
   onEmperor,
   onDynasty,
 }: Props) {
+  const cfg = config ?? RISE_CONFIG;
+  const pct = (value: number) => pctOf(value, cfg.min, cfg.max);
+  const laneCount = cfg.lanes ?? 1;
   const scrollRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const axisRef = useRef<HTMLDivElement>(null);
   const [canFollow, setCanFollow] = useState(false);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
-  const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
+  const republicans = cfg.republicans ?? new Set<string>();
+  const panelNames = cfg.panelNames ?? new Set<string>();
+  const noMappedConquest = (name: string) => cfg.territoryNote
+    ? !republicans.has(name) && !mappedConquerors.has(name)
+    : false;
   // Ruler colors use the same palette as the map and ruler-area bars.
-  const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
-  const busts = useMemo(() => placeBusts(emperors), [emperors]);
+  const reignColor = (name: string) => cfg.colorFor
+    ? cfg.colorFor(name)
+    : noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
+  const { placed: busts, hidden: hiddenBusts } = useMemo(() => placeBusts(emperors, cfg), [emperors, cfg]);
+  // Overlapping reigns stack into lanes, so a story with co-emperors never
+  // hides one ruler under another.
+  const laneOf = useMemo(() => {
+    const lanes: number[] = new Array(laneCount).fill(-Infinity);
+    const map = new Map<string, number>();
+    for (const emperor of [...emperors].sort((a, b) => (a.ruleStart ?? 0) - (b.ruleStart ?? 0))) {
+      if (emperor.ruleStart == null) continue;
+      let lane = lanes.findIndex((end) => end <= emperor.ruleStart! + 0.001);
+      if (lane < 0) lane = lanes.indexOf(Math.min(...lanes));
+      lanes[lane] = emperor.ruleEnd ?? emperor.ruleStart;
+      map.set(emperor.name, lane);
+    }
+    return map;
+  }, [emperors, laneCount]);
+  const laneHeight = 18 / laneCount;
 
   const tickInfo = useMemo(() => {
     const map = new Map<number, { date: string; titles: Set<string> }>();
@@ -172,7 +265,7 @@ export default function Timeline({
     const byYear = new Map<number, Set<string>>();
     for (const event of mapEvents) {
       const y = event.eventYear;
-      if (y == null || !Number.isFinite(y) || y < RULE_MIN || y > RULE_MAX || event.lat == null || event.lon == null) continue;
+      if (y == null || !Number.isFinite(y) || y < cfg.min || y > cfg.max || event.lat == null || event.lon == null) continue;
       const titles = byYear.get(y) ?? new Set<string>();
       titles.add(event.event);
       byYear.set(y, titles);
@@ -235,9 +328,9 @@ export default function Timeline({
   // A selected era stays fully lit up to its end: the mask that fades the
   // timeline after the current year moves to the era boundary, and the era's
   // own medal and event dots read as active. The year pin itself does not move.
-  const activeIndex = highlight.dynastyOrder ? DYNASTIES.findIndex(d => d.order === highlight.dynastyOrder) : -1;
-  const activeEra = activeIndex >= 0 ? DYNASTIES[activeIndex] : undefined;
-  const activeEnd = activeEra ? (DYNASTIES[activeIndex + 1]?.year ?? RULE_MAX) : undefined;
+  const activeIndex = highlight.dynastyOrder ? cfg.eras.findIndex(d => d.order === highlight.dynastyOrder) : -1;
+  const activeEra = activeIndex >= 0 ? cfg.eras[activeIndex] : undefined;
+  const activeEnd = activeEra ? (cfg.eras[activeIndex + 1]?.year ?? cfg.max) : undefined;
   const activeStart = activeEra?.year;
   const cutX = activeEnd != null ? TRACK_INSET + REIGN_TRACK_WIDTH * pct(activeEnd) / 100 : cursorX;
   useLayoutEffect(() => {
@@ -265,15 +358,16 @@ export default function Timeline({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scroll.scrollTo({ left: board.offsetLeft + x - scroll.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
   }, [arrowFocus, canFollow]);
-  const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
-  const successionStyle = year < SUCCESSION_END
+  const succession = cfg.succession;
+  const quarterCut = succession ? Math.max(0, Math.min(100, ((year - succession.start) / (succession.end - succession.start)) * 100)) : 0;
+  const successionStyle = succession && year < succession.end
     ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
 
   return (
     <div className="timeline">
       <div ref={scrollRef} className="timeline-scroll" data-following={canFollow && !!arrowFocus}>
         <div className="timeline-scroll-rail"><div className="timeline-board" ref={boardRef}>
-          <div className="timeline-layers" style={year < RULE_MAX
+          <div className="timeline-layers" style={year < cfg.max
             ? { "--timeline-cut": `${cutX}px` } as CSSProperties : undefined}>
           <div
             className="timeline-track"
@@ -281,7 +375,7 @@ export default function Timeline({
             onClick={(ev) => {
               const rect = ev.currentTarget.getBoundingClientRect();
               const t = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
-              onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN), stepperYears));
+              onYear(nearestYear(cfg.min + t * (cfg.max - cfg.min), stepperYears));
             }}
           >
             <div className="axis-line" />
@@ -303,7 +397,7 @@ export default function Timeline({
                 <span
                   key={y}
                   className={`axis-tick${mapped ? " axis-tick-mapped" : ""}${activeStart != null
-                    ? (y < activeStart || y > (activeEnd ?? RULE_MAX) ? " tick-outside" : " tick-inside")
+                    ? (y < activeStart || y > (activeEnd ?? cfg.max) ? " tick-outside" : " tick-inside")
                     : ""}`}
                   style={{ left: `${pct(y)}%` }}
                   data-tick-year={y}
@@ -313,7 +407,7 @@ export default function Timeline({
                 </span>
               );
             })}
-            {AXIS_MARKS.map((m) => {
+            {cfg.axisMarks.map((m) => {
               const sample = emperors.find((e) => e.dynastyStart === m.year);
               const node = sample ? (
                 <>
@@ -333,7 +427,7 @@ export default function Timeline({
                 </span>
               );
             })}
-            {DYNASTIES.map((d) => {
+            {cfg.eras.map((d) => {
               // Only the dynasties after the selected one dim; earlier ones keep full strength.
               const dim =
                 highlight.dynastyOrder != null && d.order > highlight.dynastyOrder;
@@ -414,20 +508,20 @@ export default function Timeline({
                   onClick={() => onEmperor(e.name)}
                   {...hoverProps(bustTip, true, true)}
                 >
-                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" />
+                  <img className="reign-bust" src={asset(`${cfg.bustDir ?? "images/busts"}/${file}.png`)} alt="" />
                 </button>
               );
             })}
             <div className="reign-band" aria-hidden="true" />
             {emperors.map((e) => {
-              if (SUCCESSION_NAMES.has(e.name) || e.ruleStart == null || e.ruleEnd == null) return null;
+              if (panelNames.has(e.name) || e.ruleStart == null || e.ruleEnd == null) return null;
               const left = pct(e.ruleStart);
               const width = Math.max(0.4, pct(e.ruleEnd) - pct(e.ruleStart));
               const dim = Boolean(
                 ((highlight.dimEmperor ?? highlight.emperor) && (highlight.dimEmperor ?? highlight.emperor) !== e.name) ||
                   (highlight.dynastyOrder != null && e.dynastyOrder != null && e.dynastyOrder > highlight.dynastyOrder),
               );
-              const republican = REPUBLICANS.has(e.name);
+              const republican = republicans.has(e.name);
               const reignTip = republican ? (
                 <TipRows title={e.name} rows={[{ label: "Republican period shown:", value: e.rulingYearsLabel ?? "" }]} />
               ) : (
@@ -451,20 +545,20 @@ export default function Timeline({
                   key={`bar-${e.name}`}
                   type="button"
                   className={`reign reign-bar-slot${republican ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
-                  style={{ left: `${left}%`, width: `${width}%` }}
+                  style={{ left: `${left}%`, width: `${width}%`, top: 82 + (laneOf.get(e.name) ?? 0) * laneHeight, height: laneHeight }}
                   aria-label={e.name}
                   aria-pressed={highlight.emperor === e.name}
                   onClick={() => onEmperor(e.name)}
                 >
                   <span
-                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${!republican && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}`}
+                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${!republican && e.ruleEnd < cfg.max ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}`}
                     style={{ background: reignColor(e.name) }}
                     {...hoverProps(reignTip)}
                   />
-                  {e.ruleEnd - e.ruleStart >= 2 && (
+                  {e.ruleEnd - e.ruleStart >= (cfg.nameMinYears ?? 2) && (
                     <span className="reign-name" aria-hidden="true" style={{
                       top: 20,
-                      marginLeft: e.name === "Vespasian" ? -8 : e.name === "Titus" ? 10 : undefined,
+                      marginLeft: cfg.nameNudge?.[e.name],
                       pointerEvents: "none",
                     }}>
                       {e.name}
@@ -473,18 +567,24 @@ export default function Timeline({
                 </button>
               );
             })}
-            <span className="track-label republican-track">Late Republic · political and military leaders</span>
-            <span className="track-label imperial-track" style={{ left: `${pct(-27)}%` }}>Roman emperors</span>
-            <button
-              type="button"
-              className="succession-toggle"
-              style={{ left: `${pct(69)}%` }}
-              aria-controls="succession-panel"
-              aria-expanded={showSuccession}
-              onClick={() => setShowSuccession((open) => !open)}
-            >
-              Year of the Four Emperors {showSuccession ? "▴" : "▾"}
-            </button>
+            {cfg.trackLabels?.map((label, i) => (
+              <span key={label.text} className={`track-label ${i === 0 ? "republican-track" : "imperial-track"}`} style={{ left: `${pct(label.year)}%` }}>{label.text}</span>
+            ))}
+            {hiddenBusts > 0 && (
+              <span className="track-label reign-fold-note" style={{ right: 0, left: "auto", top: 134 }}>+{hiddenBusts} more rulers, portraits not drawn at this width</span>
+            )}
+            {succession && (
+              <button
+                type="button"
+                className="succession-toggle"
+                style={{ left: `${pct(succession.toggleYear)}%` }}
+                aria-controls="succession-panel"
+                aria-expanded={showSuccession}
+                onClick={() => setShowSuccession((open) => !open)}
+              >
+                {succession.toggleLabel} {showSuccession ? "▴" : "▾"}
+              </button>
+            )}
           </div>
           </div>
           <span
@@ -503,23 +603,23 @@ export default function Timeline({
           </span>
         </div></div>
       </div>
-      {showSuccession && (
-        <section id="succession-panel" className="succession-panel" style={successionStyle} aria-label="Roman succession, June 68 to December 69 AD">
+      {showSuccession && succession && (
+        <section id="succession-panel" className="succession-panel" style={successionStyle} aria-label={succession.title}>
           <div className="succession-heading">
-            <h2>Year of the Four Emperors, 68–69 AD</h2>
+            <h2>{succession.title}</h2>
             <button type="button" className="succession-close" aria-label="Close succession details" onClick={() => setShowSuccession(false)}>×</button>
           </div>
-          <p>Striped bars mark rival claims before recognition in Rome. The main imperial band begins Vespasian's rule at Senate recognition.</p>
+          <p>{succession.intro}</p>
           <div className="succession-axis" aria-hidden="true">
-            {[{ year: 68.43, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: 69.97, label: "Dec 69" }].map(({ year: date, label }, index) => (
-              <span key={date} className={date > year ? "timeline-future" : undefined} style={{ left: `${successionPct(date)}%`, transform: `translateX(${index === 0 ? 0 : index === 3 ? -100 : -50}%)` }}>{label}</span>
+            {[{ year: succession.start, label: "June 68" }, { year: 69, label: "Jan 69" }, { year: 69.5, label: "July 69" }, { year: succession.end, label: "Dec 69" }].map(({ year: date, label }, index) => (
+              <span key={date} className={date > year ? "timeline-future" : undefined} style={{ left: `${succession ? ((date - succession.start) / (succession.end - succession.start)) * 100 : 0}%`, transform: `translateX(${index === 0 ? 0 : index === 3 ? -100 : -50}%)` }}>{label}</span>
             ))}
           </div>
-          {SUCCESSION.map(({ name, start, end, label, detail }) => (
+          {succession.rows.map(({ name, start, end, label, detail, rivalFrom }) => (
             <div className="succession-row" key={name}>
               <b className={start > year ? "timeline-future" : undefined}>{name}</b> <span className={start > year ? "timeline-future" : undefined}>{label}</span>
               <div className="succession-rail" aria-hidden="true">
-                {name === "Vitellius" && <span className="rival" style={{ left: `${successionPct(69.01)}%`, width: `${successionPct(start) - successionPct(69.01)}%`, backgroundColor: reignColor(name) }} />}
+                {rivalFrom != null && <span className="rival" style={{ left: `${succession ? ((rivalFrom - succession.start) / (succession.end - succession.start)) * 100 : 0}%`, width: `${succession ? ((start - rivalFrom) / (succession.end - succession.start)) * 100 : 0}%`, backgroundColor: reignColor(name) }} />}
                 <span className={name === "Vespasian" ? "rival" : undefined} style={{ left: `${successionPct(start)}%`, width: `${successionPct(end) - successionPct(start)}%`, backgroundColor: reignColor(name) }} />
               </div>
               <small className={start > year ? "timeline-future" : undefined}>{detail}</small>
