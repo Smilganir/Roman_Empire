@@ -451,7 +451,7 @@ function filtersForYear(name: string, year: number, modelReady = false) {
     outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
-    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "clampAnchor"]]] as FilterSpecification,
+    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "clampAnchor"]], ["!", ["has", "clampHidden"]]] as FilterSpecification,
     clampedLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["has", "clampAnchor"]] as FilterSpecification,
     activeKey: active.join("|"),
   };
@@ -908,7 +908,12 @@ export function clampCityLabels(map: MapLibreMap, name: string) {
       const clamp = (ems: number) => Math.min(9, Math.max(0.6, ems));
       let anchor: string | null = null;
       let offset: [number, number] | null = null;
-      if (point.x < INSET.left + half) {
+      // A marker outside the canvas keeps no label at all: a name pinned to the
+      // edge reads as if the site were there. It returns when panned into view.
+      if (point.x < 0 || point.x > width || point.y < 0 || point.y > height) {
+        properties.clampHidden = true;
+        edges.push(`${properties.monumentId}:hidden`);
+      } else if (point.x < INSET.left + half) {
         anchor = "left"; offset = [clamp((INSET.left + 4 - point.x) / size), 0];
       } else if (point.x > width - INSET.right - half) {
         anchor = "right"; offset = [-clamp((point.x - width + INSET.right + 4) / size), 0];
