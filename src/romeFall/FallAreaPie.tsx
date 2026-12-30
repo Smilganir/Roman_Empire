@@ -1,54 +1,51 @@
 import { Donut } from "../Charts";
-import { EMPEROR_COLORS, formatAreaPie } from "../constants";
+import { formatAreaPie } from "../constants";
 
-export type FallRegion = "empire" | "west" | "east";
-
-const LABELS: Record<FallRegion, string> = { empire: "Empire", west: "West", east: "East" };
+export interface FallAreaRow {
+  label: string;
+  roman: string;
+  color: string;
+  areaKm2: number;
+}
 
 /**
  * The fall's territory card, the rise story's donut in the fall's terms: the
- * empire as one area up to 395, then the two halves side by side, in the same
- * era colours the map and the reign bars use.
+ * area still held this year, split by the period in which each part was lost,
+ * in the same colours the map and the stage card use.
  */
 export default function FallAreaPie({
-  regions,
+  rows,
   total,
   finalTotal,
   selected,
-  onRegion,
+  onRow,
 }: {
-  regions: { region: string; areaKm2: number }[];
+  rows: FallAreaRow[];
   total: number;
   finalTotal: number;
-  selected: FallRegion | null;
-  onRegion: (region: FallRegion | null) => void;
+  selected: string | null;
+  onRow: (label: string | null) => void;
 }) {
-  const slices = (["empire", "west", "east"] as FallRegion[])
-    .map((key) => ({
-      key,
-      label: LABELS[key],
-      value: regions.find((entry) => entry.region === key)?.areaKm2 ?? 0,
-      color: EMPEROR_COLORS[LABELS[key]] ?? "#a0a18f",
-    }))
-    .filter((slice) => slice.value > 0);
-  const explain = "Sum of the territory polygons shown for this year. Before 395 the empire is one area; after 395 the Western and Eastern empires are drawn separately. Areas are computed from the drawn outlines, so they are as approximate as the outlines: only 117 AD is a published AWMC outline, everything later is a hand-drawn cut.";
+  const slices = rows.map((row) => ({ key: row.label, label: row.label, value: row.areaKm2, color: row.color }));
+  const explain = "Sum of the province outlines still shown for this year, split by the period in which each province left the empire. The province outlines are the story's own reconstruction of the AD 117 extent, so the areas are approximate.";
   return (
     <div className="donut-card" data-territory-donut>
       <div>
         <h2>Territory area</h2>
-        <div className="donut-note" title={explain}>Sum of shown polygons</div>
+        <div className="donut-note" title={explain}>Still held, by period lost</div>
         <Donut
           finalTotal={finalTotal}
           summary={`${formatAreaPie(total)} square km of territory shown of ${formatAreaPie(finalTotal)} square km at AD 117. ${explain}`}
           slices={slices}
           center={`${formatAreaPie(total)}\nsq km`}
           highlightKey={selected}
-          onSlice={(key) => onRegion(selected === key ? null : key)}
+          onSlice={(key) => onRow(selected === key ? null : key)}
           format={formatAreaPie}
+          hideLabels
         />
         <div className="donut-foot">
           <span className="donut-foot-swatch" aria-hidden="true" />
-          <span>Select a part to dim the rest of the map</span>
+          <span>Each ring band is a period; the list on the map names them</span>
         </div>
       </div>
     </div>

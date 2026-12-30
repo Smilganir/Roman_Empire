@@ -5,11 +5,11 @@ import CityCatalogue, { cityCatalogueName } from "../CityCatalogue";
 import { VizTooltip } from "../VizTooltip";
 import { useMapTip } from "../useMapTip";
 import { applyCorrections } from "../applyCorrections";
-import { asset, establishmentLabel, yearDisplay } from "../constants";
+import { asset, EMPEROR_COLORS, establishmentLabel, provinceLabel, yearDisplay } from "../constants";
 import type { City, Highlight, ProvinceProps } from "../types";
 import Timeline from "../Timeline";
 import { FALL_EMPEROR_ROWS, FALL_MAP_EVENTS, FALL_TIMELINE_CONFIG, FALL_TIMELINE_ROWS } from "./fallTimeline";
-import FallAreaPie, { type FallRegion } from "./FallAreaPie";
+import FallAreaPie from "./FallAreaPie";
 import { SizeLegend } from "../Charts";
 import "./fall.css";
 import {
@@ -18,56 +18,37 @@ import {
   FALL_LAST_YEAR,
   FALL_YEARS,
   fallChapterFor,
-  fallStageFor,
 } from "./fallData";
 
-const STAGE_FILE = "data/rome-fall/fall-territory.v1.geojson";
-const ERA_COLORS: Record<string, string> = {
-  Empire: "#9a6a5c",
-  West: "#a9766a",
-  East: "#6f7f9a",
-};
+const PROVINCE_FILE = "data/provinces.geojson";
+const FATE_FILE = "data/rome-fall/province-fate.v1.json";
 
-interface StageProps {
-  stageYear: number;
-  stageKey: string;
-  region: "empire" | "west" | "east";
+/** One province of the AD 117 extent, with the period in which it left. */
+interface FateEntry {
   name: string;
-  kind: "sourced" | "schematic";
+  fate: string;
+  lost: number | null;
   note: string;
-  areaKm2: number;
+}
+
+interface FatePeriod {
+  id: string;
+  roman: string;
+  label: string;
+  chapter: string | null;
+}
+
+interface FateFile {
+  version: number;
+  note: string;
+  periods: FatePeriod[];
+  provinces: FateEntry[];
 }
 
 const EMPTY_ROADS: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 /** The fall story attributes no conquest polygons, so no ruler bar claims one. */
 const FALL_NO_CONQUERORS: ReadonlySet<string> = new Set();
-/** The published AD 117 outline: the fall's reference area, as the rise uses AD 117. */
-const FALL_117_KM2 = 4_881_193;
 
-/** The stage's own key (empire/west/east) drives its era colour; the display
- *  region in the data file is capitalised, so the key is what we key on. */
-function stageEmperor(stageKey: string): string {
-  const key = stageKey.toLowerCase();
-  return key === "west" ? "West" : key === "east" ? "East" : "Empire";
-}
-
-/** Each stage polygon stays on the map until its own successor begins. 395 has
- *  two parts with different successors, so the span is keyed by year and region
- *  rather than by position in the list. */
-const STAGE_UNTIL: Record<string, number | undefined> = {
-  "117:empire": 118,
-  "118:empire": 165,
-  "165:empire": 300,
-  "300:empire": 395,
-  "395:west": 410,
-  "395:east": 476,
-  "410:west": 439,
-  "439:west": 476,
-  "476:east": undefined,
-};
-
-/** A published outline is printed exactly; a schematic one is rounded, because
- *  the cut line is drawn by hand and the last digits mean nothing. */
 function areaText(km2: number, schematic: boolean): string {
   if (!schematic) return `${Math.round(km2).toLocaleString("en-US")} km²`;
   if (km2 >= 1_000_000) return `≈${(km2 / 1_000_000).toFixed(1)}M km²`;
@@ -75,12 +56,9 @@ function areaText(km2: number, schematic: boolean): string {
   return `≈${Math.round(km2 / 100) * 100} km²`;
 }
 
-function stageUntil(year: number, region: string): number | undefined {
-  return STAGE_UNTIL[`${year}:${region}`];
-}
-
 export default function FallApp({ onExit }: { onExit: () => void }) {
-  const [stages, setStages] = useState<GeoJSON.FeatureCollection<GeoJSON.Geometry, StageProps> | null>(null);
+  const [geo, setGeo] = useState<GeoJSON.FeatureCollection<GeoJSON.Geometry, { name: string; areaKm2: number }> | null>(null);
+  const [fate, setFate] = useState<FateFile | null>(null);
   const [cities, setCities] = useState<City[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<number>(FALL_FIRST_YEAR);
@@ -109,8 +87,12 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     const request = new AbortController();
     Promise.all([
-      fetch(asset(STAGE_FILE), { signal: request.signal }).then((response) => {
-        if (!response.ok) throw new Error("The territory stages could not load.");
+      fetch(asset(PROVINCE_FILE), { signal: request.signal }).then((response) => {
+        if (!response.ok) throw new Error("The province outlines could not load.");
+        return response.json();
+      }),
+      fetch(asset(FATE_FILE), { signal: request.signal }).then((response) => {
+        if (!response.ok) throw new Error("The province dates could not load.");
         return response.json();
       }),
       fetch(asset("data/cities.json"), { signal: request.signal }).then((response) => {
@@ -118,9 +100,10 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
         return response.json();
       }),
     ])
-      .then(([stageFile, cityList]) => {
+      .then(([provinceFile, fateFile, cityList]) => {
         if (request.signal.aborted) return;
-        setStages(stageFile as GeoJSON.FeatureCollection<GeoJSON.Geometry, StageProps>);
+        setGeo(provinceFile as GeoJSON.FeatureCollection<GeoJSON.Geometry, { name: string; areaKm2: number }>);
+        setFate(fateFile as FateFile);
         const patched = applyCorrections({
           provinces: { type: "FeatureCollection", features: [] } as never,
           roads: EMPTY_ROADS as never,
@@ -141,51 +124,65 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
     return () => request.abort();
   }, []);
 
+  /** Each province keeps the outline the rise story drew and takes its colour
+   *  from the period in which it left; it leaves the map in that period's year. */
   const provinces = useMemo(() => {
-    if (!stages) return null;
-    const features = stages.features.map((feature) => {
-      const props = feature.properties;
-      const emperor = stageEmperor(props.stageKey);
+    if (!geo || !fate) return null;
+    const byName = new Map(fate.provinces.map((entry) => [entry.name, entry]));
+    const periodLabel = new Map(fate.periods.map((period) => [period.id, period.label]));
+    const features = geo.features.map((feature) => {
+      const name = feature.properties.name;
+      const entry = byName.get(name);
       const provinceProps: ProvinceProps = {
-        name: "",
+        name,
         established: null,
-        cleanYear: props.stageYear,
-        emperor,
+        cleanYear: FALL_FIRST_YEAR,
+        emperor: entry ? periodLabel.get(entry.fate) ?? null : null,
         eventTitle: null,
         group: "Empire",
-        areaKm2: props.areaKm2,
-        displayLabel: "",
+        areaKm2: feature.properties.areaKm2,
+        displayLabel: provinceLabel(name),
         sourceScope: "rome-fall",
-        territoryVisibleUntil: stageUntil(props.stageYear, props.stageKey),
+        territoryVisibleUntil: entry?.lost ?? undefined,
       };
       return { type: "Feature" as const, geometry: feature.geometry, properties: provinceProps };
     });
     return { type: "FeatureCollection" as const, features };
-  }, [stages]);
+  }, [geo, fate]);
 
   const events = FALL_MAP_EVENTS;
 
-  const stage = fallStageFor(year);
   const chapter = fallChapterFor(year);
 
+  /** The whole extent at 117, the donut's full ring. */
+  const total117 = useMemo(
+    () => (geo ? geo.features.reduce((sum, feature) => sum + feature.properties.areaKm2, 0) : 0),
+    [geo],
+  );
+
+  /** What is still shown this year, and how much of it belongs to each period. */
   const visibleAreas = useMemo(() => {
-    if (!stages) return { total: 0, regions: [] as { region: string; areaKm2: number }[] };
-    const byRegion = new Map<string, number>();
+    if (!provinces || !fate) return { total: 0, rows: [] as { label: string; roman: string; color: string; areaKm2: number }[] };
+    const byPeriod = new Map<string, number>();
     let total = 0;
-    for (const feature of stages.features) {
+    for (const feature of provinces.features) {
       const props = feature.properties;
-      const until = stageUntil(props.stageYear, props.stageKey);
-      if (!(props.stageYear <= year && (until === undefined || year < until))) continue;
+      const until = props.territoryVisibleUntil;
+      if (props.cleanYear == null || !(props.cleanYear <= year && (until === undefined || year < until))) continue;
       total += props.areaKm2;
-      const key = props.stageKey.toLowerCase();
-      byRegion.set(key, (byRegion.get(key) ?? 0) + props.areaKm2);
+      const label = props.emperor ?? "";
+      byPeriod.set(label, (byPeriod.get(label) ?? 0) + props.areaKm2);
     }
-    const order = ["empire", "west", "east"];
-    const regions = [...byRegion.entries()]
-      .sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
-      .map(([region, areaKm2]) => ({ region, areaKm2 }));
-    return { total, regions };
-  }, [stages, year]);
+    const rows = fate.periods
+      .map((period) => ({
+        label: period.label,
+        roman: period.roman,
+        color: EMPEROR_COLORS[period.label] ?? "#a0a18f",
+        areaKm2: byPeriod.get(period.label) ?? 0,
+      }))
+      .filter((row) => row.areaKm2 > 0);
+    return { total, rows };
+  }, [provinces, fate, year]);
 
   const eventTitle = useMemo(() => {
     const past = [...FALL_EVENTS].filter((event) => event.year <= year).sort((a, b) => b.year - a.year);
@@ -316,28 +313,35 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
               </div>
 
               <div className="fall-stage-card" data-road-filter>
-                <h3>{stage.label} · {stage.name}</h3>
-                <div className="fall-area">{areaText(visibleAreas.total, stage.kind !== "sourced")}</div>
-                {visibleAreas.regions.map((entry) => (
-                  <div className="fall-region-row" key={entry.region}>
-                    <span className="fall-swatch" style={{ background: ERA_COLORS[entry.region === "west" ? "West" : entry.region === "east" ? "East" : "Empire"] }} />
-                    <span style={{ flex: 1, textTransform: "capitalize" }}>{entry.region === "empire" ? "empire" : entry.region}</span>
-                    <span>{stage.kind === "sourced" ? Math.round(entry.areaKm2).toLocaleString("en-US") : areaText(entry.areaKm2, true).replace(" km²", "")}</span>
-                  </div>
+                <h3>Held, by period lost</h3>
+                <div className="fall-area">{areaText(visibleAreas.total, true)}</div>
+                {visibleAreas.rows.map((row) => (
+                  <button
+                    type="button"
+                    className="fall-region-row"
+                    key={row.label}
+                    aria-pressed={highlight.dimEmperor === row.label}
+                    onClick={() => setHighlight((h) => ({ ...h, dimEmperor: h.dimEmperor === row.label ? null : row.label, emperor: null }))}
+                  >
+                    <span className="fall-swatch" style={{ background: row.color }} />
+                    <span style={{ flex: 1 }}>{row.roman ? `${row.roman} ${row.label}` : row.label}</span>
+                    <span>{areaText(row.areaKm2, true).replace(" km²", "")}</span>
+                  </button>
                 ))}
                 <div className="fall-note">
-                  {stage.kind === "sourced" ? "Sourced outline" : "Schematic outline"} · {stage.note}
+                  A province drops off the map in the year it left the empire. Nothing was lost in 284–376.
+                  Outlines are approximate; the dates are the documented ones.
                 </div>
               </div>
 
               <div className="pies fall-pies">
                 <div className="pies-cards">
                   <FallAreaPie
-                    regions={visibleAreas.regions}
+                    rows={visibleAreas.rows}
                     total={visibleAreas.total}
-                    finalTotal={FALL_117_KM2}
-                    selected={(highlight.dimEmperor as FallRegion) ?? null}
-                    onRegion={(region) => setHighlight((h) => ({ ...h, dimEmperor: region, emperor: null }))}
+                    finalTotal={total117}
+                    selected={highlight.dimEmperor ?? null}
+                    onRow={(label) => setHighlight((h) => ({ ...h, dimEmperor: label, emperor: null }))}
                   />
                 </div>
               </div>
@@ -410,23 +414,24 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                 the year arrows. Five chapters run from the High Empire to the end of the Western empire in 476; the
                 Eastern empire is still standing at the end.
               </p>
-              <h3>Borders and area</h3>
+              <h3>Borders, colour and area</h3>
               <p>
-                The AD 117 and AD 200 outlines are the published Ancient World Mapping Center extents, the same data
-                as the first story. One stage comes straight from them: 117, with the eastern provinces Trajan added.
-                Everything after it is those outlines cut along documented boundaries - the Euphrates frontier Hadrian
-                fell back to in 118, the Antonine frontier in Britain given up about 162, Dacia abandoned north of the
-                Danube, the Agri Decumates, the 395 division between West and East, and the African provinces lost to
-                the Vandals by 439. Those cuts are schematic and drawn by hand, not surveyed, so a schematic stage's
-                area is printed as approximate; only 117 is a published outline and printed exactly. Each stage says
-                which it is. Between the stages the empire lost
-                territory piece by piece, and the events layer carries those dates.
+                The map draws the provinces of the AD 117 extent, built from the published Ancient World Mapping
+                Center outlines and documented provincial boundaries. Each province is coloured by the period in
+                which it was lost, and it drops off the map in the year it left the empire: Mesopotamia given up by
+                Hadrian in 118, Dacia abandoned in 271, Britain in 410, the African provinces between 435 and 439,
+                Spain by 472, Gaul between 406 and 475, Pannonia to the Huns in the 430s and 440s, and Italy with the
+                Western empire in 476. Nothing was lost in 284-376: that chapter restores rather than loses. The
+                outlines are a reconstruction, not a survey, so every area is printed as approximate.
               </p>
               <h3>What is not shown</h3>
               <p>
                 The successor kingdoms inside the Western provinces are not drawn as territory: the map shows what
-                the empire still held, not who held it next. Britain drops out at 410 and the African provinces at
-                439, both by hand along the island and the Tripolitanian boundary. Area totals are computed from the
+                the empire still held, not who held it next. Where a province went piecemeal the year is the
+                conventional end of Roman rule there, not a single treaty. The Agri Decumates east of the Rhine were
+                gone about 260 but sit inside Germania Superior, which is shown until the Rhine frontier broke in 406.
+                Northern Gaul stayed Roman under Syagrius until 486 and Dalmatia under Julius Nepos until 480, both
+                after this story ends, so both are shown as still Roman in 476. Area totals are computed from the
                 drawn outlines, so they are as approximate as the outlines.
               </p>
               <h3>Portraits</h3>
@@ -444,7 +449,8 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                 Co-emperors and short usurpations overlap; a one-year bar is a reign of months.
               </p>
               <p>
-                <a href={asset("data/rome-fall/fall-territory.v1.geojson")} download>Territory stage data</a> ·
+                <a href={asset("data/rome-fall/province-fate.v1.json")} download>Province dates</a> ·
+                {" "}<a href={asset("data/provinces.geojson")} download>Province outlines</a> ·
                 {" "}<a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> ·
                 {" "}<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL license</a>
               </p>
