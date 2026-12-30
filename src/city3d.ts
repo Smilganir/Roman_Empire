@@ -383,7 +383,7 @@ function addTimelineData(scene: CityScene) {
     if (feature.properties?.later === true) return [];
     const entry = byName.get(feature.properties?.name);
     if (!entry || entry.mass) return []; // Undated or replaced by a dated form below.
-    const annotated = { ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false } };
+    const annotated = { ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false, ...(entry.labelSide ? { landmarkSide: entry.labelSide } : {}) } };
     if (entry.court && feature.geometry.type === "Polygon") {
       return courtGeometry(annotated as GeoJSON.Feature<GeoJSON.Polygon>, entry.court.roofHeight, entry.court.depth);
     }
@@ -466,8 +466,9 @@ function filtersForYear(name: string, year: number, modelReady = false) {
     outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
-    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "clampAnchor"]], ["!", ["has", "clampHidden"]]] as FilterSpecification,
-    clampedLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["has", "clampAnchor"]] as FilterSpecification,
+    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "landmarkSide"]], ["!", ["has", "clampAnchor"]], ["!", ["has", "clampHidden"]]] as FilterSpecification,
+    clampedLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "landmarkSide"]], ["has", "clampAnchor"]] as FilterSpecification,
+    sidedLabels: ["all", allowed, ["has", "landmarkSide"], ["!", ["has", "clampHidden"]]] as FilterSpecification,
     activeKey: active.join("|"),
   };
 }
@@ -890,6 +891,24 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-halo-width": 1.6,
     },
   });
+  // A landmark whose name sits too close to a bigger neighbour gets an explicit
+  // side instead of the collision-aware variable anchor, which would drop it.
+  addLayer({
+    id: id("city3d-landmark-side-labels"),
+    type: "symbol",
+    source: id("city3d-labels"),
+    filter: byYear.sidedLabels,
+    layout: {
+      ...labelLayout,
+      "text-anchor": ["case", ["==", ["get", "landmarkSide"], "left"], "top-right", "bottom-left"],
+      "text-offset": ["case", ["==", ["get", "landmarkSide"], "left"], ["literal", [-0.35, 0.15]], ["literal", [0.35, -0.15]]],
+    } as unknown as SymbolLayerSpecification["layout"],
+    paint: {
+      "text-color": "#3b2d1c",
+      "text-halo-color": "#fffaf0",
+      "text-halo-width": 1.6,
+    },
+  });
   setMonumentYear(map, scene.name, year);
 }
 /** Floating map controls on the phone sit over the canvas: clear them when
@@ -913,7 +932,7 @@ export function clampCityLabels(map: MapLibreMap, name: string) {
     delete properties.clampAnchor;
     delete properties.clampOffset;
     const geometry = feature.geometry;
-    if (!properties.labelSide && geometry.type === "Point") {
+    if (!properties.labelSide && !properties.landmarkSide && geometry.type === "Point") {
       const point = map.project(geometry.coordinates as [number, number]);
       // City labels run 10-12px, wrap at 7em, and sit 0.6em off the marker.
       const size = 11;
