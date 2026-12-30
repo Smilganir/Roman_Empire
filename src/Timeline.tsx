@@ -150,6 +150,8 @@ export interface TimelineConfig {
   };
   /** Adds the "no conquest attributed" tooltip row. */
   territoryNote?: boolean;
+  /** Extra class on the timeline root, for story-specific layout rules. */
+  rootClass?: string;
 }
 
 interface TipState {
@@ -364,7 +366,7 @@ export default function Timeline({
     ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
 
   return (
-    <div className="timeline">
+    <div className={`timeline${cfg.rootClass ? ` ${cfg.rootClass}` : ""}`}>
       <div ref={scrollRef} className="timeline-scroll" data-following={canFollow && !!arrowFocus}>
         <div className="timeline-scroll-rail"><div className="timeline-board" ref={boardRef}>
           <div className="timeline-layers" style={year < cfg.max

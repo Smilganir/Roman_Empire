@@ -1825,6 +1825,11 @@ select {
   .dash-fit { --portrait-header: 49px; --portrait-timeline: 181px; }
   .dash-inner { grid-template-rows: var(--portrait-header) var(--portrait-timeline) auto auto; }
   .top-bar { align-items: center; padding: 0 7px; }
+  /* The fall runs three reign lanes and a second label line; on a phone the
+     names and the track labels would sit on top of each other, so the strip
+     keeps the portraits, the bars and the chapter medals only. */
+  .timeline-fall .reign-name,
+  .timeline-fall .track-label { display: none; }
   .site-header { padding: 3px 8px 4px; gap: 1px; }
   .site-title { font-size: 16px; letter-spacing: 0.06em; text-indent: 0.06em; }
   .site-subtitle { font-size: 6.5px; letter-spacing: 0.12em; }
