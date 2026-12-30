@@ -1,5 +1,7 @@
 import { Donut } from "../Charts";
-import { formatAreaPie } from "../constants";
+import { EMPEROR_COLORS, formatAreaPie } from "../constants";
+
+const UNCERTAIN_KEY = "Control uncertain";
 
 export interface FallAreaRow {
   label: string;
@@ -15,19 +17,32 @@ export interface FallAreaRow {
  */
 export default function FallAreaPie({
   rows,
+  uncertain,
   total,
   finalTotal,
   selected,
   onRow,
 }: {
   rows: FallAreaRow[];
+  /** Shown but not surely held: drawn as a hatched band of its own. */
+  uncertain: number;
   total: number;
   finalTotal: number;
   selected: string | null;
   onRow: (label: string | null) => void;
 }) {
-  const slices = rows.map((row) => ({ key: row.label, label: row.label, value: row.areaKm2, color: row.color }));
-  const explain = "Sum of the province outlines still shown for this year, split by the period in which each province left the empire. The province outlines are the story's own reconstruction of the AD 117 extent, so the areas are approximate.";
+  const slices: { key: string; label: string; value: number; color: string; hatchArea?: { attribution: number; control: number } }[] =
+    rows.map((row) => ({ key: row.label, label: row.label, value: row.areaKm2, color: row.color }));
+  if (uncertain > 0) {
+    slices.push({
+      key: UNCERTAIN_KEY,
+      label: "Control uncertain",
+      value: uncertain,
+      color: EMPEROR_COLORS["Still Roman in 476"],
+      hatchArea: { attribution: 0, control: uncertain },
+    });
+  }
+  const explain = "Sum of the province outlines still shown for this year, split by the period in which each province left the empire. The hatched band is territory whose control was mixed: northern Gaul came loose from the central government in 461, with the Franks in the north and a Roman enclave at Soissons, so it is counted apart from the sure subtotal. The province outlines are the story's own reconstruction of the AD 117 extent, so the areas are approximate.";
   return (
     <div className="donut-card" data-territory-donut>
       <div>

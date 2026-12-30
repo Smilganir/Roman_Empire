@@ -29,6 +29,8 @@ interface FateEntry {
   fate: string;
   lost: number | null;
   note: string;
+  /** From this year the province's control is mixed, so it is hatched. */
+  uncertainFrom?: number;
 }
 
 interface FatePeriod {
@@ -144,6 +146,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
         displayLabel: provinceLabel(name),
         sourceScope: "rome-fall",
         territoryVisibleUntil: entry?.lost ?? undefined,
+        controlUncertainFrom: entry?.uncertainFrom,
       };
       return { type: "Feature" as const, geometry: feature.geometry, properties: provinceProps };
     });
@@ -162,14 +165,22 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
 
   /** What is still shown this year, and how much of it belongs to each period. */
   const visibleAreas = useMemo(() => {
-    if (!provinces || !fate) return { total: 0, rows: [] as { label: string; roman: string; color: string; areaKm2: number }[] };
+    if (!provinces || !fate) {
+      return { total: 0, uncertain: 0, rows: [] as { label: string; roman: string; color: string; areaKm2: number }[] };
+    }
     const byPeriod = new Map<string, number>();
     let total = 0;
+    let uncertain = 0;
     for (const feature of provinces.features) {
       const props = feature.properties;
       const until = props.territoryVisibleUntil;
       if (props.cleanYear == null || !(props.cleanYear <= year && (until === undefined || year < until))) continue;
       total += props.areaKm2;
+      // Mixed control is its own line: it is shown, but kept out of the sure subtotal.
+      if (props.controlUncertainFrom != null && year >= props.controlUncertainFrom) {
+        uncertain += props.areaKm2;
+        continue;
+      }
       const label = props.emperor ?? "";
       byPeriod.set(label, (byPeriod.get(label) ?? 0) + props.areaKm2);
     }
@@ -181,7 +192,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
         areaKm2: byPeriod.get(period.label) ?? 0,
       }))
       .filter((row) => row.areaKm2 > 0);
-    return { total, rows };
+    return { total, uncertain, rows };
   }, [provinces, fate, year]);
 
   const eventTitle = useMemo(() => {
@@ -328,9 +339,17 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                     <span>{areaText(row.areaKm2, true).replace(" km²", "")}</span>
                   </button>
                 ))}
+                {visibleAreas.uncertain > 0 && (
+                  <div className="fall-region-row fall-region-uncertain">
+                    <span className="fall-swatch fall-swatch-hatch" />
+                    <span style={{ flex: 1 }}>+ Control uncertain (Belgica, from 461)</span>
+                    <span>{areaText(visibleAreas.uncertain, true).replace(" km²", "")}</span>
+                  </div>
+                )}
                 <div className="fall-note">
                   A province drops off the map in the year it left the empire. Nothing was lost in 284–376.
-                  Outlines are approximate; the dates are the documented ones.
+                  Dense hatching is mixed control: northern Gaul came loose from the central government in 461
+                  and is counted apart. Outlines are approximate; the dates are the documented ones.
                 </div>
               </div>
 
@@ -338,6 +357,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                 <div className="pies-cards">
                   <FallAreaPie
                     rows={visibleAreas.rows}
+                    uncertain={visibleAreas.uncertain}
                     total={visibleAreas.total}
                     finalTotal={total117}
                     selected={highlight.dimEmperor ?? null}
@@ -423,6 +443,15 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
                 Spain by 472, Gaul between 406 and 475, Pannonia to the Huns in the 430s and 440s, and Italy with the
                 Western empire in 476. Nothing was lost in 284-376: that chapter restores rather than loses. The
                 outlines are a reconstruction, not a survey, so every area is printed as approximate.
+              </p>
+              <h3>Mixed control</h3>
+              <p>
+                One province is hatched rather than coloured: Belgica. Northern Gaul came loose from the central
+                Roman government in 461, with the Salian Franks holding the north from Tournai while Aegidius and
+                then Syagrius held a Roman enclave at Soissons until 486. The province is therefore neither surely
+                Roman nor surely lost, so from 461 it is drawn with dense hatching and its area is counted apart
+                from the sure subtotal in the card and the donut. The same hatching marks uncertain territory in
+                the first story.
               </p>
               <h3>What is not shown</h3>
               <p>

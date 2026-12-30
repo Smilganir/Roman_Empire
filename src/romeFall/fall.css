@@ -221,6 +221,13 @@
 
 .fall-region-row[aria-pressed="true"] { background: rgba(124, 51, 44, 0.12); }
 
+/* Mixed control: the same dense hatch the map draws over the polygon. */
+.fall-region-uncertain { cursor: default; }
+
+.fall-swatch-hatch {
+  background-image: repeating-linear-gradient(45deg, #293e47 0 1.5px, #6f7f9a 1.5px 4px);
+}
+
 .fall-region-bar {
   height: 6px;
   border-radius: 1px;
