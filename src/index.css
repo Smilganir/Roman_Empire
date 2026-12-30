@@ -1916,6 +1916,17 @@ select {
   .succession-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .succession-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid #d8cfc5; border-radius: 4px; background: #faf7f2; color: #4c3f34; font: 23px/1 system-ui, sans-serif; }
 
+  /* In a city scene the timeline gives its height back to the map: the emperor
+     busts and reign bars collapse, the ruler, the dynasty marks and the year
+     controls stay. Item 10 of the review round. */
+  .city-view .dash-fit { --portrait-timeline: 100px; }
+  .city-view .reign-bust-slot,
+  .city-view .reign-bust-guides,
+  .city-view .reign-band,
+  .city-view .reign-bar-slot { display: none; }
+  .city-view .succession-toggle,
+  .city-view .track-label { top: 44px; }
+
   .map-viewport {
     display: grid;
     grid-template-columns: minmax(144px, max-content) minmax(0, 1fr);
