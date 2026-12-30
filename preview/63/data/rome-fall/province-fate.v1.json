@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Each province of the AD 117 extent, with the period in which it left the empire. The five periods are the story's chapters; a province disappears from the map in the year given. Dates are the standard ones for each loss; where a province went piecemeal the year is the conventional end of Roman rule there. Sources and method: docs/ROME-FALL.md and the About panel.",
+ "note": "Each province of the AD 117 extent, with the period in which it left the empire. The five periods are the story's chapters; a province disappears from the map in the year given. Dates are the standard ones for each loss; where a province went piecemeal the year is the conventional end of Roman rule there. Sources and method: docs/ROME-FALL.md and the About panel. A province with an uncertainFrom year is hatched from that year: its control is mixed, so it is neither surely Roman nor surely lost, and its area is counted apart from the sure subtotal.",
  "periods": [
   {
    "id": "high",
@@ -152,7 +152,8 @@
    "name": "Belgica",
    "fate": "held",
    "lost": null,
-   "note": "Northern Gaul stayed Roman under Syagrius until 486, after this story ends."
+   "note": "Northern Gaul came loose from the central government in 461: the Salian Franks held the north from Tournai while Aegidius and then Syagrius held a Roman enclave at Soissons until 486, so the province is hatched as uncertain from 461 rather than counted as surely held.",
+   "uncertainFrom": 461
   },
   {
    "name": "Bithynia et Pontus",
