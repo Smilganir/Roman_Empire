@@ -876,6 +876,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   });
   setMonumentYear(map, scene.name, year);
 }
+/** Floating map controls on the phone sit over the canvas: clear them when
+ * deciding whether a label still has room. */
+const INSET = { left: 6, right: 54, top: 6, bottom: 40 };
+
 /** MapLibre clips symbol text at the canvas edge instead of moving it, so a label
  * whose anchor point sits close to a phone-sized edge loses its first or last
  * letters. Labels that close to an edge take an explicit anchor that points the
@@ -897,8 +901,11 @@ export function clampCityLabels(map: MapLibreMap, name: string) {
       // City labels run 10-12px, wrap at 7em, and sit 0.6em off the marker.
       const size = 11;
       const half = Math.min(7 * size, String(properties.name ?? "").length * size * 0.62) / 2 + size * 1.6;
-      const edge = point.x < half ? "left" : point.x > width - half ? "right"
-        : point.y < 26 ? "top" : point.y > height - 26 ? "bottom" : null;
+      // The phone view keeps floating controls over the map (back, info, credits),
+      // so the usable box is inset from the canvas: a name that runs under them is
+      // as lost as one that runs off the edge.
+      const edge = point.x < INSET.left + half ? "left" : point.x > width - INSET.right - half ? "right"
+        : point.y < INSET.top + 26 ? "top" : point.y > height - INSET.bottom - 26 ? "bottom" : null;
       if (edge) {
         properties.clampAnchor = edge;
         edges.push(`${properties.monumentId}:${edge}`);
