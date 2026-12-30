@@ -865,34 +865,52 @@ export function setCityBridges(map: MapLibreMap, name: string, spans: GeoJSON.Fe
   const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
   for (const span of spans.features) {
     const path = span.geometry.coordinates as [number, number][];
+    if (path.length < 2) continue;
+    const kx = 111320 * Math.cos((path[0][1] * Math.PI) / 180), ky = 110540;
+    // One polygon for the whole crossing, not one per 14m piece: a piece-per-
+    // feature deck leaves a hairline seam at every joint, and at phone scale
+    // those seams turn the bridge into a row of loose blocks.
+    const normals: [number, number][] = [];
+    for (let i = 0; i < path.length; i++) {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      const dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky;
+      const len = Math.hypot(dx, dy) || 1;
+      normals.push([-dy / len, dx / len]);
+    }
+    const at = (i: number, across: number): [number, number] =>
+      [path[i][0] + (normals[i][0] * across) / kx, path[i][1] + (normals[i][1] * across) / ky];
+    const ribbon = (from: number, to: number): [number, number][] => {
+      const left = path.map((_, i) => at(i, from));
+      const right = path.map((_, i) => at(i, to)).reverse();
+      return [...left, ...right, left[0]];
+    };
+    const props = { illustrative: true, bridge: true };
+    // The deck, a little wider than the road it carries.
+    features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ribbon(-4.6, 4.6)] },
+      properties: { ...props, base: 4.2, height: 3.2 } });
+    // A parapet along each edge, not a slab across the top.
+    for (const side of [-1, 1]) {
+      const a = side * 4.6, b = side * 5.4;
+      features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ribbon(Math.min(a, b), Math.max(a, b))] },
+        properties: { ...props, base: 7.4, height: 1.6 } });
+    }
+    // A pier roughly every 9m, running down below the water: close enough that the
+    // spans read as arches rather than as a row of separate blocks at phone scale.
     for (let i = 1; i < path.length; i++) {
       const [ax, ay] = path[i - 1], [bx, by] = path[i];
-      const kx = 111320 * Math.cos((ay * Math.PI) / 180), ky = 110540;
       const dx = (bx - ax) * kx, dy = (by - ay) * ky;
       const length = Math.hypot(dx, dy);
       if (!length) continue;
-      const angle = Math.atan2(dx, dy), cos = Math.cos(angle), sin = Math.sin(angle);
-      const steps = Math.max(1, Math.round(length / 14));
-      const piece = length / steps;
+      const ux = dx / length, uy = dy / length, nx = -uy, ny = ux;
+      const steps = Math.max(1, Math.round(length / 9));
       for (let s = 0; s < steps; s++) {
         const t = (s + 0.5) / steps;
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
-        const at = (u: number, v: number): [number, number] => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
-        const strip = (u0: number, u1: number, half: number): [number, number][] =>
-          [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
-        const props = { illustrative: true, bridge: true };
-        const deck = (u0: number, u1: number, v0: number, v1: number): [number, number][] =>
-          [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), at(u0, v0)];
-        // The deck, a little wider than the road it carries.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, 4.6)] },
-          properties: { ...props, base: 4.2, height: 1.4 } });
-        // A parapet along each edge, not a slab across the top.
-        for (const side of [-1, 1]) {
-          features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [deck(-piece / 2, piece / 2, side * 4.6, side * 5.4)] },
-            properties: { ...props, base: 5.6, height: 1.5 } });
-        }
-        // A pier under every joint, running down below the water.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2 - 1.9, -piece / 2 + 1.9, 3.4)] },
+        const P = (u: number, v: number): [number, number] =>
+          [lon + (u * ux + v * nx) / kx, lat + (u * uy + v * ny) / ky];
+        const half = 3.8, along = 1.4;
+        features.push({ type: "Feature",
+          geometry: { type: "Polygon", coordinates: [[P(-along, -half), P(along, -half), P(along, half), P(-along, half), P(-along, -half)]] },
           properties: { ...props, base: -9, height: 13.2 } });
       }
     }
