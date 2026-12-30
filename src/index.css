@@ -1866,13 +1866,14 @@ select {
     font-size: 18px;
     letter-spacing: 0.05em;
     text-indent: 0.05em;
-    text-shadow: 0 1px 0 #ffffff, 0 2px 1px #6f6a61cc;
+    color: #ffffff;
+    text-shadow: 0 1px 0 #5d574e, 0 -1px 0 #5d574e, 1px 0 0 #5d574e, -1px 0 0 #5d574e, 0 2px 3px #4a443c73;
   }
   .site-subtitle {
     font-size: 8px;
     letter-spacing: 0.12em;
     text-indent: 0.12em;
-    color: #7d776e;
+    color: #635d54;
     text-shadow: 0 1px 0 #ffffff;
   }
   .site-header::after { display: none; }
