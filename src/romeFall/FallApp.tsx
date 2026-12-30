@@ -6,8 +6,9 @@ import { VizTooltip } from "../VizTooltip";
 import { useMapTip } from "../useMapTip";
 import { applyCorrections } from "../applyCorrections";
 import { asset, yearDisplay } from "../constants";
-import type { City, Highlight, MapEvent, ProvinceProps } from "../types";
-import FallTimeline from "./FallTimeline";
+import type { City, Highlight, ProvinceProps } from "../types";
+import Timeline from "../Timeline";
+import { FALL_EMPEROR_ROWS, FALL_MAP_EVENTS, FALL_TIMELINE_CONFIG, FALL_TIMELINE_ROWS } from "./fallTimeline";
 import "./fall.css";
 import {
   FALL_EVENTS,
@@ -36,6 +37,8 @@ interface StageProps {
 }
 
 const EMPTY_ROADS: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+/** The fall story attributes no conquest polygons, so no ruler bar claims one. */
+const FALL_NO_CONQUERORS: ReadonlySet<string> = new Set();
 
 /** The stage's own key (empire/west/east) drives its era colour; the display
  *  region in the data file is capitalised, so the key is what we key on. */
@@ -81,7 +84,8 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
   const [citySearchSelection, setCitySearchSelection] = useState<{ city: City } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mapTip = useMapTip();
-  const highlight: Highlight = useMemo(() => ({}), []);
+  const [highlight, setHighlight] = useState<Highlight>({});
+  const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
 
   useEffect(() => {
     if (infoOpen && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -155,17 +159,7 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
     return { type: "FeatureCollection" as const, features };
   }, [stages]);
 
-  const events = useMemo<MapEvent[]>(() => FALL_EVENTS.map((event) => ({
-    id: `fall-${event.year}-${event.place}`,
-    event: event.text,
-    yearLabel: event.label,
-    eventYear: event.year,
-    lat: event.lat,
-    lon: event.lon,
-    imageUrl: null,
-    cloudinaryUrl: null,
-    locationNote: event.place,
-  })), []);
+  const events = FALL_MAP_EVENTS;
 
   const stage = fallStageFor(year);
   const chapter = fallChapterFor(year);
@@ -199,9 +193,18 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
 
   const stepperYears = FALL_YEARS;
 
-  function chooseYear(next: number) {
+  function chooseYear(next: number, fromArrow = false) {
+    if (fromArrow) setArrowFocus({ year: next });
     mapTip.dismiss();
     setYear(next);
+  }
+
+  // The rise story's interaction: a click selects an emperor and dims the rest,
+  // a second click on the same one clears the selection.
+  function toggleEmperor(name: string) {
+    setHighlight((h) => h.emperor === name
+      ? { ...h, emperor: null, dimEmperor: null, dynastyOrder: null }
+      : { ...h, emperor: name, dimEmperor: name, dynastyOrder: null });
   }
 
   if (error) return <div className="app-shell">{error}</div>;
@@ -223,7 +226,24 @@ export default function FallApp({ onExit }: { onExit: () => void }) {
             </div>
 
             <div className="timeline-wrap">
-              <FallTimeline year={year} onYear={chooseYear} mobile={false} />
+              <Timeline
+                config={FALL_TIMELINE_CONFIG}
+                year={year}
+                arrowFocus={arrowFocus}
+                emperors={FALL_EMPEROR_ROWS}
+                timeline={FALL_TIMELINE_ROWS}
+                mapEvents={events}
+                mappedConquerors={FALL_NO_CONQUERORS}
+                stepperYears={stepperYears}
+                highlight={highlight}
+                onYear={chooseYear}
+                onEmperor={toggleEmperor}
+                onDynasty={(order) =>
+                  setHighlight((h) => order === null
+                    ? { ...h, dynastyOrder: null, emperor: null, dimEmperor: null }
+                    : { ...h, dynastyOrder: order, emperor: null, dimEmperor: null })
+                }
+              />
             </div>
 
             <div className="map-stage">
