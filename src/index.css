@@ -1826,8 +1826,21 @@ select {
   .timeline-fall .reign-name,
   .timeline-fall .track-label { display: none; }
   .site-header { padding: 3px 8px 4px; gap: 1px; }
-  .site-title { font-size: 16px; letter-spacing: 0.06em; text-indent: 0.06em; }
-  .site-subtitle { font-size: 6.5px; letter-spacing: 0.12em; }
+  /* Phone scale: the desktop carve shadow blurs into mud at 16px, so the shadow
+     here is tight and light and the type sits a step larger. */
+  .site-title {
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    text-indent: 0.05em;
+    text-shadow: 0 1px 0 #ffffff, 0 2px 1px #6f6a61cc;
+  }
+  .site-subtitle {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    text-indent: 0.12em;
+    color: #7d776e;
+    text-shadow: 0 1px 0 #ffffff;
+  }
   .site-header::after { display: none; }
   .top-bar .icon-btn { width: 44px; height: 44px; padding: 3px; }
   .top-bar .map-video-button svg { width: 20px; height: 20px; inset: 12px; }
