@@ -5,7 +5,7 @@ import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, establishmentLabel, isTerritoryVisible, STORY_SPAN, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import comparisonManifest from "../public/data/territory-snapshots.v1.json";
@@ -169,6 +169,10 @@ export default function App() {
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
+          <header className="site-header">
+            <h1 className="site-title">Roman Empire</h1>
+            <p className="site-subtitle">Establishment {establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</p>
+          </header>
           <div className="top-bar">
             <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setPanel("info")}>
               <img src={asset("images/i-button.png")} alt="" />
