@@ -84,9 +84,10 @@ select {
   padding: 4px 18px 6px;
   text-align: center;
   pointer-events: none;
-  /* No fill of its own: the band is the frame's own paper, so the frame border
-     runs unbroken from the top edge through the title into the timeline. */
-  background: transparent;
+  /* The band carries the frame margin's own grey (#ebebeb) so it reads as the
+     same surface as the margins around the map and the timeline, exactly as the
+     frame artwork has always had it below the title. */
+  background: #ebebeb;
 }
 .site-title {
   margin: 0;
