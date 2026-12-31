@@ -192,6 +192,12 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         if (route.properties?.arches === true) elevated.push(route);
         if (route.properties?.substructure === true) substructure.push(route);
         if (gap <= 200) { routes.push(route); continue; }
+        // A covered channel whose surveyed course stops well short of the town stays
+        // where it is drawn. Bridging that gap with a straight line invented a course
+        // across kilometres of open country, and at city zoom that ruler line was the
+        // most prominent thing in the scene. The masonry segments are not affected:
+        // they are drawn along their own documented course.
+        if (gap > 700) { routes.push(route); continue; }
         // The line always runs all the way in, stopping at the edge of the built
         // area rather than in the forum; the masonry carries the last stretch of
         // it above ground and the rest keeps the course's own dashed line.
