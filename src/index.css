@@ -156,9 +156,16 @@ select {
 }
 
 .timeline-wrap {
-  padding: 0 35px;
+  /* The timeline sits on its own light card, the way the map sits on one: a
+     surface a shade lighter than the frame's wash, rounded, with a soft edge
+     instead of a drawn border. */
+  margin: 0 35px;
+  padding: 0 14px;
   min-width: 0;
   max-width: 100%;
+  background: #f5f4f0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(120, 112, 96, 0.09), 0 1px 3px rgba(80, 74, 62, 0.10);
 }
 
 .map-stage {
@@ -1184,7 +1191,13 @@ select {
   }
 
   .timeline-wrap {
+    /* No card on small screens: the timeline keeps the plain surface it has
+       always had there. */
+    margin: 0;
     padding: 0 8px;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .pies-cards {
@@ -1905,7 +1918,7 @@ select {
   .top-bar .map-video-button svg { width: 20px; height: 20px; inset: 12px; }
   .dash-bg { height: var(--portrait-header); }
 
-  .timeline-wrap { padding: 0 6px; }
+  .timeline-wrap { margin: 0; padding: 0 6px; background: transparent; border-radius: 0; box-shadow: none; }
   /* The rail is wider than a phone, so the next reign label gets cut by the
      frame edge. Fade the last few pixels so the cut reads as a scroll edge. */
   .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }
@@ -1973,7 +1986,7 @@ select {
   .dash-inner { grid-template-rows: var(--landscape-timeline) auto auto; }
   .top-bar, .dash-bg, .site-header { display: none; }
 
-  .timeline-wrap { padding: 0 6px; }
+  .timeline-wrap { margin: 0; padding: 0 6px; background: transparent; border-radius: 0; box-shadow: none; }
   .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }
   .timeline-board { height: var(--landscape-timeline); }
   .timeline-track { height: 62px; }
