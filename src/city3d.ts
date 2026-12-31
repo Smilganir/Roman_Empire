@@ -484,7 +484,8 @@ const labelSignatures = new WeakMap<MapLibreMap, globalThis.Map<string, string>>
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   for (const base of aqueductLayerIds) {
     const id = sceneId(base, name);
-    if (map.getLayer(id)) map.setFilter(id, aqueductFilter(year));
+    if (map.getLayer(id)) map.setFilter(id, (base === "city3d-aqueduct-line"
+      ? aqueductRouteFilter(year) : aqueductFilter(year)) as Parameters<MapLibreMap["setFilter"]>[1]);
   }
   if (name === "Roma") {
     const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
@@ -555,6 +556,15 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
+/**
+ * The dashed course line marks where the route is documented but its structure is
+ * not: covered channels, tunnels, the straight links between surveyed ways. Where
+ * a source puts the channel on arches or on a substruction wall the masonry is
+ * drawn, and the line drawn over it turned the arcade into a string of beads at
+ * every zoom below the city's own. Those segments keep the masonry only.
+ */
+const aqueductRouteFilter = (year: number): FilterSpecification => ["all",
+  ["<=", ["get", "from"], year], ["!", ["get", "arches"]], ["!", ["get", "substructure"]]];
 const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
@@ -782,7 +792,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       });
     }
     addLayer({
-      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
+      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductRouteFilter(year),
       paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
     });
     addLayer({
