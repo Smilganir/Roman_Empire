@@ -630,7 +630,7 @@ const aqueductRouteFilter = (year: number): FilterSpecification => ["all",
 /** The undocumented link into town, drawn as a lighter dotted run. */
 const aqueductInferredFilter = (year: number): FilterSpecification => ["all",
   ["<=", ["get", "from"], year], ["get", "inferred"]];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-fill", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
@@ -723,6 +723,12 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
           : [polygon];
       }),
     } });
+    // Painted as water, not just outlined: the basin is drawn in the same tone as
+    // the mapped sea so it reads as a harbour the city sits around, while the
+    // dashed edge keeps the outline's approximation visible.
+    addLayer({ id: id("city3d-historic-water-fill"), type: "fill", source: id("city3d-historic-water"),
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": "#b5cdca", "fill-opacity": 1 } });
     addLayer({ id: id("city3d-historic-water-edge"), type: "line", source: id("city3d-historic-water"),
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#5f8785", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.4, 16, 2.4],
