@@ -68,6 +68,19 @@ select {
   grid-template-rows: 120px 229px calc(924px + var(--map-toolbar-lane)) 36px;
   height: calc(1309px + var(--map-toolbar-lane));
 }
+/* One inner frame, not two. The timeline and the map share a single rounded
+   card that starts under the title band and ends at the footer, so the wash
+   runs behind the title and around the card as one uniform margin and there is
+   no seam between the timeline and the map. */
+.dash-inner::before {
+  content: "";
+  position: absolute;
+  inset: 120px 35px 36px 35px;
+  z-index: -1;
+  border-radius: 10px;
+  background: #f5f4f0;
+  box-shadow: 0 0 0 1px rgba(120, 112, 96, 0.09), 0 1px 3px rgba(80, 74, 62, 0.1);
+}
 
 /* Title band: carved white-stone lettering drawn with CSS, not baked into the
    frame artwork, so the dates under it always come from the story's own span. */
@@ -91,43 +104,100 @@ select {
      top of it rather than painting a grey of its own. */
   background: transparent;
 }
-/* The desktop wordmark is SVG text carrying the stone-emboss filter; the plain
-   h1 stays for the phone, where the approved look is a grey 18px line. */
-.site-title { display: none; }
-.site-title-svg {
-  display: block;
-  width: clamp(320px, 52vw, 700px);
-  height: auto;
-  overflow: visible;
-  pointer-events: none;
-}
-.site-title-text {
+/* Chiseled bas-relief wordmark. Two stacked type layers inside one
+   self-contained stacking context: ::before paints the shadow stack (top-left
+   white highlight, solid bottom-right stone extrusion, soft directional cast)
+   and ::after paints the lit stone face over it with a diagonal light-to-shadow
+   gradient clipped to the letters. The h1's own text is transparent and only
+   sets the box, so nothing of the shadow layer can bleed through the fill.
+   It stays a single stacking context so the cast shadow is never swallowed by
+   the frame artwork behind the band. */
+.site-title {
+  position: relative;
+  z-index: 0;
+  margin: 0;
   font-family: Cinzel, "Times New Roman", serif;
   font-weight: 600;
-  font-size: 74px;
-  letter-spacing: 0.14em;
+  font-size: clamp(26px, 4.2vw, 56px);
+  line-height: 1.3;
   text-transform: uppercase;
-  fill: #f2f0ea;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  background: none;
+  pointer-events: none;
 }
+.site-title::before,
+.site-title::after,
+.site-subtitle::before,
+.site-subtitle::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.site-title::before {
+  z-index: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow:
+    -1px -1px 0 #ffffff,
+    -2px -2px 1px rgba(255, 255, 255, 0.9),
+    1px 1px 0 #c7c4ba,
+    2px 2px 0 #b8b5ab,
+    3px 6px 6px rgba(35, 33, 28, 0.3);
+}
+.site-title::after {
+  z-index: 1;
+  background: linear-gradient(135deg, #ffffff 10%, #f4f3ee 48%, #dedbd2 55%, #cfccc2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+/* The subtitle is raised white relief too, on proportionally tighter offsets so
+   it reads as the same stone at a fifth of the size. */
 .site-subtitle {
+  position: relative;
+  z-index: 0;
   margin: 2px 0 0;
   font-family: Cinzel, "Times New Roman", serif;
   font-size: clamp(8px, 1.28vw, 19px);
   letter-spacing: 0.18em;
   text-indent: 0.18em;
   text-transform: uppercase;
-  color: #6a6861;
-  /* Recessed into the stone: a single crisp white edge catches the light under
-     the type. */
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  background: none;
 }
+.site-subtitle::before {
+  z-index: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow:
+    -1px -1px 0 #ffffff,
+    1px 1px 0 #c7c4ba,
+    2px 3px 4px rgba(35, 33, 28, 0.26);
+}
+.site-subtitle::after {
+  z-index: 1;
+  background: linear-gradient(135deg, #ffffff 8%, #f6f5f0 46%, #e6e3da 56%, #d6d3c9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+/* Raised relief rule closing the block: light on top, grey cast underneath. */
 .site-header::after {
   content: "";
   width: min(42%, 520px);
-  height: 1px;
+  height: 1.5px;
   margin-top: 4px;
-  background: linear-gradient(90deg, #0000, #6d665c7d, #0000);
-  box-shadow: 0 1px 0 #ffffffc4;
+  background: #e6e2d8;
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.95), 1px 2px 3px rgba(35, 33, 28, 0.22);
 }
 .top-bar {
   grid-row: 1;
@@ -156,16 +226,13 @@ select {
 }
 
 .timeline-wrap {
-  /* The timeline sits on its own light card, the way the map sits on one: a
-     surface a shade lighter than the frame's wash, rounded, with a soft edge
-     instead of a drawn border. */
+  /* The timeline is the top half of the one inner frame; the card surface and
+     its edge live on .dash-inner::before so the map shares them. */
   margin: 0 35px;
   padding: 0 14px;
   min-width: 0;
   max-width: 100%;
-  background: #f5f4f0;
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px rgba(120, 112, 96, 0.09), 0 1px 3px rgba(80, 74, 62, 0.10);
+  background: transparent;
 }
 
 .map-stage {
@@ -173,12 +240,7 @@ select {
   margin: 0 35px;
   min-height: 0;
   height: calc(924px + var(--map-toolbar-lane));
-  background: #f4f4f4;
-  /* The map is the second card on the frame: same radius and soft edge as the
-     timeline card above it. The canvas is rounded rather than the stage, so
-     menus and popovers that hang past the edge are never clipped. */
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px rgba(120, 112, 96, 0.09), 0 1px 3px rgba(80, 74, 62, 0.10);
+  background: transparent;
 }
 
 .map-viewport,
@@ -190,7 +252,9 @@ select {
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 10px;
+  /* The map fills the bottom of the one inner frame, so only its bottom corners
+     follow the card's radius. */
+  border-radius: 0 0 10px 10px;
 }
 
 /* Continue the map behind the desktop controls. The camera keeps the original fit inset. */
@@ -1227,6 +1291,7 @@ select {
 
 
 
+  .dash-inner::before { display: none; }
   .map-stage {
     margin: 0;
     min-height: 0;
@@ -1905,8 +1970,15 @@ select {
      the plain grey wordmark exactly as approved, so every part of the relief is
      switched off here rather than merely out-shadowed. */
   .site-title { display: block; }
-  .site-title-svg { display: none; }
+  /* The relief lives in the pseudo layers; on the phone there is no relief at
+     all, so both layers are removed rather than restyled. */
+  .site-title::before,
+  .site-title::after,
+  .site-subtitle::before,
+  .site-subtitle::after { content: none; }
   .site-title {
+    position: static;
+    z-index: auto;
     margin: 0;
     font-family: Cinzel, "Times New Roman", serif;
     font-size: 18px;
@@ -1923,11 +1995,15 @@ select {
     -webkit-text-fill-color: #4b4843;
   }
   .site-subtitle {
+    position: static;
+    z-index: auto;
     font-size: 8px;
     letter-spacing: 0.12em;
     text-indent: 0.12em;
     color: #6b655c;
+    -webkit-text-fill-color: #6b655c;
     text-shadow: none;
+    background: none;
   }
   .site-header::after { display: none; }
   .top-bar .map-video-button svg { width: 20px; height: 20px; inset: 12px; }
