@@ -18,6 +18,9 @@ export interface ProvinceProps {
   established: string | null;
   cleanYear: number | null;
   territoryVisibleUntil?: number;
+  /** The fall story: from this year the province's control is mixed, so it is
+   *  hatched as uncertain rather than counted as surely held. */
+  controlUncertainFrom?: number;
   emperor: string | null;
   eventTitle: string | null;
   group: "Empire" | "Republic" | null;

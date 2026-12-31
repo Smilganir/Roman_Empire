@@ -69,7 +69,72 @@ select {
   height: calc(1309px + var(--map-toolbar-lane));
 }
 
+/* Title band: carved white-stone lettering drawn with CSS, not baked into the
+   frame artwork, so the dates under it always come from the story's own span. */
+.site-header {
+  grid-row: 1;
+  grid-column: 1;
+  z-index: 1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  padding: 4px 18px 6px;
+  text-align: center;
+  pointer-events: none;
+  /* The band carries the frame margin's own grey (#ebebeb) so it reads as the
+     same surface as the margins around the map and the timeline, exactly as the
+     frame artwork has always had it below the title. */
+  background: #ebebeb;
+}
+.site-title {
+  margin: 0;
+  font-family: Cinzel, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(22px, 5.3vw, 74px);
+  line-height: 1;
+  letter-spacing: 0.085em;
+  text-indent: 0.085em;
+  text-transform: uppercase;
+  color: #ffffff;
+  /* Stone relief: a sharp lit top edge, a 1px chisel line under the letterform
+     and three falls that deepen as they spread, all lit from directly above.
+     Radii stay at 0-2px so the cut stays crisp at 74px and never becomes an
+     outline. The falls take Nir's #908972. */
+  text-shadow:
+    0 -1px 0 #ffffff,
+    0 -2px 2px rgba(255, 255, 255, 0.9),
+    0 1px 0 rgba(144, 137, 114, 0.4),
+    1px 2px 0 rgba(144, 137, 114, 0.55),
+    2px 4px 1px rgba(144, 137, 114, 0.45),
+    3px 7px 3px rgba(144, 137, 114, 0.28),
+    4px 12px 9px rgba(144, 137, 114, 0.16);
+}
+.site-subtitle {
+  margin: 2px 0 0;
+  font-family: Cinzel, "Times New Roman", serif;
+  font-size: clamp(8px, 1.28vw, 19px);
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  text-transform: uppercase;
+  color: #6b655c;
+  text-shadow: 0 1px 0 #ffffff;
+}
+.site-header::after {
+  content: "";
+  width: min(42%, 520px);
+  height: 1px;
+  margin-top: 4px;
+  background: linear-gradient(90deg, #0000, #6d665c47, #0000);
+  box-shadow: 0 1px 0 #ffffffab;
+}
 .top-bar {
+  grid-row: 1;
+  grid-column: 1;
+  position: relative;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1802,6 +1867,29 @@ select {
   .dash-fit { --portrait-header: 49px; --portrait-timeline: 181px; }
   .dash-inner { grid-template-rows: var(--portrait-header) var(--portrait-timeline) auto auto; }
   .top-bar { align-items: center; padding: 0 7px; }
+  /* The fall runs three reign lanes and a second label line; on a phone the
+     names and the track labels would sit on top of each other, so the strip
+     keeps the portraits, the bars and the chapter medals only. */
+  .timeline-fall .reign-name,
+  .timeline-fall .track-label { display: none; }
+  .site-header { padding: 3px 8px 4px; gap: 1px; background: #f1f1f1; }
+  /* Phone scale: the desktop carve shadow blurs into mud at 16px, so the shadow
+     here is tight and light and the type sits a step larger. */
+  .site-title {
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    text-indent: 0.05em;
+    color: #4b4843;
+    text-shadow: none;
+  }
+  .site-subtitle {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    text-indent: 0.12em;
+    color: #6b655c;
+    text-shadow: none;
+  }
+  .site-header::after { display: none; }
   .top-bar .icon-btn { width: 44px; height: 44px; padding: 3px; }
   .top-bar .map-video-button svg { width: 20px; height: 20px; inset: 12px; }
   .dash-bg { height: var(--portrait-header); }
@@ -1858,7 +1946,7 @@ select {
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .dash-fit { --landscape-timeline: 147px; }
   .dash-inner { grid-template-rows: var(--landscape-timeline) auto auto; }
-  .top-bar, .dash-bg { display: none; }
+  .top-bar, .dash-bg, .site-header { display: none; }
 
   .timeline-wrap { padding: 0 6px; }
   .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }

@@ -1,0 +1,381 @@
+/* The fall story: timeline, stage legend and area card.
+   Colours and weights follow the dashboard's existing palette (--bg, --ink,
+   --bordo) so the two stories read as one product. */
+
+.fall-scroll-hint { display: none; }
+
+.fall-timeline {
+  position: relative;
+  padding: 6px 10px 2px;
+}
+
+.fall-timeline-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fall-track {
+  position: relative;
+  width: 1200px;
+  min-width: 1200px;
+  font-family: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+  color: var(--ink, #333);
+}
+
+.fall-chapters {
+  position: relative;
+  height: 42px;
+  margin-bottom: 4px;
+}
+
+.fall-chapter {
+  position: absolute;
+  top: 0;
+  height: 38px;
+  border: 1px solid rgba(124, 51, 44, 0.35);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  padding: 2px 5px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.fall-chapter[aria-current="true"] {
+  border-color: var(--bordo, #7c332c);
+  background: rgba(124, 51, 44, 0.1);
+}
+
+.fall-chapter b {
+  font-family: Cinzel, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--bordo, #7c332c);
+  margin-right: 4px;
+}
+
+.fall-chapter span {
+  font-size: 10.5px;
+  color: var(--muted, #555);
+}
+
+.fall-reigns {
+  position: relative;
+  height: 30px;
+  border-top: 1px solid var(--line, #d9d9d9);
+  border-bottom: 1px solid var(--line, #d9d9d9);
+}
+
+.fall-reign {
+  position: absolute;
+  border-radius: 1px;
+  cursor: pointer;
+  opacity: 0.95;
+}
+
+.fall-reign[data-dim="true"] {
+  opacity: 0.35;
+}
+
+.fall-now {
+  position: absolute;
+  top: -3px;
+  bottom: 0;
+  width: 2px;
+  background: var(--bordo, #7c332c);
+  pointer-events: none;
+}
+
+.fall-now::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--bordo, #7c332c);
+}
+
+.fall-axis {
+  position: relative;
+  height: 26px;
+}
+
+.fall-tick {
+  position: absolute;
+  top: 0;
+  font-size: 9.5px;
+  color: var(--muted, #555);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.fall-tick::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 1px;
+  height: 4px;
+  background: #bbb;
+}
+
+.fall-events {
+  position: relative;
+  height: 12px;
+}
+
+.fall-event-pin {
+  position: absolute;
+  top: 2px;
+  width: 5px;
+  height: 5px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #e89a97;
+  border: 1px solid #813d3a;
+  cursor: pointer;
+}
+
+.fall-split {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed rgba(124, 51, 44, 0.45);
+  pointer-events: none;
+}
+
+.fall-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10px;
+  color: var(--muted, #555);
+}
+
+.fall-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fall-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+.fall-stage-card {
+  border: 1px solid var(--line, #d9d9d9);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.82);
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink, #333);
+  max-width: 240px;
+}
+
+.fall-stage-card h3 {
+  margin: 0 0 2px;
+  font-family: Cinzel, "Times New Roman", serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bordo, #7c332c);
+}
+
+.fall-stage-card .fall-area {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fall-stage-card .fall-note {
+  color: var(--muted, #555);
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+.fall-region-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  width: 100%;
+  padding: 1px 2px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fall-region-row:hover { background: rgba(0, 0, 0, 0.05); }
+
+.fall-region-row[aria-pressed="true"] { background: rgba(124, 51, 44, 0.12); }
+
+/* Mixed control: the same dense hatch the map draws over the polygon. */
+.fall-region-uncertain { cursor: default; }
+
+.fall-swatch-hatch {
+  background-image: repeating-linear-gradient(45deg, #293e47 0 1.5px, #6f7f9a 1.5px 4px);
+}
+
+.fall-region-bar {
+  height: 6px;
+  border-radius: 1px;
+}
+
+.fall-story-switch {
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 8px;
+  border: 1px solid var(--line, #d9d9d9);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--bordo, #7c332c);
+  cursor: pointer;
+}
+
+.fall-story-switch:hover {
+  border-color: var(--bordo, #7c332c);
+}
+
+.fall-chapter-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted, #555);
+  margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+  .fall-track {
+    width: 900px;
+    min-width: 900px;
+  }
+  .fall-stage-card {
+    max-width: 190px;
+    font-size: 10.5px;
+  }
+}
+
+/* The stage card sits in the map's lower right corner on desktop and becomes a
+   normal block under the map on a phone. */
+.map-stage .fall-stage-card {
+  position: absolute;
+  right: 14px;
+  bottom: 34px;
+  z-index: 4;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 900px) {
+  .map-stage .fall-stage-card {
+    position: static;
+    margin: 8px 10px 10px;
+    max-width: none;
+    box-shadow: none;
+  }
+  .fall-timeline {
+    padding: 4px 6px 0;
+  }
+  .fall-legend {
+    font-size: 9.5px;
+    gap: 3px 8px;
+  }
+  .fall-chapter-note {
+    font-size: 10.5px;
+  }
+}
+
+/* Phone portrait: the search field sits in the first grid row beside the year
+   arrows, so the extra chapter line in the year context would sit under it. The
+   chapter is already named in the timeline strip, so drop the line here. */
+@media (max-width: 900px) {
+  /* The phone timeline area has a fixed height sized for the rise story's
+     strip: keep the bars, the chapter bands and the axis, and move the period
+     key and the chapter sentence into the year block, which has room. */
+  .fall-timeline .fall-chapter-note { display: none; }
+  .fall-timeline .fall-legend { font-size: 9px; gap: 2px 7px; }
+  .fall-timeline .fall-steps-line { display: none; }
+  .fall-timeline { position: relative; }
+  .fall-timeline::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 18px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(244, 244, 244, 0), rgba(244, 244, 244, 0.95));
+  }
+  .fall-scroll-hint { display: block; }
+}
+
+@media (max-width: 560px) {
+  /* The search field is taller than the year-arrow row it shares, so give it
+     room instead of letting it ride up over the timeline text. */
+  .map-stage .city-search { margin: 10px 7px 6px 0; align-self: start; }
+}
+
+.fall-scroll-hint {
+  font-size: 9.5px;
+  color: var(--muted, #555);
+  opacity: 0.8;
+  margin-top: 1px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+/* The hint line sits at the bottom of the strip, where a second line would be
+   clipped; on a phone it truncates with an ellipsis instead of cutting a word. */
+@media (max-width: 900px) {
+  .fall-scroll-hint span {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* On a phone the top bar sits over the title, so the story switch moves into the
+   footer instead of covering the lettering. */
+.fall-switch-foot { display: none; }
+@media (max-width: 560px) {
+  .fall-switch-top { display: none; }
+  .fall-switch-foot { display: inline-block; margin-left: 8px; font-size: 10px; padding: 2px 7px; }
+}
+
+/* The territory donut sits in the map's lower left corner, the stage card's
+   mirror, and becomes a normal block under the map on a phone. */
+.map-stage .fall-pies {
+  position: absolute;
+  left: 14px;
+  bottom: 34px;
+  z-index: 4;
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .map-stage .fall-pies { position: static; margin: 8px 10px 0; }
+}
+
+/* The city-size legend stacks above the stage card, out of its way. */
+.map-stage .fall-size-legend {
+  position: absolute;
+  right: 14px;
+  bottom: 200px;
+  z-index: 4;
+}
+@media (max-width: 900px) {
+  .map-stage .fall-size-legend { position: static; margin: 8px 10px 0; }
+}

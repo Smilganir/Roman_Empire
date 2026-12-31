@@ -1,0 +1,363 @@
+{
+ "version": 1,
+ "note": "Each province of the AD 117 extent, with the period in which it left the empire. The five periods are the story's chapters; a province disappears from the map in the year given. Dates are the standard ones for each loss; where a province went piecemeal the year is the conventional end of Roman rule there. Sources and method: docs/ROME-FALL.md and the About panel. A province with an uncertainFrom year is hatched from that year: its control is mixed, so it is neither surely Roman nor surely lost, and its area is counted apart from the sure subtotal.",
+ "periods": [
+  {
+   "id": "high",
+   "roman": "Ⅰ",
+   "label": "Lost 117–235",
+   "chapter": "high"
+  },
+  {
+   "id": "crisis",
+   "roman": "Ⅱ",
+   "label": "Lost 235–284",
+   "chapter": "crisis"
+  },
+  {
+   "id": "restoration",
+   "roman": "Ⅲ",
+   "label": "Lost 284–376",
+   "chapter": "restoration"
+  },
+  {
+   "id": "gothic",
+   "roman": "Ⅳ",
+   "label": "Lost 376–410",
+   "chapter": "gothic"
+  },
+  {
+   "id": "last",
+   "roman": "Ⅴ",
+   "label": "Lost 410–476",
+   "chapter": "last-west"
+  },
+  {
+   "id": "held",
+   "roman": "",
+   "label": "Still Roman in 476",
+   "chapter": null
+  }
+ ],
+ "provinces": [
+  {
+   "name": "VII",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "Numidia",
+   "fate": "last",
+   "lost": 435,
+   "note": "Lost with the Vandal treaty of 435 and the fall of Carthage four years later."
+  },
+  {
+   "name": "Lugdunensis",
+   "fate": "last",
+   "lost": 475,
+   "note": "Lost to the Burgundians and Visigoths by about 475."
+  },
+  {
+   "name": "Achaia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Britannia",
+   "fate": "gothic",
+   "lost": 410,
+   "note": "The last Roman troops left about 410 and none were sent back."
+  },
+  {
+   "name": "Galatia et Cappadocia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Dacia",
+   "fate": "crisis",
+   "lost": 271,
+   "note": "Aurelian withdrew the army and the provincials south of the Danube in 271."
+  },
+  {
+   "name": "Macedonia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Aegyptus",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Africa Proconsularis",
+   "fate": "last",
+   "lost": 439,
+   "note": "Carthage fell to the Vandals in 439."
+  },
+  {
+   "name": "Alpes Cottiae",
+   "fate": "last",
+   "lost": 476,
+   "note": "Passed to Odoacer's kingdom in 476."
+  },
+  {
+   "name": "Alpes Graiae et Poeninae",
+   "fate": "last",
+   "lost": 476,
+   "note": "Passed to Odoacer's kingdom in 476."
+  },
+  {
+   "name": "Alpes Maritimae",
+   "fate": "last",
+   "lost": 476,
+   "note": "Passed to Odoacer's kingdom in 476."
+  },
+  {
+   "name": "Aquitania",
+   "fate": "last",
+   "lost": 418,
+   "note": "The Visigoths were settled there as federates in 418."
+  },
+  {
+   "name": "Arabia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Armenia Mesopotamia",
+   "fate": "high",
+   "lost": 118,
+   "note": "Trajan's province east of the Euphrates, given up by Hadrian in 118."
+  },
+  {
+   "name": "Asia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Baetica",
+   "fate": "last",
+   "lost": 472,
+   "note": "The Visigothic conquest of Spain was complete about 472."
+  },
+  {
+   "name": "Belgica",
+   "fate": "held",
+   "lost": null,
+   "note": "Northern Gaul came loose from the central government in 461: the Salian Franks held the north from Tournai while Aegidius and then Syagrius held a Roman enclave at Soissons until 486, so the province is hatched as uncertain from 461 rather than counted as surely held.",
+   "uncertainFrom": 461
+  },
+  {
+   "name": "Bithynia et Pontus",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Cilicia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Creta et Cyrene",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Cyprus",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Dalmatia",
+   "fate": "held",
+   "lost": null,
+   "note": "Julius Nepos held Dalmatia until 480."
+  },
+  {
+   "name": "Germania Inferior",
+   "fate": "last",
+   "lost": 459,
+   "note": "The Franks took the lower Rhine frontier about 459."
+  },
+  {
+   "name": "Germania Superior",
+   "fate": "last",
+   "lost": 406,
+   "note": "The Rhine frontier broke in 406; the Agri Decumates east of it had gone about 260."
+  },
+  {
+   "name": "I",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "II",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "III",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "IV",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "IX",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "Lusitania",
+   "fate": "last",
+   "lost": 469,
+   "note": "The Visigoths took the Lusitanian cities in 468-469."
+  },
+  {
+   "name": "Lycia et Pamphylia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Mauretania Caesariensis",
+   "fate": "last",
+   "lost": 435,
+   "note": "The treaty of 435 made the Vandals federates there."
+  },
+  {
+   "name": "Mauretania Tingitana",
+   "fate": "last",
+   "lost": 429,
+   "note": "The Vandals crossed to Spain in 429; Roman rule in Tingitana ended soon after."
+  },
+  {
+   "name": "Moesia Inferior",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Moesia Superior",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Narbonensis",
+   "fate": "last",
+   "lost": 462,
+   "note": "The Visigoths took Narbonne in 462."
+  },
+  {
+   "name": "Noricum",
+   "fate": "last",
+   "lost": 476,
+   "note": "Passed to Odoacer's kingdom in 476."
+  },
+  {
+   "name": "Pannonia Inferior",
+   "fate": "last",
+   "lost": 441,
+   "note": "Lost to the Huns by 441."
+  },
+  {
+   "name": "Pannonia Superior",
+   "fate": "last",
+   "lost": 433,
+   "note": "The Huns occupied Pannonia in the 430s."
+  },
+  {
+   "name": "Raetia",
+   "fate": "last",
+   "lost": 476,
+   "note": "Passed to Odoacer's kingdom in 476."
+  },
+  {
+   "name": "Sicilia",
+   "fate": "last",
+   "lost": 476,
+   "note": "Passed to Odoacer's kingdom in 476."
+  },
+  {
+   "name": "Syria",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Tarraconensis",
+   "fate": "last",
+   "lost": 472,
+   "note": "The Visigothic conquest of Spain was complete about 472."
+  },
+  {
+   "name": "Thracia",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "V",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "VI",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "X",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "XI",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "VIII",
+   "fate": "last",
+   "lost": 476,
+   "note": "Italy passed to Odoacer when the Western empire ended in 476."
+  },
+  {
+   "name": "Iudaea",
+   "fate": "held",
+   "lost": null,
+   "note": "Eastern province: still Roman in 476."
+  },
+  {
+   "name": "Sardinia et Corsica",
+   "fate": "last",
+   "lost": 456,
+   "note": "A Vandal fleet took the islands in 456."
+  }
+ ]
+}

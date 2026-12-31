@@ -1,11 +1,12 @@
 import CityCatalogue, { cityCatalogueName } from "./CityCatalogue";
+import FallApp from "./romeFall/FallApp";
 import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, establishmentLabel, isTerritoryVisible, STORY_SPAN, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import comparisonManifest from "../public/data/territory-snapshots.v1.json";
@@ -20,6 +21,7 @@ const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [story, setStory] = useState<"rise" | "fall">("fall");
   const [year, setYear] = useState<number>(LAST_YEAR);
   const [arrowFocus, setArrowFocus] = useState<{ year: number } | null>(null);
   const [statsOpen, setStatsOpen] = useState(true);
@@ -150,6 +152,7 @@ export default function App() {
       : { ...h, emperor: name, dimEmperor: name, group: null, dynastyOrder: null });
   }
 
+  if (story === "fall") return <FallApp onExit={() => setStory("rise")} />;
   if (error) return <div className="app-shell">{error}</div>;
   if (!data || !yearStats || !visibleRoads || !finalTotals) return <div className="app-shell">Loading…</div>;
 
@@ -169,6 +172,10 @@ export default function App() {
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
+          <header className="site-header">
+            <h1 className="site-title">Roman Empire</h1>
+            <p className="site-subtitle">Establishment {establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</p>
+          </header>
           <div className="top-bar">
             <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setPanel("info")}>
               <img src={asset("images/i-button.png")} alt="" />
@@ -176,6 +183,9 @@ export default function App() {
             <button type="button" className="icon-btn map-video-button" aria-label="Watch explanatory video" aria-haspopup="dialog" onClick={() => setPanel("video")}>
               <img src={asset("images/timeline/white-button.png")} alt="" />
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5 16 10 6 16.5z" /></svg>
+            </button>
+            <button type="button" className="fall-story-switch fall-switch-top" onClick={() => setStory("fall")}>
+              The fall, AD 117-476
             </button>
           </div>
 
@@ -328,6 +338,9 @@ export default function App() {
             <span>
               <b>Design:</b> Nir Smilga
             </span>
+            <button type="button" className="fall-story-switch fall-switch-foot" onClick={() => setStory("fall")}>
+              The fall, AD 117-476
+            </button>
             <span className="footer-social">
               <a href="https://www.linkedin.com/in/%E2%80%ABnir-smilga%E2%80%AC%E2%80%8E-1a744631/" target="_blank" rel="noreferrer">
                 <img src={asset("images/linkedin.png")} alt="LinkedIn" />

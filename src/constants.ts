@@ -74,6 +74,19 @@ export const YEAR_ALIASES: Record<number, string> = {
 };
 
 export const EMPEROR_COLORS: Record<string, string> = {
+  // The fall story colours territory by era rather than by conqueror.
+  Empire: "#9a6a5c",
+  West: "#a9766a",
+  East: "#6f7f9a",
+  // The fall map's province colours: the period in which the province was lost,
+  // warm for the early losses and cooling towards the end, with the provinces
+  // still Roman in 476 in green.
+  "Lost 117–235": "#c9a06b",
+  "Lost 235–284": "#8f4a34",
+  "Lost 284–376": "#b08f6f",
+  "Lost 376–410": "#8e6f92",
+  "Lost 410–476": "#a9766a",
+  "Still Roman in 476": "#6f7f9a",
   Nerva: "#3896c4",
   Vespasian: "#466f9d",
   Rome: "#7c979d",
@@ -146,6 +159,17 @@ export const DYNASTY_MARKERS = [
   { year: 69, label: "69 AD" },
   { year: 96, label: "96 AD" },
 ];
+
+/**
+ * The span the story covers, printed under the title. The fall story passes its
+ * own span, so the label is always built from data rather than baked artwork.
+ */
+export const STORY_SPAN = { from: YEAR_VALUES[0], to: YEAR_VALUES[YEAR_VALUES.length - 1] };
+
+export function establishmentLabel(from: number, to: number): string {
+  const edge = (year: number) => `${Math.abs(Math.trunc(year))}${year > 0 ? "AD" : "BC"}`;
+  return `${edge(from)}-${edge(to)}`;
+}
 
 export function yearDisplay(year: number): string {
   return year > 0 ? `${year} AD` : `${-Math.trunc(year)} BC`;

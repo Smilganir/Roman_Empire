@@ -16,6 +16,10 @@ export type LateGapProperties = { sourceYear: 117; kind: "outline" | "control"; 
 export type LateGap = GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, LateGapProperties>;
 
 export function territoryHatch(p: ProvinceProps, year: number): HatchKind | null {
+  // The fall story: a province whose control was mixed from a given year (the
+  // Franks in the north, a Roman enclave in the south) is hatched densely from
+  // then on, so it is never counted as surely held.
+  if (p.controlUncertainFrom != null && year >= p.controlUncertainFrom) return "control";
   // The c. 60 BC Pityuses polygon here is Ibiza. Inscriptions establish Ebusus
   // as a Flavian municipality by the end of the dynasty, not a particular year.
   if (p.name === "Pityuses · by c. 60 BC" && year < 96) return "control";
