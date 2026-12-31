@@ -168,6 +168,33 @@ select {
   text-shadow: none;
   background: none;
 }
+/* Header option B: the subtitle sits between two engraved rules, each ending in
+   a laurel sprig. The whole row is one flex line that scales with the canvas. */
+.site-subtitle-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+/* A hairline with a lit line directly under it, the way an engraved rule catches
+   the light: dark 1px on top, white 1px below. */
+.engraved-rule {
+  display: block;
+  flex: 0 1 auto;
+  height: 1px;
+  /* 190px at the 1357 reference, and no wider than that on a large screen; the
+     canvas is a fixed 1400px scaled to fit, so the cap is divided by the scale. */
+  width: min(196px, calc(190px / var(--dash-scale, 1)));
+  margin: 0 14px;
+  background: rgba(46, 43, 38, 0.32);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  position: relative;
+  top: -1px;
+}
+.laurel-sprig { display: block; flex: 0 0 auto; }
+.laurel-sprig-right { transform: scaleX(-1); }
 .site-subtitle-lead { color: #7d7c79; }
 .site-subtitle-date { color: #252525; }
 /* No divider under the subtitle: the Figma frame closes the header block with
@@ -1986,6 +2013,11 @@ select {
     background: none;
   }
   .site-header::after { display: none; }
+  /* Option B belongs to the desktop header: the phone keeps the plain subtitle,
+     so the rules and sprigs are removed rather than shrunk. */
+  .engraved-rule,
+  .laurel-sprig { display: none; }
+  .site-subtitle-row { display: block; }
   .top-bar .map-video-button svg { width: 20px; height: 20px; inset: 12px; }
   .dash-bg { height: var(--portrait-header); }
 

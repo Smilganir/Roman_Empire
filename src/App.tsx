@@ -17,6 +17,53 @@ import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
 
 const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 
+/**
+ * The laurel sprig that ends each engraved rule beside the subtitle: four leaves
+ * and a tip on a thin stem, curving slightly up. Fills and shadows follow the
+ * Figma frame (leaf #C8C6C0, carved with a dark inner shadow and a light one, a
+ * soft white drop below). The right-hand sprig is the same drawing mirrored.
+ */
+function LaurelSprig({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 46 28" width="30" height="18" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="laurel-carve" x="-25%" y="-35%" width="150%" height="175%" colorInterpolationFilters="sRGB">
+          <feOffset in="SourceAlpha" dx="1" dy="1.3" result="in1Offset" />
+          <feGaussianBlur in="in1Offset" stdDeviation="1.3" result="in1Blur" />
+          <feComposite in="SourceAlpha" in2="in1Blur" operator="out" result="in1Mask" />
+          <feFlood floodColor="#2e2b26" floodOpacity="0.55" result="in1Color" />
+          <feComposite in="in1Color" in2="in1Mask" operator="in" result="inner1" />
+          <feOffset in="SourceAlpha" dx="-0.8" dy="-0.8" result="in2Offset" />
+          <feGaussianBlur in="in2Offset" stdDeviation="0.8" result="in2Blur" />
+          <feComposite in="SourceAlpha" in2="in2Blur" operator="out" result="in2Mask" />
+          <feFlood floodColor="#ffffff" floodOpacity="0.5" result="in2Color" />
+          <feComposite in="in2Color" in2="in2Mask" operator="in" result="inner2" />
+          <feOffset in="SourceAlpha" dx="0.7" dy="0.9" result="dropOffset" />
+          <feGaussianBlur in="dropOffset" stdDeviation="0.3" result="dropBlur" />
+          <feFlood floodColor="#ffffff" floodOpacity="0.85" result="dropColor" />
+          <feComposite in="dropColor" in2="dropBlur" operator="in" result="drop" />
+          <feMerge>
+            <feMergeNode in="drop" />
+            <feMergeNode in="SourceGraphic" />
+            <feMergeNode in="inner1" />
+            <feMergeNode in="inner2" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g filter="url(#laurel-carve)">
+        <path d="M3 23.5C15 21.5 29 15.5 42 6.5" fill="none" stroke="#B5B2AA" strokeWidth="1" strokeLinecap="round" />
+        <g fill="#C8C6C0">
+          <path d="M8.5 21.2c1.2-3.6 4.9-5.6 8.4-5.1-.6 3.7-4.4 6.3-8.4 5.1Z" />
+          <path d="M16.6 17.3c1.4-3.4 5.1-5.1 8.6-4.4-.8 3.6-4.6 5.9-8.6 4.4Z" />
+          <path d="M24.8 13.2c1.6-3.2 5.3-4.7 8.7-3.8-.9 3.4-4.8 5.5-8.7 3.8Z" />
+          <path d="M32.9 9c1.7-3 5.4-4.3 8.7-3.3-1 3.3-4.9 5.1-8.7 3.3Z" />
+          <path d="M40.2 5.2c2.2-1.9 5.2-1.9 7-.3-1.8 2.2-4.8 2.5-7 .3Z" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -240,10 +287,19 @@ export default function App() {
                 ROMAN EMPIRE
               </text>
             </svg>
-            <p className="site-subtitle">
-              <span className="site-subtitle-lead">Establishment</span>{' '}
-              <span className="site-subtitle-date">{establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</span>
-            </p>
+            {/* Header option B: engraved rules either side of the subtitle with a
+                laurel sprig at each outer end. Desktop and tablet only; the phone
+                keeps the plain subtitle it was approved with. */}
+            <div className="site-subtitle-row">
+              <LaurelSprig className="laurel-sprig laurel-sprig-left" />
+              <span className="engraved-rule" aria-hidden="true" />
+              <p className="site-subtitle">
+                <span className="site-subtitle-lead">Establishment</span>{' '}
+                <span className="site-subtitle-date">{establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</span>
+              </p>
+              <span className="engraved-rule" aria-hidden="true" />
+              <LaurelSprig className="laurel-sprig laurel-sprig-right" />
+            </div>
           </header>
           <div className="top-bar">
             <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setPanel("info")}>
