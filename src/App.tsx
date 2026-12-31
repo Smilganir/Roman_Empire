@@ -172,6 +172,48 @@ export default function App() {
         <div className="dash-inner">
           <header className="site-header">
             <h1 className="site-title">Roman Empire</h1>
+            {/* The wordmark is drawn as SVG text so the stone emboss is a real
+                matte lighting pass (feDiffuseLighting) rather than a stack of
+                blurred CSS shadows, which reads as a sticker at this size. */}
+            <svg className="site-title-svg" viewBox="0 0 920 100" role="img" aria-label="Roman Empire" focusable="false">
+              <defs>
+                <filter id="stone-emboss" x="-8%" y="-20%" width="116%" height="155%" colorInterpolationFilters="sRGB">
+                  <feGaussianBlur in="SourceAlpha" stdDeviation="1.35" result="blur" />
+                  <feDiffuseLighting in="blur" surfaceScale="2.6" diffuseConstant="1.85" lightingColor="#ffffff" result="litStone">
+                    <feDistantLight azimuth="225" elevation="48" />
+                  </feDiffuseLighting>
+                  <feComposite in="litStone" in2="SourceAlpha" operator="in" result="beveledText" />
+                  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="noise" />
+                  <feColorMatrix
+                    in="noise"
+                    type="matrix"
+                    values="0 0 0 0 0.45  0 0 0 0 0.44  0 0 0 0 0.41  0 0 0 0.045 0"
+                    result="subtleGrain"
+                  />
+                  <feComposite in="subtleGrain" in2="SourceAlpha" operator="in" result="clippedGrain" />
+                  <feBlend in="beveledText" in2="clippedGrain" mode="multiply" result="texturedText" />
+                  <feOffset in="SourceAlpha" dx="0.9" dy="0.9" result="shiftDownRight" />
+                  <feComposite in="SourceAlpha" in2="shiftDownRight" operator="out" result="topLeftRim" />
+                  <feFlood floodColor="#ffffff" floodOpacity="0.65" result="rimColor" />
+                  <feComposite in="rimColor" in2="topLeftRim" operator="in" result="rimHighlight" />
+                  <feOffset in="SourceAlpha" dx="1.2" dy="1.4" result="contactOffset" />
+                  <feGaussianBlur in="contactOffset" stdDeviation="0.6" result="contactBlur" />
+                  <feFlood floodColor="#4e4c46" floodOpacity="0.34" result="contactColor" />
+                  <feComposite in="contactColor" in2="contactBlur" operator="in" result="contactShadow" />
+                  <feOffset in="SourceAlpha" dx="3" dy="3.8" result="castOffset" />
+                  <feGaussianBlur in="castOffset" stdDeviation="2.1" result="castBlur" />
+                  <feFlood floodColor="#585650" floodOpacity="0.24" result="castColor" />
+                  <feComposite in="castColor" in2="castBlur" operator="in" result="castShadow" />
+                  <feMerge>
+                    <feMergeNode in="castShadow" />
+                    <feMergeNode in="contactShadow" />
+                    <feMergeNode in="texturedText" />
+                    <feMergeNode in="rimHighlight" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <text x="50%" y="74" textAnchor="middle" className="site-title-text" filter="url(#stone-emboss)">ROMAN EMPIRE</text>
+            </svg>
             <p className="site-subtitle">Establishment {establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</p>
           </header>
           <div className="top-bar">

@@ -91,53 +91,23 @@ select {
      top of it rather than painting a grey of its own. */
   background: transparent;
 }
-.site-title {
-  margin: 0;
+/* The desktop wordmark is SVG text carrying the stone-emboss filter; the plain
+   h1 stays for the phone, where the approved look is a grey 18px line. */
+.site-title { display: none; }
+.site-title-svg {
+  display: block;
+  width: clamp(320px, 52vw, 700px);
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.site-title-text {
   font-family: Cinzel, "Times New Roman", serif;
   font-weight: 600;
-  font-size: clamp(22px, 5.3vw, 74px);
-  line-height: 1;
-  letter-spacing: 0.085em;
-  text-indent: 0.085em;
+  font-size: 74px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  /* Matte carved stone, not a glossy extrusion. The light still comes from the
-     top-left, but the chisel is crisp and flat: a hard 1px lit edge, ten hard
-     steps of neutral grey wall that darken only slightly, a thin contact line
-     and a short, soft cast shadow. Every offset scales with the type size, so
-     the cut holds from 22px to 74px. The tones stay close to the band's own
-     grey so the wordmark reads as carved out of the same surface as the
-     timeline medallions below it, and nothing is painted outside the letters. */
-  --relief-depth: 0.055em;
-  color: #f2f0ea;
-  text-shadow:
-    calc(var(--relief-depth) * -0.12) calc(var(--relief-depth) * -0.12) 0 #ffffff,
-    calc(var(--relief-depth) * -0.06) calc(var(--relief-depth) * -0.06) 0 rgba(255, 255, 255, 0.7),
-    calc(var(--relief-depth) * 0.10) calc(var(--relief-depth) * 0.13) 0 #dedcd7,
-    calc(var(--relief-depth) * 0.20) calc(var(--relief-depth) * 0.26) 0 #d8d6d1,
-    calc(var(--relief-depth) * 0.30) calc(var(--relief-depth) * 0.39) 0 #d2d0cb,
-    calc(var(--relief-depth) * 0.40) calc(var(--relief-depth) * 0.52) 0 #cbc9c4,
-    calc(var(--relief-depth) * 0.50) calc(var(--relief-depth) * 0.65) 0 #c4c2bd,
-    calc(var(--relief-depth) * 0.60) calc(var(--relief-depth) * 0.78) 0 #bdbbb6,
-    calc(var(--relief-depth) * 0.70) calc(var(--relief-depth) * 0.91) 0 #b6b4af,
-    calc(var(--relief-depth) * 0.80) calc(var(--relief-depth) * 1.04) 0 #aeaca8,
-    calc(var(--relief-depth) * 0.90) calc(var(--relief-depth) * 1.17) 0 #a7a5a1,
-    calc(var(--relief-depth) * 1.00) calc(var(--relief-depth) * 1.30) 0 #a09e9a,
-    calc(var(--relief-depth) * 1.00 + 0.4px) calc(var(--relief-depth) * 1.30 + 0.6px) 0.5px rgba(70, 68, 64, 0.18),
-    calc(var(--relief-depth) * 1.00 + 1px) calc(var(--relief-depth) * 1.30 + 2px) 3px rgba(45, 44, 41, 0.13);
-}
-/* The face: a matte stone wash with a barely visible chalk grain, clipped to the
-   letterforms so the band behind them keeps its own colour. Browsers without
-   text clipping keep the flat stone fill declared above. */
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .site-title {
-    background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='0.25'/></feComponentTransfer></filter><rect width='140' height='140' filter='url(%23g)'/></svg>"),
-      linear-gradient(170deg, #f6f4ef 0%, #efece6 60%, #e7e3db 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-  }
+  fill: #f2f0ea;
 }
 .site-subtitle {
   margin: 2px 0 0;
@@ -146,10 +116,10 @@ select {
   letter-spacing: 0.18em;
   text-indent: 0.18em;
   text-transform: uppercase;
-  color: #635e56;
-  /* Letterpress: the type sits in the surface with a crisp white edge catching
-     the light just under it. */
-  text-shadow: 0 1px 0 #ffffff, 0 -1px 0 rgba(60, 58, 54, 0.1);
+  color: #6a6861;
+  /* Recessed into the stone: a single crisp white edge catches the light under
+     the type. */
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 .site-header::after {
   content: "";
@@ -1906,6 +1876,8 @@ select {
      scale; at 18px they close up the counters and read as dirt. The phone keeps
      the plain grey wordmark exactly as approved, so every part of the relief is
      switched off here rather than merely out-shadowed. */
+  .site-title { display: block; }
+  .site-title-svg { display: none; }
   .site-title {
     font-size: 18px;
     font-weight: 400;
