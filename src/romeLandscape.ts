@@ -204,13 +204,13 @@ export function aqueductSubstructure(routes: GeoJSON.FeatureCollection<GeoJSON.L
   const reachM = clip ? clip.radiusM + 25 : Infinity;
   const withinReach = (lon: number, lat: number) =>
     Math.hypot((lon - clipLon) * clipKx, (lat - clipLat) * clipKy) <= reachM;
-  const WALL_HALF = 2.6;  // half the width of the wall across the run
-  const FOOTING = -2;     // the wall runs a little below the surface
-  const TOP = 3.1;        // a low wall, not an arcade: the channel a few metres up
+  const WALL_HALF = 3.4;  // half the width of the wall across the run
+  const FOOTING = -3;     // the wall runs a little below the surface
+  const TOP = 5.2;        // a low wall, not an arcade: the channel a few metres up
   for (const route of routes.features) {
     const path = route.geometry.coordinates as Position[];
     const props = route.properties;
-    const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#ddcaa2", aqueduct: true, substructure: true };
+    const base = { name: props.name, from: props.from, later: false, approximate: true, kind: "landmark", stone: "#d2b98e", aqueduct: true, substructure: true };
     for (let i = 1; i < path.length; i++) {
       const [ax, ay] = path[i - 1], [bx, by] = path[i];
       const kx = 111320 * Math.cos(ay * Math.PI / 180), ky = 110540;

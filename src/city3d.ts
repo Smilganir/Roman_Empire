@@ -10,6 +10,55 @@ import { courtGeometry, monumentGeometry } from "./cityMassing";
 import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
 import { aqueductArcade, aqueductSubstructure, romeTreeCollection } from "./romeLandscape";
 
+/** The longest undocumented run that is bridged into town as a marked inferred link. */
+const INFERRED_APPROACH_MAX = 1200;
+
+/**
+ * The last stretch of a course into the town, where the sources stop short. It
+ * leaves on the bearing of the final surveyed segment and curves in to the edge of
+ * the built area, so it reads as a channel following the ground rather than a ruler
+ * line drawn between two points. Marked `inferred`, and the map draws it that way.
+ */
+function inferredApproach(
+  candidate: { route: GeoJSON.Feature<GeoJSON.LineString>; path: [number, number][]; arrival: [number, number]; gap: number },
+  city: number[],
+  scale: { kx: number; ky: number },
+): GeoJSON.Feature<GeoJSON.LineString> | undefined {
+  const { arrival, path, gap, route } = candidate;
+  const [kx, ky] = [scale.kx, scale.ky];
+  const target = (metresFromCity: number): [number, number] => {
+    const dx = city[0] - arrival[0], dy = city[1] - arrival[1];
+    const span = Math.hypot(dx * kx, dy * ky) * 1000;
+    const t = span > 0 ? Math.max(0, Math.min(1, 1 - metresFromCity / span)) : 1;
+    return [arrival[0] + dx * t, arrival[1] + dy * t];
+  };
+  const end = target(200);
+  // Start a few metres inside the documented end so the link overlaps the masonry
+  // instead of butting against it with a visible seam.
+  const origin = target(Math.max(0, gap - 45));
+  // The bearing the channel had when the survey ends.
+  const before = path[path.length - 2] ?? path[0];
+  const bx = (arrival[0] - before[0]) * kx, by = (arrival[1] - before[1]) * ky;
+  const bl = Math.hypot(bx, by);
+  const turn = Math.min(gap * 0.45, 380);
+  const corner: [number, number] = bl > 1
+    ? [origin[0] + (bx / bl) * turn / kx, origin[1] + (by / bl) * turn / ky]
+    : target(gap * 0.55);
+  // A quadratic curve through that corner: it starts on the surveyed bearing and
+  // settles onto the run into town.
+  const coordinates: [number, number][] = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    coordinates.push([a * origin[0] + b * corner[0] + c * end[0], a * origin[1] + b * corner[1] + c * end[1]]);
+  }
+  return {
+    type: "Feature",
+    geometry: { type: "LineString", coordinates },
+    properties: { ...route.properties, inferred: true, label: false } as GeoJSON.GeoJsonProperties,
+  } as GeoJSON.Feature<GeoJSON.LineString>;
+}
+
 export interface CityScene {
   name: string;
   title: string;
@@ -176,7 +225,6 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       const metres = (p: number[], q: number[]) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) * 1000;
       const city: number[] = [cx, cy];
       const routes: GeoJSON.Feature<GeoJSON.LineString>[] = [];
-      const approaches: GeoJSON.Feature<GeoJSON.LineString>[] = [];
       // Masonry follows only the stretch a source documents as standing on arches.
       // The line into town is extended below for the drawn course, but that
       // extension is not documented as elevated, so it is kept out of this set.
@@ -184,32 +232,30 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       // A stretch a source puts on a solid substruction wall is built as a low
       // wall, not as an arcade.
       const substructure: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      type Candidate = { route: GeoJSON.Feature<GeoJSON.LineString>; path: [number, number][]; arrival: [number, number]; gap: number };
+      const candidates: Candidate[] = [];
       for (const route of empire.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
         const path = route.geometry.coordinates as [number, number][];
-        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best);
+        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best) as [number, number];
         const gap = metres(arrival, city);
         if (gap > 2500) continue;
         if (route.properties?.arches === true) elevated.push(route);
         if (route.properties?.substructure === true) substructure.push(route);
-        if (gap <= 200) { routes.push(route); continue; }
-        // A covered channel whose surveyed course stops well short of the town stays
-        // where it is drawn. Bridging that gap with a straight line invented a course
-        // across kilometres of open country, and at city zoom that ruler line was the
-        // most prominent thing in the scene. The masonry segments are not affected:
-        // they are drawn along their own documented course.
-        if (gap > 700) { routes.push(route); continue; }
-        // The line always runs all the way in, stopping at the edge of the built
-        // area rather than in the forum; the masonry carries the last stretch of
-        // it above ground and the rest keeps the course's own dashed line.
-        const dx = city[0] - arrival[0], dy = city[1] - arrival[1];
-        const span = Math.hypot(dx * kx, dy * ky) * 1000;
-        const toCity = (metresFromCity: number): [number, number] => {
-          const t = span > 0 ? Math.max(0, Math.min(1, 1 - metresFromCity / span)) : 1;
-          return [arrival[0] + dx * t, arrival[1] + dy * t];
-        };
-        const target = toCity(200);
-        routes.push({ ...route, geometry: { type: "LineString", coordinates: [...path, target] } });
-        approaches.push({ ...route, geometry: { type: "LineString", coordinates: [toCity(1400), target] } });
+        // The documented course is drawn exactly as surveyed.
+        routes.push(route);
+        candidates.push({ route, path, arrival, gap });
+      }
+      // Reconnect the course to the town. Only the segment that already comes
+      // closest gets an approach: extending every segment stacked invented lines on
+      // top of each other, and a straight one read as a ruler drawn across the
+      // fields and the blocks. The approach leaves on the last surveyed bearing,
+      // bends in to the edge of the built area, and is marked inferred so the map
+      // says what it is. A course that stops kilometres out is left where it is:
+      // bridging that much open country would be a guess, not a link.
+      const nearest = candidates.reduce<Candidate | undefined>((best, c) => (!best || c.gap < best.gap ? c : best), undefined);
+      if (nearest && nearest.gap > 200 && nearest.gap <= INFERRED_APPROACH_MAX) {
+        const approach = inferredApproach(nearest, city, { kx, ky });
+        if (approach) routes.push(approach);
       }
       if (routes.length) {
         scene.aqueducts = { ...empire, features: routes };
@@ -490,8 +536,9 @@ const labelSignatures = new WeakMap<MapLibreMap, globalThis.Map<string, string>>
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   for (const base of aqueductLayerIds) {
     const id = sceneId(base, name);
-    if (map.getLayer(id)) map.setFilter(id, (base === "city3d-aqueduct-line"
-      ? aqueductRouteFilter(year) : aqueductFilter(year)) as Parameters<MapLibreMap["setFilter"]>[1]);
+    if (map.getLayer(id)) map.setFilter(id, (base === "city3d-aqueduct-line" ? aqueductRouteFilter(year)
+      : base === "city3d-aqueduct-inferred" ? aqueductInferredFilter(year)
+      : aqueductFilter(year)) as Parameters<MapLibreMap["setFilter"]>[1]);
   }
   if (name === "Roma") {
     const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
@@ -560,7 +607,7 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   if (map.getLayer(ruins)) map.setLayoutProperty(ruins, "visibility", standing ? "none" : "visible");
 }
 
-const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
+const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-inferred", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
 /**
  * The dashed course line marks where the route is documented but its structure is
@@ -570,7 +617,10 @@ const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "fr
  * every zoom below the city's own. Those segments keep the masonry only.
  */
 const aqueductRouteFilter = (year: number): FilterSpecification => ["all",
-  ["<=", ["get", "from"], year], ["!", ["get", "arches"]], ["!", ["get", "substructure"]]];
+  ["<=", ["get", "from"], year], ["!", ["get", "arches"]], ["!", ["get", "substructure"]], ["!", ["get", "inferred"]]];
+/** The undocumented link into town, drawn as a lighter dotted run. */
+const aqueductInferredFilter = (year: number): FilterSpecification => ["all",
+  ["<=", ["get", "from"], year], ["get", "inferred"]];
 const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
@@ -800,6 +850,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     addLayer({
       id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductRouteFilter(year),
       paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
+    });
+    addLayer({
+      id: id("city3d-aqueduct-inferred"), type: "line", source: id("city3d-aqueducts"), filter: aqueductInferredFilter(year),
+      paint: { "line-color": "#286d70", "line-dasharray": [1.7, 1.5], "line-width": 3.2, "line-opacity": 0.95 },
     });
     addLayer({
       id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
