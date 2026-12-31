@@ -88,16 +88,23 @@ select {
 /* Desktop/tablet only: the frame fill is the Figma gradient, so the painted
    artwork steps aside. The phone layout keeps its own surfaces. */
 @media (min-width: 901px) and (min-height: 501px) {
-  .dash {
+  /* The gradient is the page, not just the frame: it runs edge to edge behind
+     everything, so wide screens have no grey bars either side and there is no
+     seam where the frame starts. */
+  html,
+  body,
+  #root,
+  .app-shell {
     background: linear-gradient(135deg, #f6f6f4 0%, #e4e3de 75%, #dad9d3 100%);
+    background-attachment: fixed;
   }
+  .dash { background: transparent; }
   .dash-bg { display: none; }
-  /* The Figma type sizes need a taller band than the old raised title did; the
-     map row gives up exactly what the header takes so the canvas height and the
-     map's fit stay as they were. */
-  .dash-inner { grid-template-rows: 136px 229px calc(908px + var(--map-toolbar-lane)) 36px; }
-  .map-stage { height: calc(908px + var(--map-toolbar-lane)); }
-  .dash-inner::before { inset: 136px 35px 36px 35px; }
+  /* Header at its tightest: the type sits on the band with a hair of padding
+     above and below, and every pixel the block gives up goes to the map. */
+  .dash-inner { grid-template-rows: 114px 229px calc(930px + var(--map-toolbar-lane)) 36px; }
+  .map-stage { height: calc(930px + var(--map-toolbar-lane)); }
+  .dash-inner::before { inset: 114px 35px 36px 35px; }
 }
 
 /* Title band: carved white-stone lettering drawn with CSS, not baked into the
@@ -114,7 +121,7 @@ select {
   gap: 0;
   /* The block sits on the band rather than floating in the middle of it: the
      extra room above the wordmark balances the divider that closes the block. */
-  padding: 18px 18px 4px;
+  padding: 4px 18px 2px;
   text-align: center;
   pointer-events: none;
   /* The band is a window onto the page's own wash: the frame artwork carries one
@@ -150,7 +157,7 @@ select {
 }
 /* Subtitle: Julius Sans One (small caps by design), two tones. */
 .site-subtitle {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: "Julius Sans One", Cinzel, serif;
   /* 27px at the 1357 reference, in canvas units. */
   font-size: 28px;
@@ -163,15 +170,9 @@ select {
 }
 .site-subtitle-lead { color: #7d7c79; }
 .site-subtitle-date { color: #252525; }
-/* Raised relief rule closing the block: light on top, grey cast underneath. */
-.site-header::after {
-  content: "";
-  width: min(42%, 520px);
-  height: 1.5px;
-  margin-top: 4px;
-  background: #e6e2d8;
-  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.95), 1px 2px 3px rgba(35, 33, 28, 0.22);
-}
+/* No divider under the subtitle: the Figma frame closes the header block with
+   the type itself, and the band keeps the space instead. */
+.site-header::after { display: none; }
 .top-bar {
   grid-row: 1;
   grid-column: 1;
