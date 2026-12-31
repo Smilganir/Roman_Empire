@@ -1561,6 +1561,7 @@ export default function EmpireMap({
             const y = point.y + box.top;
             return x >= left && x <= right && y >= top && y <= bottom;
           };
+          let widened = false;
           const pulseArrivals = (attempt: number) => {
             if (lastArrivalYear.current !== year) return;
             if (map.isMoving() && attempt < 14) {
@@ -1569,12 +1570,43 @@ export default function EmpireMap({
             }
             const pulsed: string[] = [];
             let romePulse = false;
+            const unseen = arrivals.filter(event => !seen.has(event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event])));
+            const outside = unseen.filter(event => {
+              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+              return !onScreen(point[0], point[1]);
+            });
+            // An arrival the reader cannot see is not an announcement. Widen the
+            // camera just enough to hold it, inside the empire bounds, and let the
+            // retry above pulse once the move has settled.
+            if (outside.length && !widened) {
+              widened = true;
+              const view = map.getBounds();
+              const bounds = new maplibregl.LngLatBounds(
+                [view.getWest(), view.getSouth()],
+                [view.getEast(), view.getNorth()],
+              );
+              for (const event of outside) {
+                const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+                const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+                bounds.extend(point);
+              }
+              const padded = new maplibregl.LngLatBounds(
+                [Math.max(bounds.getWest(), MAP_BOUNDS.minLon), Math.max(bounds.getSouth(), MAP_BOUNDS.minLat)],
+                [Math.min(bounds.getEast(), MAP_BOUNDS.maxLon), Math.min(bounds.getNorth(), MAP_BOUNDS.maxLat)],
+              );
+              const canvasSide = Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight);
+              map.fitBounds(padded, { padding: Math.max(48, Math.round(canvasSide * 0.09)), duration: 700, maxZoom: map.getZoom() });
+              window.setTimeout(() => pulseArrivals(attempt + 1), 260);
+              return;
+            }
             for (const event of arrivals) {
               const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
               if (seen.has(id)) continue;
               const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
               const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
-              if (grouped ? romePulse : !onScreen(point[0], point[1])) continue;
+              if (!onScreen(point[0], point[1])) continue;
+              if (grouped && romePulse) continue;
               if (grouped) romePulse = true;
               seen.add(id);
               pulsed.push(id);

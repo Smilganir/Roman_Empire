@@ -74,7 +74,13 @@ export default function App() {
     if (!data) return [];
     if (!datedScene && !aqueductYears.length && data.stepperYears.includes(year)) return data.stepperYears;
     const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
-    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
+    // The arrows stop at the first year on the axis. Aqueducts and monuments
+    // built before it are still drawn from that year on, they just do not get
+    // a stepping stop of their own.
+    const firstYear = data.stepperYears[0];
+    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])]
+      .filter((value) => value >= firstYear)
+      .sort((a, b) => a - b);
   }, [data, datedScene, aqueductYears, year]);
   const [panel, setPanel] = useState<"info" | "video" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
