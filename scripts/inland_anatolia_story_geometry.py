@@ -35,8 +35,8 @@ def build_inland_anatolia(original, late, polygonal, parts, area, feature):
                    'Conservative core around Ancyra, Gordion and Pessinus. Augustus annexed Amyntas’s kingdom in 25 BC; the full province and its subsequent changes are not reconstructed.', 'Galatia'),
            feature('Cappadocia · Tiberian core', 17, 'Tiberius', 'Empire', c,
                    'Core around Tyana, Mazaca and Melitene. Rome annexed the kingdom in AD 17; this mask does not include later changes in the Pontic districts.', 'Cappadocia'),
-           feature('Inland Anatolia · remaining extent by AD 117', 117, None, None, unknown,
-                   'Remaining legacy story extent supported by the AD 117 outline, without specific attribution or a date of acquisition. No blank interval proves a lack of control.', '')]
+           feature('Inland Anatolia · remainder', -6, 'Augustus', 'Empire', unknown,
+                   'The Anatolian interior around the Augustan Galatian and Tiberian Cappadocian cores. Paphlagonia was attached to Galatia in 6 BC and the inland Pontic districts follow by AD 64; the date shown is the earliest defensible one for most of this shape. A schematic display mask inside the inherited story area and the AWMC outline, not a surveyed boundary.', '')]
     for f in out[:2]:
         p = max(parts(shape(f['geometry']), 'Polygon'), key=area).representative_point()
         f['properties']['labelPoint'] = [p.x, p.y]
