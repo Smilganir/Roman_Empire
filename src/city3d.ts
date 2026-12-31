@@ -3,6 +3,7 @@ import { CITY_PILOTS } from "./centralCities";
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap, SymbolLayerSpecification } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
+import { HISTORIC_WATER, historicWaterFeatures } from "./cityHistoricWater";
 import { cityWaterMask, cityWaterLineMask, cityWaterCrossings, cityWaterPoints } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
@@ -107,7 +108,8 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   // A city with no traced street network still gets the same treatment as the
   // ones that have one: a grid of streets, paving and street trees, with the
   // blocks hugging them. The grid is schematic, and the card says so.
-  const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0) : undefined);
+  const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0, 95,
+    name === "Alexandria (Aegyptus)" ? { mainEvery: 3, mainWidth: 15, avenue: { name: "Canopic Way", width: 26 } } : undefined) : undefined);
   // Rome's curated streets are loaded before the blocks: the block grid is drawn
   // against them, so building it twice would only throw the first grid away.
   let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;
@@ -553,8 +555,8 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
@@ -625,6 +627,38 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   };
   // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
+  // A basin whose edge has moved since antiquity: a dashed approximate outline
+  // and a name. The block mask treats the same ring as water, so nothing is
+  // built where the drawing says the sea was.
+  const basins = HISTORIC_WATER[scene.name];
+  if (basins?.length) {
+    map.addSource(id("city3d-historic-water"), { type: "geojson", data: {
+      type: "FeatureCollection",
+      features: basins.flatMap(basin => {
+        const rings = basin.ring;
+        const at = basin.labelAt ?? [
+          rings.reduce((sum, p) => sum + p[0], 0) / rings.length,
+          rings.reduce((sum, p) => sum + p[1], 0) / rings.length,
+        ];
+        const polygon = { type: "Feature" as const,
+          geometry: { type: "Polygon" as const, coordinates: [rings] }, properties: { label: "" } };
+        return basin.label
+          ? [polygon, { type: "Feature" as const, geometry: { type: "Point" as const, coordinates: at },
+              properties: { label: basin.label } }]
+          : [polygon];
+      }),
+    } });
+    addLayer({ id: id("city3d-historic-water-edge"), type: "line", source: id("city3d-historic-water"),
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#5f8785", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.4, 16, 2.4],
+        "line-dasharray": [2.2, 1.6], "line-opacity": 0.85 } });
+    addLayer({ id: id("city3d-historic-water-label"), type: "symbol", source: id("city3d-historic-water"),
+      filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "label"], ""]],
+      layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12.2, 9.5, 16, 11.5],
+        "text-max-width": 8, "text-allow-overlap": true, "text-ignore-placement": true },
+      paint: { "text-color": "#2f504d", "text-halo-color": "#eef4f2", "text-halo-width": 1.4 } });
+  }
   if (scene.streets?.features.length) {
     add("city3d-streets", scene.streets);
     const layout = { "line-join": "round" as const, "line-cap": "round" as const,
@@ -979,7 +1013,7 @@ export function clampCityLabels(map: MapLibreMap, name: string) {
 export function visibleCityWaterMask(map: MapLibreMap) {
   const source = "openmaptiles";
   if (!map.getSource(source) || !map.isSourceLoaded(source)) return null;
-  const water = map.querySourceFeatures(source, { sourceLayer: "water" });
+  const water = [...map.querySourceFeatures(source, { sourceLayer: "water" }), ...historicWaterFeatures()];
   const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
     .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
   return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways),

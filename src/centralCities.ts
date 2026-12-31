@@ -13,6 +13,8 @@ type Venue = { id: string; alternate?: Venue; caption: string; text: string; zoo
 type Pilot = { venue?: Venue; center: [number, number]; zoom: number; bearing: number; compact?: { center?: [number, number]; zoom: number; bearing?: number }; stories: Story[] };
 const captions: Readonly<Record<string,string>> = {
   "alex-pharos":"The Ptolemaic lighthouse still guarded Roman Alexandria. This is a schematic tower on today’s shoreline.",
+  "alex-heptastadion":"The causeway joined Pharos to the mainland. Its line is approximate: the ancient mole has silted into the modern peninsula.",
+  "alex-serapeum":"The sanctuary on Rhakotis hill. The precinct here is schematic; the standing pillar is a late Roman addition and is not shown.",
   "antioch-porticoes":"The Roman street had narrow porticoes and shops. This short segment shows the corridor, not its exact footprint.",
   "carthage-byrsa":"Augustan fills supported a forum terrace. The later basilica is not shown.",
   "corinth-peirene":"Six openings fronted older Greek water chambers. The drawing omits later apses and columns.",

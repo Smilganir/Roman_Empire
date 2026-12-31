@@ -88,7 +88,9 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
   const lepcis = monument.id.startsWith("lepcis-");
   if (form === "lighthouse") {
-    const stone = "#e6dfcd", trim = "#c5b69d";
+    // Alexandria's limestone tower is drawn paler than the city's walls so it
+    // reads as a landmark from the water, not as another block.
+    const stone = "#f4efe2", trim = "#d3c6ab";
     add([rect(0,0,w*.59,d*.58)],2.5,0,"landmark",trim);
     add([rect(0,0,w*.49,d*.49)],height*.54,2.5,"landmark",stone);
     add([rect(0,0,w*.53,d*.53)],height*.565,height*.535,"landmark",trim);
@@ -126,8 +128,9 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     pad([oval(0,-d*.177,w*.178,d*.115)]);
     add([rect(0,-d*.32,w*.35,d*.023)],2.4,0,"landmark","#dfcca8");
   } else if (form === "terrace") {
-    add([rect(0,0,w*.50,d*.50)],height*.50,0,"landmark","#b8a784");
-    add([rect(0,0,w*.48,d*.48)],height,height*.32,"landmark","#d9c8a6");
+    const base = monument.mass.stone ?? "#b8a784";
+    add([rect(0,0,w*.50,d*.50)],height*.50,0,"landmark",base);
+    add([rect(0,0,w*.48,d*.48)],height,height*.32,"landmark",monument.mass.stone ?? "#d9c8a6");
   } else if (form === "octagon") {
     const pale = "#ebe3d3";
     add([oval(0,0,w*.62,d*.62,8)],1.2,0,"landmark","#bdac96");

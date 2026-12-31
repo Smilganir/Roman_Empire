@@ -7,6 +7,9 @@ export type MonumentMassing = {
   posts?: number;
   /** Clockwise from grid north, for the long direction of the plan. */
   bearing?: number;
+  /** Pale masonry override, for a mass that has to read as bare stone or silt
+   * rather than as a built terrace. */
+  stone?: string;
   locationSource: string;
 };
 

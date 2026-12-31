@@ -111,14 +111,18 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
   // field: pale travertine fronts, washed plaster, and roofs that range from new
   // tile to weathered grey-brown.
-  const walls = scene.name === "Carthago"
+  const walls = scene.name === "Alexandria (Aegyptus)"
+    ? ["#f7f3e8", "#f1ebdb", "#faf6ee", "#e9e0cc", "#f2e9d6", "#e4d9c2", "#efe7d5", "#ded2b8", "#f5efdf", "#e8dcc4"]
+    : scene.name === "Carthago"
     ? ["#efe7d4", "#f2ead9", "#e6dcc6", "#eadfc9", "#dfd2b8", "#f0e4cd", "#e3d3b6", "#d8c8ad", "#f4ecdc", "#e8d8bd"]
     : scene.name === "Lepcis Magna"
     ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
     : scene.name === "Roma"
     ? ["#efe3c6", "#e8d5b0", "#e0d4bd", "#f2e6c9", "#d9cdb6", "#d3b18c", "#cfc0a6", "#e6c39b", "#c8b9a2", "#dbcbaa"]
     : ["#e8d5b0", "#e0d4bd", "#f0dfba", "#d3b18c", "#e6c39b", "#dbcbaa", "#ecd0a8", "#c1a284"];
-  const roofTones = scene.name === "Roma"
+  const roofTones = scene.name === "Alexandria (Aegyptus)"
+    ? ["#a8532f", "#b5633f", "#c07a55", "#8f5b40", "#b98d63", "#9c7a5c", "#a8613f", "#8a4c33"]
+    : scene.name === "Roma"
     ? ["#a5533e", "#b36346", "#c98d6a", "#c8b9a2", "#9d8b78", "#b7a58e", "#c9734d", "#d0a682", "#8f6a55", "#b46a4a"]
     : ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f", "#b8573c", "#c9734d"];
 
