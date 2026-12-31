@@ -196,7 +196,11 @@ select {
 .engraved-rule-left { margin-left: 0; }
 .engraved-rule-right { margin-right: 0; }
 .laurel-sprig { display: block; flex: 0 0 auto; margin-right: -1px; }
-.laurel-sprig-right { transform: scaleX(-1); margin-right: 0; margin-left: -1px; }
+/* The stem's outer end sits at 66.6% of the box, not its middle, so a centred
+   box leaves it about a sixth of the height below the rule. Lift it so the stem
+   carries on the line, the way the Figma frame places it. */
+.laurel-sprig-left { transform: translateY(-16.6%); }
+.laurel-sprig-right { transform: scaleX(-1) translateY(-16.6%); margin-right: 0; margin-left: -1px; }
 .site-subtitle-lead { color: #7d7c79; }
 .site-subtitle-date { color: #252525; }
 /* No divider under the subtitle: the Figma frame closes the header block with
