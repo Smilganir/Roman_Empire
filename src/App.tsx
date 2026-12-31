@@ -171,18 +171,78 @@ export default function App() {
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
           <header className="site-header">
-            <h1 className="site-title" data-text="Roman Empire">Roman Empire</h1>
-            {/* Chiseled bas-relief wordmark: two stacked type layers inside one
-                self-contained stacking context. The h1's own text is the
-                invisible skeleton that sets the size; ::before paints the
-                highlight / extrusion / cast shadow stack and ::after paints the
-                lit stone face on top, so the shadows never bleed through the
-                fill. data-text feeds both pseudo layers. */}
-            <p
-              className="site-subtitle"
-              data-text={`Establishment ${establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}`}
-            >
-              Establishment {establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}
+            <h1 className="site-title">Roman Empire</h1>
+            {/* Desktop/tablet wordmark: live SVG text carved into the stone with
+                a real filter (three inner shadows, two thin outer edges, light
+                grain), so it stays text and scales with the viewport. The phone
+                keeps the plain h1 above, exactly as approved. */}
+            <svg className="site-title-svg" viewBox="0 0 1000 88" role="img" aria-label="Roman Empire" focusable="false">
+              <defs>
+                <linearGradient id="title-stone" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#c4c2bc" />
+                  <stop offset="1" stopColor="#d6d4ce" />
+                </linearGradient>
+                <filter id="title-carved" x="-12%" y="-25%" width="124%" height="155%" colorInterpolationFilters="sRGB">
+                  {/* thin outer edges: light lip below-right, dark hairline above-left */}
+                  <feOffset in="SourceAlpha" dx="1" dy="1.5" result="outWhiteOffset" />
+                  <feGaussianBlur in="outWhiteOffset" stdDeviation="0.5" result="outWhiteBlur" />
+                  <feFlood floodColor="#ffffff" floodOpacity="0.9" result="outWhiteColor" />
+                  <feComposite in="outWhiteColor" in2="outWhiteBlur" operator="in" result="outerWhite" />
+
+                  <feOffset in="SourceAlpha" dx="-0.5" dy="-1" result="outDarkOffset" />
+                  <feGaussianBlur in="outDarkOffset" stdDeviation="0.5" result="outDarkBlur" />
+                  <feFlood floodColor="#3a372f" floodOpacity="0.25" result="outDarkColor" />
+                  <feComposite in="outDarkColor" in2="outDarkBlur" operator="in" result="outerDark" />
+
+                  {/* inner shadow 1: the deep carve along the top-left of every stroke */}
+                  <feOffset in="SourceAlpha" dx="2" dy="2.5" result="in1Offset" />
+                  <feGaussianBlur in="in1Offset" stdDeviation="2.5" result="in1Blur" />
+                  <feComposite in="SourceAlpha" in2="in1Blur" operator="out" result="in1Mask" />
+                  <feFlood floodColor="#2e2b26" floodOpacity="0.6" result="in1Color" />
+                  <feComposite in="in1Color" in2="in1Mask" operator="in" result="inner1" />
+
+                  {/* inner shadow 2: tight contact line under the top edge */}
+                  <feOffset in="SourceAlpha" dx="0" dy="1" result="in2Offset" />
+                  <feGaussianBlur in="in2Offset" stdDeviation="1" result="in2Blur" />
+                  <feComposite in="SourceAlpha" in2="in2Blur" operator="out" result="in2Mask" />
+                  <feFlood floodColor="#5a564e" floodOpacity="0.35" result="in2Color" />
+                  <feComposite in="in2Color" in2="in2Mask" operator="in" result="inner2" />
+
+                  {/* inner highlight: the lit wall on the bottom-right inside edge */}
+                  <feOffset in="SourceAlpha" dx="-1.5" dy="-1.5" result="in3Offset" />
+                  <feGaussianBlur in="in3Offset" stdDeviation="1.5" result="in3Blur" />
+                  <feComposite in="SourceAlpha" in2="in3Blur" operator="out" result="in3Mask" />
+                  <feFlood floodColor="#ffffff" floodOpacity="0.55" result="in3Color" />
+                  <feComposite in="in3Color" in2="in3Mask" operator="in" result="inner3" />
+
+                  {/* light grain, clipped to the letters */}
+                  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+                  <feColorMatrix
+                    in="noise"
+                    type="matrix"
+                    values="0 0 0 0 0.42  0 0 0 0 0.40  0 0 0 0 0.36  0 0 0 0.06 0"
+                    result="grain"
+                  />
+                  <feComposite in="grain" in2="SourceAlpha" operator="in" result="grainClipped" />
+
+                  <feMerge>
+                    <feMergeNode in="outerWhite" />
+                    <feMergeNode in="outerDark" />
+                    <feMergeNode in="SourceGraphic" />
+                    <feMergeNode in="grainClipped" />
+                    <feMergeNode in="inner1" />
+                    <feMergeNode in="inner2" />
+                    <feMergeNode in="inner3" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <text x="500" y="76" textAnchor="middle" className="site-title-text" filter="url(#title-carved)">
+                ROMAN EMPIRE
+              </text>
+            </svg>
+            <p className="site-subtitle">
+              <span className="site-subtitle-lead">Establishment</span>{' '}
+              <span className="site-subtitle-date">{establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</span>
             </p>
           </header>
           <div className="top-bar">
