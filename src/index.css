@@ -85,6 +85,21 @@ select {
   box-shadow: 0 0 0 1px rgba(120, 112, 96, 0.09), 0 1px 3px rgba(80, 74, 62, 0.1);
 }
 
+/* Desktop/tablet only: the frame fill is the Figma gradient, so the painted
+   artwork steps aside. The phone layout keeps its own surfaces. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .dash {
+    background: linear-gradient(135deg, #f6f6f4 0%, #e4e3de 75%, #dad9d3 100%);
+  }
+  .dash-bg { display: none; }
+  /* The Figma type sizes need a taller band than the old raised title did; the
+     map row gives up exactly what the header takes so the canvas height and the
+     map's fit stay as they were. */
+  .dash-inner { grid-template-rows: 136px 229px calc(908px + var(--map-toolbar-lane)) 36px; }
+  .map-stage { height: calc(908px + var(--map-toolbar-lane)); }
+  .dash-inner::before { inset: 136px 35px 36px 35px; }
+}
+
 /* Title band: carved white-stone lettering drawn with CSS, not baked into the
    frame artwork, so the dates under it always come from the story's own span. */
 .site-header {
@@ -107,91 +122,47 @@ select {
      top of it rather than painting a grey of its own. */
   background: transparent;
 }
-/* Chiseled bas-relief wordmark. Two stacked type layers inside one
-   self-contained stacking context: ::before paints the shadow stack (top-left
-   white highlight, solid bottom-right stone extrusion, soft directional cast)
-   and ::after paints the lit stone face over it with a diagonal light-to-shadow
-   gradient clipped to the letters. The h1's own text is transparent and only
-   sets the box, so nothing of the shadow layer can bleed through the fill.
-   It stays a single stacking context so the cast shadow is never swallowed by
-   the frame artwork behind the band. */
-.site-title {
-  position: relative;
-  z-index: 0;
-  margin: 0;
+/* Desktop wordmark: carved into the stone, not raised. Live SVG text with a
+   filter that builds the carve the way Figma does — three inner shadows, two
+   thin outer edges, light grain — so the letters stay text and scale. */
+.site-title { display: none; }
+.site-title-svg {
+  display: block;
+  /* Frame 1 is 1357px wide with a 71px title; the dashboard is a fixed 1400px
+     canvas scaled to fit, so the width is divided by that scale to land the
+     rendered size the clamp asks for. 845 canvas px over the 1000-unit viewBox
+     with 84-unit type renders at 71px. */
+  /* Frame 1 is 1357px wide with a 71px title; the dashboard is a fixed 1400px
+     canvas that scales to fit, so the same proportions come out at every width
+     from one canvas size: 870 canvas px of the 1000-unit viewBox at 84-unit
+     type is 73px, which reads as 71px at a 1357px viewport. */
+  width: 870px;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.site-title-text {
   font-family: Cinzel, "Times New Roman", serif;
-  font-weight: 600;
-  font-size: clamp(26px, 4.2vw, 56px);
-  line-height: 1.3;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  background: none;
-  pointer-events: none;
+  font-weight: 535;
+  font-size: 84px;
+  letter-spacing: 0.12em;
+  fill: url(#title-stone);
 }
-.site-title::before,
-.site-title::after,
-.site-subtitle::before,
-.site-subtitle::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.site-title::before {
-  z-index: 0;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow:
-    -1px -1px 0 #ffffff,
-    -2px -2px 1px rgba(255, 255, 255, 0.9),
-    1px 1px 0 #c7c4ba,
-    2px 2px 0 #b8b5ab,
-    3px 6px 6px rgba(35, 33, 28, 0.3);
-}
-.site-title::after {
-  z-index: 1;
-  /* One uniform stone face for every letter. A background gradient here spans
-     the whole word, so ROMAN came out brighter than EMPIRE; the relief lives in
-     the per-letter shadows underneath instead, which follow each glyph. */
-  background: none;
-  color: #f4f2ec;
-  -webkit-text-fill-color: #f4f2ec;
-}
-/* The subtitle is raised white relief too, on proportionally tighter offsets so
-   it reads as the same stone at a fifth of the size. */
+/* Subtitle: Julius Sans One (small caps by design), two tones. */
 .site-subtitle {
-  position: relative;
-  z-index: 0;
-  margin: 2px 0 0;
-  font-family: Cinzel, "Times New Roman", serif;
-  font-size: clamp(8px, 1.28vw, 19px);
-  letter-spacing: 0.18em;
-  text-indent: 0.18em;
-  text-transform: uppercase;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  margin: 4px 0 0;
+  font-family: "Julius Sans One", Cinzel, serif;
+  /* 27px at the 1357 reference, in canvas units. */
+  font-size: 28px;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  text-transform: none;
+  color: #7d7c79;
   text-shadow: none;
   background: none;
 }
-.site-subtitle::before {
-  z-index: 0;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow:
-    -1px -1px 0 #ffffff,
-    1px 1px 0 #c7c4ba,
-    2px 3px 4px rgba(35, 33, 28, 0.26);
-}
-.site-subtitle::after {
-  z-index: 1;
-  background: none;
-  color: #f4f2ec;
-  -webkit-text-fill-color: #f4f2ec;
-}
+.site-subtitle-lead { color: #7d7c79; }
+.site-subtitle-date { color: #252525; }
 /* Raised relief rule closing the block: light on top, grey cast underneath. */
 .site-header::after {
   content: "";
@@ -1996,12 +1967,16 @@ select {
     background-clip: border-box;
     -webkit-text-fill-color: #4b4843;
   }
-  .site-subtitle {
+  .site-subtitle,
+  .site-subtitle-lead,
+  .site-subtitle-date {
     position: static;
     z-index: auto;
+    font-family: Cinzel, "Times New Roman", serif;
     font-size: 8px;
     letter-spacing: 0.12em;
     text-indent: 0.12em;
+    text-transform: uppercase;
     color: #6b655c;
     -webkit-text-fill-color: #6b655c;
     text-shadow: none;
