@@ -77,7 +77,7 @@ export const YEAR_ALIASES: Record<number, string> = {
 
 export const EMPEROR_COLORS: Record<string, string> = {
   Nerva: "#3896c4",
-  Vespasian: "#466f9d",
+  Vespasian: "#6f95bd",
   Rome: "#7c979d",
   Caligula: "#91b3d7",
   "Julius Caesar": "#9c6f6a",
