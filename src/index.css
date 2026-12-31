@@ -1943,6 +1943,7 @@ select {
      the plain grey wordmark exactly as approved, so every part of the relief is
      switched off here rather than merely out-shadowed. */
   .site-title { display: block; }
+  .site-title-svg { display: none; }
   /* The relief lives in the pseudo layers; on the phone there is no relief at
      all, so both layers are removed rather than restyled. */
   .site-title::before,
@@ -1972,6 +1973,7 @@ select {
   .site-subtitle-date {
     position: static;
     z-index: auto;
+    margin: 2px 0 0;
     font-family: Cinzel, "Times New Roman", serif;
     font-size: 8px;
     letter-spacing: 0.12em;
