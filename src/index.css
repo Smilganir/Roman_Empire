@@ -102,15 +102,15 @@ select {
   /* Stone relief: a sharp lit top edge, a 1px chisel line under the letterform
      and three falls that deepen as they spread, all lit from directly above.
      Radii stay at 0-2px so the cut stays crisp at 74px and never becomes an
-     outline. The falls take Nir's #7c332c. */
+     outline. The falls take Nir's #908972. */
   text-shadow:
     0 -1px 0 #ffffff,
     0 -2px 2px rgba(255, 255, 255, 0.9),
-    0 1px 0 rgba(124, 51, 44, 0.4),
-    1px 2px 0 rgba(124, 51, 44, 0.55),
-    2px 4px 1px rgba(124, 51, 44, 0.45),
-    3px 7px 3px rgba(124, 51, 44, 0.28),
-    4px 12px 9px rgba(124, 51, 44, 0.16);
+    0 1px 0 rgba(144, 137, 114, 0.4),
+    1px 2px 0 rgba(144, 137, 114, 0.55),
+    2px 4px 1px rgba(144, 137, 114, 0.45),
+    3px 7px 3px rgba(144, 137, 114, 0.28),
+    4px 12px 9px rgba(144, 137, 114, 0.16);
 }
 .site-subtitle {
   margin: 2px 0 0;
