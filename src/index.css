@@ -45,7 +45,10 @@ select {
   width: 1400px;
   height: calc(1309px + var(--map-toolbar-lane));
   background: #f7f7f7;
-  box-shadow: 0 0 0 1px #ddd;
+  /* No ring around the dashboard: a 1px edge here drew a vertical line right
+     behind the corner buttons and made them look pressed into it. The outer
+     surface runs edge to edge, the way the mock has it. */
+  box-shadow: none;
   overflow: hidden;
   transform: scale(var(--dash-scale, 1));
   transform-origin: top left;
@@ -151,11 +154,12 @@ select {
 }
 .site-title::after {
   z-index: 1;
-  background: linear-gradient(135deg, #ffffff 10%, #f4f3ee 48%, #dedbd2 55%, #cfccc2 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  /* One uniform stone face for every letter. A background gradient here spans
+     the whole word, so ROMAN came out brighter than EMPIRE; the relief lives in
+     the per-letter shadows underneath instead, which follow each glyph. */
+  background: none;
+  color: #f4f2ec;
+  -webkit-text-fill-color: #f4f2ec;
 }
 /* The subtitle is raised white relief too, on proportionally tighter offsets so
    it reads as the same stone at a fifth of the size. */
@@ -184,11 +188,9 @@ select {
 }
 .site-subtitle::after {
   z-index: 1;
-  background: linear-gradient(135deg, #ffffff 8%, #f6f5f0 46%, #e6e3da 56%, #d6d3c9 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  background: none;
+  color: #f4f2ec;
+  -webkit-text-fill-color: #f4f2ec;
 }
 /* Raised relief rule closing the block: light on top, grey cast underneath. */
 .site-header::after {
