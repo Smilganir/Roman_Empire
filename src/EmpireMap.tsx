@@ -807,6 +807,13 @@ export default function EmpireMap({
       const mount = () => {
         mounting = undefined;
         if (!alive || !sceneVisible.current || !layers) return;
+        // One feature set per idle slice, and never mid-gesture: a mount during a
+        // wheel zoom is thrown away with the next teardown, so retry when the
+        // camera settles instead of dropping the scene for good.
+        if (map!.isMoving()) {
+          map!.once("moveend", () => { if (alive) scheduleMount(); });
+          return;
+        }
         const name = wanted.find((candidate) => prepared.has(candidate));
         if (!name) return;
         const scene = prepared.get(name)!;
@@ -921,7 +928,11 @@ export default function EmpireMap({
         // at once. This used to exclude the curated cities entirely until zoom
         // 13.2, which left a band where the layout was on and the cities were bare.
         const pilotFloor = pinned === activePilot ? CITY3D_ZOOM - 0.1 : CITY_PILOT_FLOOR;
-        wanted = zoom >= pilotFloor && !map.isMoving()
+        // Keep the wanted set through a gesture. Emptied while moving, a finished
+        // update that lands while the map still reports itself in motion tears the
+        // scenes down and nothing brings them back: the layout stays on and the
+        // city is bare. Mounting itself waits for the camera to settle below.
+        wanted = zoom >= pilotFloor
           ? [...new Set([...(activePilot && CITY_PILOTS[activePilot] ? [activePilot] : []), ...visible, ...warm])]
           : [];
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
@@ -1048,6 +1059,16 @@ export default function EmpireMap({
       for (const name of visible) layers.clampCityLabels(map, name);
     };
     map.on("idle", clampLabels);
+    // Safety net: if a city in the frame still has no layers once everything has
+    // settled, build it now. This is what recovers a scene that was dropped by a
+    // camera update that raced the end of a gesture.
+    const healScenes = () => {
+      if (!layers || !sceneVisible.current || map.isMoving()) return;
+      if (!wanted.some((name) => !installed.has(name))) return;
+      fillQueue();
+      scheduleMount();
+    };
+    map.on("idle", healScenes);
     refreshScene.current = update;
     map.on("move", handleMove);
     map.on("moveend", handleMoveEnd);
@@ -1056,6 +1077,7 @@ export default function EmpireMap({
       map.off("idle", applyWaterMask);
       map.off("sourcedata", handleSourceData);
       map.off("idle", clampLabels);
+      map.off("idle", healScenes);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
       if (mounting != null) {
