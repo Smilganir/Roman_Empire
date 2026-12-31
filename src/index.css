@@ -78,10 +78,12 @@ select {
   align-self: stretch;
   justify-self: stretch;
   display: grid;
-  align-content: center;
+  align-content: start;
   justify-items: center;
   gap: 0;
-  padding: 4px 18px 6px;
+  /* The block sits on the band rather than floating in the middle of it: the
+     extra room above the wordmark balances the divider that closes the block. */
+  padding: 18px 18px 4px;
   text-align: center;
   pointer-events: none;
   /* The band carries the frame margin's own grey (#ebebeb) so it reads as the
@@ -98,46 +100,39 @@ select {
   letter-spacing: 0.085em;
   text-indent: 0.085em;
   text-transform: uppercase;
-  /* Raised bas-relief lettering (Nir's relief-title-v2): the light comes from
-     the top-left, so the letterform carries a lit chisel edge on that side, a
-     sloped wall that steps from stone to shadow toward the bottom-right, a
-     contact line where the wall meets the page, and a soft cast shadow beyond.
-     The wall is a 20-step ramp; every offset scales with the type size, so the
-     thickness holds from 22px to 74px. Nothing is painted outside the letters:
-     the band behind them keeps its own colour. */
-  --relief-depth: 0.088em;
+  /* Matte carved stone, not a glossy extrusion. The light still comes from the
+     top-left, but the chisel is crisp and flat: a hard 1px lit edge, ten hard
+     steps of neutral grey wall that darken only slightly, a thin contact line
+     and a short, soft cast shadow. Every offset scales with the type size, so
+     the cut holds from 22px to 74px. The tones stay close to the band's own
+     grey so the wordmark reads as carved out of the same surface as the
+     timeline medallions below it, and nothing is painted outside the letters. */
+  --relief-depth: 0.055em;
   color: #f2f0ea;
   text-shadow:
-    calc(var(--relief-depth) * -0.09) calc(var(--relief-depth) * -0.09) 0 #ffffff,
-    calc(var(--relief-depth) * -0.045) calc(var(--relief-depth) * -0.045) 0 rgba(255, 255, 255, 0.6),
-    calc(var(--relief-depth) * 0.0310) calc(var(--relief-depth) * 0.0390) 0 #d9d4c9,
-    calc(var(--relief-depth) * 0.0620) calc(var(--relief-depth) * 0.0780) 0 #d2cec3,
-    calc(var(--relief-depth) * 0.0930) calc(var(--relief-depth) * 0.1170) 0 #ccc7bc,
-    calc(var(--relief-depth) * 0.1240) calc(var(--relief-depth) * 0.1560) 0 #c5c1b6,
-    calc(var(--relief-depth) * 0.1550) calc(var(--relief-depth) * 0.1950) 0 #bfbab0,
-    calc(var(--relief-depth) * 0.1860) calc(var(--relief-depth) * 0.2340) 0 #b8b4aa,
-    calc(var(--relief-depth) * 0.2170) calc(var(--relief-depth) * 0.2730) 0 #b2ada3,
-    calc(var(--relief-depth) * 0.2480) calc(var(--relief-depth) * 0.3120) 0 #aba79d,
-    calc(var(--relief-depth) * 0.2790) calc(var(--relief-depth) * 0.3510) 0 #a5a097,
-    calc(var(--relief-depth) * 0.3100) calc(var(--relief-depth) * 0.3900) 0 #9e9a91,
-    calc(var(--relief-depth) * 0.3410) calc(var(--relief-depth) * 0.4290) 0 #98938a,
-    calc(var(--relief-depth) * 0.3720) calc(var(--relief-depth) * 0.4680) 0 #918d84,
-    calc(var(--relief-depth) * 0.4030) calc(var(--relief-depth) * 0.5070) 0 #8b867e,
-    calc(var(--relief-depth) * 0.4340) calc(var(--relief-depth) * 0.5460) 0 #848078,
-    calc(var(--relief-depth) * 0.4650) calc(var(--relief-depth) * 0.5850) 0 #7e7971,
-    calc(var(--relief-depth) * 0.4960) calc(var(--relief-depth) * 0.6240) 0 #77736b,
-    calc(var(--relief-depth) * 0.5270) calc(var(--relief-depth) * 0.6630) 0 #716c65,
-    calc(var(--relief-depth) * 0.5580) calc(var(--relief-depth) * 0.7020) 0 #6a665f,
-    calc(var(--relief-depth) * 0.5890) calc(var(--relief-depth) * 0.7410) 0 #645f58,
-    calc(var(--relief-depth) * 0.6200) calc(var(--relief-depth) * 0.7800) 0 #5d5952,
-    calc(var(--relief-depth) * 0.639 + 0.6px) calc(var(--relief-depth) * 0.803 + 1px) 1px rgba(34, 31, 26, 0.34),
-    calc(var(--relief-depth) * 0.62 + 3px) calc(var(--relief-depth) * 0.78 + 5px) 7px rgba(34, 31, 26, 0.3);
+    calc(var(--relief-depth) * -0.12) calc(var(--relief-depth) * -0.12) 0 #ffffff,
+    calc(var(--relief-depth) * -0.06) calc(var(--relief-depth) * -0.06) 0 rgba(255, 255, 255, 0.7),
+    calc(var(--relief-depth) * 0.10) calc(var(--relief-depth) * 0.13) 0 #dedcd7,
+    calc(var(--relief-depth) * 0.20) calc(var(--relief-depth) * 0.26) 0 #d8d6d1,
+    calc(var(--relief-depth) * 0.30) calc(var(--relief-depth) * 0.39) 0 #d2d0cb,
+    calc(var(--relief-depth) * 0.40) calc(var(--relief-depth) * 0.52) 0 #cbc9c4,
+    calc(var(--relief-depth) * 0.50) calc(var(--relief-depth) * 0.65) 0 #c4c2bd,
+    calc(var(--relief-depth) * 0.60) calc(var(--relief-depth) * 0.78) 0 #bdbbb6,
+    calc(var(--relief-depth) * 0.70) calc(var(--relief-depth) * 0.91) 0 #b6b4af,
+    calc(var(--relief-depth) * 0.80) calc(var(--relief-depth) * 1.04) 0 #aeaca8,
+    calc(var(--relief-depth) * 0.90) calc(var(--relief-depth) * 1.17) 0 #a7a5a1,
+    calc(var(--relief-depth) * 1.00) calc(var(--relief-depth) * 1.30) 0 #a09e9a,
+    calc(var(--relief-depth) * 1.00 + 0.4px) calc(var(--relief-depth) * 1.30 + 0.6px) 0.5px rgba(70, 68, 64, 0.18),
+    calc(var(--relief-depth) * 1.00 + 1px) calc(var(--relief-depth) * 1.30 + 2px) 3px rgba(45, 44, 41, 0.13);
 }
-/* The stone sheen across the face. Browsers without text clipping keep the
-   flat stone fill declared above. */
+/* The face: a matte stone wash with a barely visible chalk grain, clipped to the
+   letterforms so the band behind them keeps its own colour. Browsers without
+   text clipping keep the flat stone fill declared above. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .site-title {
-    background-image: linear-gradient(123deg, #ffffff 0%, #faf9f4 28%, #e8e4da 58%, #d2cec2 84%, #c4c0b4 100%);
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='0.14'/></feComponentTransfer></filter><rect width='140' height='140' filter='url(%23g)'/></svg>"),
+      linear-gradient(170deg, #f6f4ef 0%, #efece6 60%, #e7e3db 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -151,16 +146,18 @@ select {
   letter-spacing: 0.18em;
   text-indent: 0.18em;
   text-transform: uppercase;
-  color: #6b655c;
-  text-shadow: 0 1px 0 #ffffff;
+  color: #635e56;
+  /* Letterpress: the type sits in the surface with a crisp white edge catching
+     the light just under it. */
+  text-shadow: 0 1px 0 #ffffff, 0 -1px 0 rgba(60, 58, 54, 0.1);
 }
 .site-header::after {
   content: "";
   width: min(42%, 520px);
   height: 1px;
   margin-top: 4px;
-  background: linear-gradient(90deg, #0000, #6d665c47, #0000);
-  box-shadow: 0 1px 0 #ffffffab;
+  background: linear-gradient(90deg, #0000, #6d665c7d, #0000);
+  box-shadow: 0 1px 0 #ffffffc4;
 }
 .top-bar {
   grid-row: 1;
@@ -1900,7 +1897,9 @@ select {
   .dash-inner { grid-template-rows: var(--portrait-header) var(--portrait-timeline) auto auto; }
   .top-bar { align-items: center; padding: 0 7px; }
   .top-bar .icon-btn { width: 44px; height: 44px; padding: 3px; }
-  .site-header { padding: 3px 8px 4px; gap: 1px; background: #f1f1f1; }
+  /* The desktop block is pinned to the top of its band; on the phone the band is
+     one line tall, so the block stays centred as it always was. */
+  .site-header { padding: 3px 8px 4px; gap: 1px; align-content: center; background: #f1f1f1; }
   /* Phone scale: the desktop carve shadow blurs into mud at 16px, so the shadow
      here is tight and light and the type sits a step larger. */
   /* The relief face, its wall and its cast shadow all belong to the desktop
