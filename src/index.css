@@ -86,10 +86,10 @@ select {
   padding: 18px 18px 4px;
   text-align: center;
   pointer-events: none;
-  /* The band carries the frame margin's own grey (#ebebeb) so it reads as the
-     same surface as the margins around the map and the timeline, exactly as the
-     frame artwork has always had it below the title. */
-  background: #ebebeb;
+  /* The band is a window onto the page's own wash: the frame artwork carries one
+     soft vertical gradient across the whole interior, and the header shows the
+     top of it rather than painting a grey of its own. */
+  background: transparent;
 }
 .site-title {
   margin: 0;
