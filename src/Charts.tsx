@@ -9,6 +9,7 @@ import {
   formatMillions,
   formatRoadK,
 } from "./constants";
+import { groupColor as atlasGroupColor, rulerColor } from "./atlasLook";
 import type { Highlight, Stats } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
 import { HATCH, type HatchAreas, type HatchKind } from "./territoryHatch";
@@ -133,7 +134,7 @@ export function EmperorsArea({
                 className="bar-fill"
                 style={{
                   width: `${Math.min(100, (r.value / max) * 100)}%`,
-                  background: EMPEROR_COLORS[r.name] ?? "#999",
+                  background: rulerColor(r.name, EMPEROR_COLORS[r.name] ?? "#999"),
                 }}
               />
               <span
@@ -221,7 +222,7 @@ export function AreaPie({
   const total = area.Empire + area.Republic;
   const slices = [
     { key: "Empire", label: "Empire", value: area.Empire, color: GROUP_COLORS.Empire, hatchArea: hatchArea.Empire },
-    { key: "Republic", label: REPUBLIC_DISPLAY_LABEL, value: area.Republic, color: GROUP_COLORS.Republic, hatchArea: hatchArea.Republic },
+    { key: "Republic", label: REPUBLIC_DISPLAY_LABEL, value: area.Republic, color: atlasGroupColor("Republic", GROUP_COLORS.Republic), hatchArea: hatchArea.Republic },
   ] as const;
   const attribution = hatchArea.Empire.attribution + hatchArea.Republic.attribution;
   const control = hatchArea.Empire.control + hatchArea.Republic.control;

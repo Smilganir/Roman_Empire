@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
+import { ATLAS_LOOK } from "./atlasLook";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
 import { asset, establishmentLabel, isTerritoryVisible, STORY_SPAN, yearDisplay, YEAR_VALUES } from "./constants";
@@ -311,6 +312,7 @@ export default function App() {
               <img src={asset("images/timeline/white-button.png")} alt="" />
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5 16 10 6 16.5z" /></svg>
             </button>
+            <a className="look-toggle" href={ATLAS_LOOK ? "./" : "?look=atlas"}>{ATLAS_LOOK ? "Modern look" : "Atlas look"}</a>
           </div>
 
           <div className="timeline-wrap">

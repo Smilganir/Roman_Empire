@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { EMPEROR_COLORS, EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
+import { rulerColor } from "./atlasLook";
 import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
 
@@ -159,7 +160,7 @@ export default function Timeline({
   const [showSuccession, setShowSuccession] = useState(false);
   const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
   // Ruler colors use the same palette as the map and ruler-area bars.
-  const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
+  const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : rulerColor(name, EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST);
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
 
   const tickInfo = useMemo(() => {

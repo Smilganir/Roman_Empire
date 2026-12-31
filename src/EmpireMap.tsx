@@ -12,6 +12,7 @@ import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCi
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_INK, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
+import { ATLAS, ATLAS_KEY, ATLAS_LOOK, atlasGlyphsUrl, dimColor, groupColor as atlasGroupColor, rulerColor, styleAtlasBase, styleAtlasLayers } from "./atlasLook";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
@@ -49,6 +50,8 @@ const CITY_PILOT_FLOOR = CITY3D_ZOOM - 0.1;
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
 const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
 const EVENT_PULSE_SESSION = "roman-empire.seen-map-events.v1";
+// The plate prints events in its own muted red, not the current pink pin.
+const eventMarker = () => (ATLAS_LOOK ? ATLAS.event : EVENT_MARKER);
 
 function overviewFitPadding(container: HTMLElement) {
   // The desktop canvas also paints the old toolbar lane, but fitting below it
@@ -111,13 +114,13 @@ function groupedEventPin() {
   svg.setAttribute("viewBox", "0 0 18 24");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
-  for (const [fill,stroke,width] of [["none","#fff8f1","2.6"],[EVENT_MARKER.fill,EVENT_MARKER.edge,"1.15"]]) {
+  for (const [fill,stroke,width] of [["none","#fff8f1","2.6"],[eventMarker().fill,eventMarker().edge,"1.15"]]) {
     const outline = document.createElementNS(svg.namespaceURI, "path");
     for (const [key,value] of Object.entries({d:EVENT_PIN_OUTLINE,fill,stroke,"stroke-width":width,"stroke-linejoin":"round"})) outline.setAttribute(key,value);
     svg.append(outline);
   }
   const dot = document.createElementNS(svg.namespaceURI, "circle");
-  for (const [key,value] of Object.entries({cx:"9",cy:"8.9",r:"2.2",fill:EVENT_MARKER.edge})) dot.setAttribute(key,value);
+  for (const [key,value] of Object.entries({cx:"9",cy:"8.9",r:"2.2",fill:eventMarker().edge})) dot.setAttribute(key,value);
   svg.append(dot);
   return svg;
 }
@@ -134,14 +137,14 @@ function addEventPinImage(map: Map) {
   ctx.lineWidth = 2.6;
   ctx.strokeStyle = "#fff8f1";
   ctx.stroke(pin);
-  ctx.fillStyle = EVENT_MARKER.fill;
+  ctx.fillStyle = eventMarker().fill;
   ctx.fill(pin);
   ctx.lineWidth = 1.15;
-  ctx.strokeStyle = EVENT_MARKER.edge;
+  ctx.strokeStyle = eventMarker().edge;
   ctx.stroke(pin);
   ctx.beginPath();
   ctx.arc(9, 8.9, 2.2, 0, Math.PI * 2);
-  ctx.fillStyle = EVENT_MARKER.edge;
+  ctx.fillStyle = eventMarker().edge;
   ctx.fill();
   map.addImage("event-pin", ctx.getImageData(0, 0, 36, 48), { pixelRatio: 2 });
 }
@@ -177,7 +180,7 @@ function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false,
   // Each layer's switch takes the colour of what it draws, so the on state is
   // recognisable at a glance: aqueducts teal, major cities gold, events the
   // same pink-red as the event pins on the map, roads the ink of a major road.
-  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? EVENT_MARKER.fill : road ? ROAD_INK : undefined;
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? eventMarker().fill : road ? ROAD_INK : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
     <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
@@ -687,6 +690,12 @@ export default function EmpireMap({
         addWaterWaves(map);
       }
       styleModernGeography(map);
+      if (ATLAS_LOOK) {
+        // The serif stack is drawn by MapLibre's local rasteriser: no public
+        // glyph server still carries a serif face.
+        map.setGlyphs(atlasGlyphsUrl());
+        styleAtlasBase(map);
+      }
       map.resize();
       measureOverview();
       applyOverview(map, 0);
@@ -1141,8 +1150,8 @@ export default function EmpireMap({
               territoryHatch: territoryHatch(f.properties, year) ?? "",
               selected,
               white,
-              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
-              groupColor: GROUP_COLORS[displayGroup],
+              color: white ? dimColor() : rulerColor(emperor, EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome),
+              groupColor: atlasGroupColor(displayGroup, GROUP_COLORS[displayGroup]),
               label: f.properties.sourceScope && !emperor ? "" : provinceLabelForYear(f.properties, year),
               dim: isDimProvince(f.properties, highlight),
             },
@@ -1326,6 +1335,7 @@ export default function EmpireMap({
       } else {
         (map.getSource("provinces") as maplibregl.GeoJSONSource).setData(provinceFc);
       }
+      styleAtlasLayers(map);
 
       const showGroup = empGroup !== "None";
       map.setLayoutProperty("group-fill", "visibility", showGroup && !sceneVisible.current ? "visible" : "none");
@@ -1941,6 +1951,17 @@ export default function EmpireMap({
   return (
     <div className="empire-map" data-city-story={active3D && !!(shortStory || identityCity)} data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
+      {ATLAS_LOOK && (
+        <div className="atlas-key" aria-hidden="true">
+          <div className="atlas-key-title">Key</div>
+          {ATLAS_KEY.map(row => (
+            <div className="atlas-key-row" key={row.label}>
+              <span className={row.pattern ? "atlas-key-chip atlas-key-chip-hatch" : "atlas-key-chip"} style={{ background: row.color }} />
+              <span className="atlas-key-label">{row.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="empire-camera-tools">
         {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded} data-mobile={mobileMap}
           onKeyDown={event => {

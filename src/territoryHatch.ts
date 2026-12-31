@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GeoJSONSource, Map } from "maplibre-gl";
 import { EMPEROR_COLORS, asset } from "./constants";
+import { rulerColor } from "./atlasLook";
 import type { Highlight, ProvinceProps } from "./types";
 
 export const LATE_GAP_LAYER = "awmc-gap-fill";
@@ -89,7 +90,7 @@ export function updateTerritoryHatches(map: Map, extent: LateGap | null, highlig
   else {
     map.addSource(LATE_GAP_SOURCE, { type: "geojson", data: shown });
     map.addLayer({ id: LATE_GAP_LAYER, type: "fill", source: LATE_GAP_SOURCE,
-      paint: { "fill-color": EMPEROR_COLORS.Rome },
+      paint: { "fill-color": rulerColor("Rome", EMPEROR_COLORS.Rome) },
     }, "province-fill");
     for (const kind of ["attribution", "control"] as const) {
       map.addLayer({ id: `awmc-gap-hatch-${kind}`, type: "fill", source: LATE_GAP_SOURCE,
