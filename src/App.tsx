@@ -25,7 +25,7 @@ const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
  */
 function LaurelSprig({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 41 26" width="34" height="21" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox="182.68 69.85 48.32 25" width="48" height="25" aria-hidden="true" focusable="false">
       <defs>
         <filter id="laurel-carve" x="-25%" y="-35%" width="150%" height="175%" colorInterpolationFilters="sRGB">
           <feOffset in="SourceAlpha" dx="1" dy="1.3" result="in1Offset" />
@@ -51,14 +51,8 @@ function LaurelSprig({ className }: { className?: string }) {
         </filter>
       </defs>
       <g filter="url(#laurel-carve)">
-        <path d="M2 18.4C12 17.2 26 14 39 9" fill="none" stroke="#B5B2AA" strokeWidth="1" strokeLinecap="round" />
-        <g fill="#C8C6C0">
-          <path transform="translate(5.4 18.4) rotate(50)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
-          <path transform="translate(13.4 16.4) rotate(-46)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
-          <path transform="translate(21.4 13.9) rotate(46)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
-          <path transform="translate(29 11.4) rotate(-42)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
-          <path transform="translate(35.4 9.7) rotate(-14)" d="M0 0C2.3-1.4 5.1-1.7 7.2-0.9 5.5 1 2.6 1.4 0 0Z" />
-        </g>
+        <path d="M231 86.5L229.33 86.93L227.67 87.29L226 87.57L224.33 87.78L222.67 87.92L221 87.99L219.33 87.98L217.67 87.9L216 87.75L214.33 87.52L212.67 87.22L211 86.85L209.33 86.41L207.67 85.89L206 85.3L204.33 84.63L202.67 83.9L201 83.09L199.33 82.21L197.67 81.25L196 80.22L194.33 79.12L192.67 77.95L191 76.7" fill="none" stroke="#B5B2AA" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M227.8 87.26C225.86 82.38 220.4 80.7 216.33 82.05C217.99 86 222.85 89.01 227.8 87.26ZM216.6 87.81C211.69 86.59 207.29 89.92 206.06 93.88C210.1 94.8 215.19 92.67 216.6 87.81ZM205.4 85.07C206.32 80.27 202.87 76.22 199.01 75.25C198.33 79.18 200.64 83.97 205.4 85.07ZM194.2 79.03C190.76 75.84 185.69 76.58 182.92 79.24C185.79 81.79 190.88 82.35 194.2 79.03ZM191 76.7C190.47 72.23 186.33 69.85 182.68 70.29C183.19 73.94 186.54 77.33 191 76.7Z" fill="#C8C6C0" fillRule="evenodd" />
       </g>
     </svg>
   );
