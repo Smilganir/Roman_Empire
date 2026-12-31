@@ -1879,6 +1879,7 @@ select {
   .site-title { display: block; }
   .site-title-svg { display: none; }
   .site-title {
+    margin: 0;
     font-family: Cinzel, "Times New Roman", serif;
     font-size: 18px;
     font-weight: 400;
