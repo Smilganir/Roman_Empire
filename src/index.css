@@ -174,7 +174,7 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 0;
   max-width: 100%;
   flex-wrap: nowrap;
 }
@@ -193,8 +193,10 @@ select {
   position: relative;
   top: -1px;
 }
-.laurel-sprig { display: block; flex: 0 0 auto; }
-.laurel-sprig-right { transform: scaleX(-1); }
+.engraved-rule-left { margin-left: 0; }
+.engraved-rule-right { margin-right: 0; }
+.laurel-sprig { display: block; flex: 0 0 auto; margin-right: -1px; }
+.laurel-sprig-right { transform: scaleX(-1); margin-right: 0; margin-left: -1px; }
 .site-subtitle-lead { color: #7d7c79; }
 .site-subtitle-date { color: #252525; }
 /* No divider under the subtitle: the Figma frame closes the header block with

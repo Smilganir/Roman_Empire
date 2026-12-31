@@ -25,7 +25,7 @@ const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
  */
 function LaurelSprig({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 46 28" width="30" height="18" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox="0 0 41 26" width="34" height="21" aria-hidden="true" focusable="false">
       <defs>
         <filter id="laurel-carve" x="-25%" y="-35%" width="150%" height="175%" colorInterpolationFilters="sRGB">
           <feOffset in="SourceAlpha" dx="1" dy="1.3" result="in1Offset" />
@@ -51,13 +51,13 @@ function LaurelSprig({ className }: { className?: string }) {
         </filter>
       </defs>
       <g filter="url(#laurel-carve)">
-        <path d="M3 23.5C15 21.5 29 15.5 42 6.5" fill="none" stroke="#B5B2AA" strokeWidth="1" strokeLinecap="round" />
+        <path d="M2 18.4C12 17.2 26 14 39 9" fill="none" stroke="#B5B2AA" strokeWidth="1" strokeLinecap="round" />
         <g fill="#C8C6C0">
-          <path d="M8.5 21.2c1.2-3.6 4.9-5.6 8.4-5.1-.6 3.7-4.4 6.3-8.4 5.1Z" />
-          <path d="M16.6 17.3c1.4-3.4 5.1-5.1 8.6-4.4-.8 3.6-4.6 5.9-8.6 4.4Z" />
-          <path d="M24.8 13.2c1.6-3.2 5.3-4.7 8.7-3.8-.9 3.4-4.8 5.5-8.7 3.8Z" />
-          <path d="M32.9 9c1.7-3 5.4-4.3 8.7-3.3-1 3.3-4.9 5.1-8.7 3.3Z" />
-          <path d="M40.2 5.2c2.2-1.9 5.2-1.9 7-.3-1.8 2.2-4.8 2.5-7 .3Z" />
+          <path transform="translate(5.4 18.4) rotate(50)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
+          <path transform="translate(13.4 16.4) rotate(-46)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
+          <path transform="translate(21.4 13.9) rotate(46)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
+          <path transform="translate(29 11.4) rotate(-42)" d="M0 0C2.1-1.6 4.9-2.2 7.1-1.4 5.4 0.7 2.5 1.4 0 0Z" />
+          <path transform="translate(35.4 9.7) rotate(-14)" d="M0 0C2.3-1.4 5.1-1.7 7.2-0.9 5.5 1 2.6 1.4 0 0Z" />
         </g>
       </g>
     </svg>
@@ -292,12 +292,12 @@ export default function App() {
                 keeps the plain subtitle it was approved with. */}
             <div className="site-subtitle-row">
               <LaurelSprig className="laurel-sprig laurel-sprig-left" />
-              <span className="engraved-rule" aria-hidden="true" />
+              <span className="engraved-rule engraved-rule-left" aria-hidden="true" />
               <p className="site-subtitle">
                 <span className="site-subtitle-lead">Establishment</span>{' '}
                 <span className="site-subtitle-date">{establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</span>
               </p>
-              <span className="engraved-rule" aria-hidden="true" />
+              <span className="engraved-rule engraved-rule-right" aria-hidden="true" />
               <LaurelSprig className="laurel-sprig laurel-sprig-right" />
             </div>
           </header>
