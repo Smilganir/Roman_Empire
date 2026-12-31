@@ -13839,6 +13839,20 @@
       "newValue": "Apamea (Euphrates)",
       "source": "https://en.wikipedia.org/wiki/Apamea_(Euphrates)",
       "note": "This is the Apamea on the Euphrates by Zeugma, not Apamea on the Orontes. Labelled by name so the two are told apart."
+    },
+    {
+      "id": "city.Apamea (Syria) (2).displayName",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Apamea (Euphrates)",
+        "lon": 37.872411,
+        "lat": 37.078446
+      },
+      "field": "displayName",
+      "oldValue": "Apamea (Syria)",
+      "newValue": "Apamea (Euphrates)",
+      "source": "https://en.wikipedia.org/wiki/Apamea_(Euphrates)",
+      "note": "The label shown on the map, the card and the search list comes from displayName, so the rename needs it too."
     }
   ]
 }
