@@ -663,7 +663,6 @@ export default function EmpireMap({
     map.on("zoom", updateResetControl);
     map.on("moveend", updateResetControl);
     map.on("load", () => {
-      (window as unknown as { __map?: maplibregl.Map }).__map = map;
       for (const layer of map.getStyle().layers ?? []) {
         const id = layer.id;
         if (
@@ -692,8 +691,8 @@ export default function EmpireMap({
       }
       styleModernGeography(map);
       if (ATLAS_LOOK) {
-        // The serif glyph sets are generated locally: no public glyph server
-        // still carries a serif face for MapLibre.
+        // The serif stack is drawn by MapLibre's local rasteriser: no public
+        // glyph server still carries a serif face.
         map.setGlyphs(atlasGlyphsUrl());
         styleAtlasBase(map);
       }
@@ -1557,32 +1556,89 @@ export default function EmpireMap({
         if (eventsVisible && !focused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const seen = seenEvents.current ??= readSeenEvents();
           const arrivals = datedEvents.filter(event => event.eventYear === year);
-          let romePulse = false;
-          for (const event of arrivals) {
-            const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
-            if (seen.has(id)) continue;
-            seen.add(id);
-            const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
-            if (grouped && romePulse) continue;
-            if (grouped) romePulse = true;
-            const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
-            const node = document.createElement("span");
-            node.className = "map-event-arrival";
-            node.dataset.arrival = grouped ? "rome" : "pin";
-            node.setAttribute("aria-hidden", "true");
-            const ring = document.createElement("span");
-            node.append(ring);
-            const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
-              anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
-            const timeout = window.setTimeout(() => {
-              marker.remove();
-              eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
-            }, 1050);
-            eventPulses.current.push({ marker, timeout });
-          }
-          if (arrivals.length) {
-            try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
-          }
+          // A pulse only means something where the reader can see it. Leave an
+          // event unmarked until it has pulsed inside the visible map window, and
+          // wait for the camera to settle first, so an arrival the reader never
+          // saw still pulses the next time they reach that year.
+          const box = map.getContainer().getBoundingClientRect();
+          const left = Math.max(box.left, 0);
+          const right = Math.min(box.right, window.innerWidth);
+          const top = Math.max(box.top, 0);
+          const bottom = Math.min(box.bottom, window.innerHeight);
+          const onScreen = (lon: number, lat: number) => {
+            const point = map.project([lon, lat]);
+            const x = point.x + box.left;
+            const y = point.y + box.top;
+            return x >= left && x <= right && y >= top && y <= bottom;
+          };
+          let widened = false;
+          const pulseArrivals = (attempt: number) => {
+            if (lastArrivalYear.current !== year) return;
+            if (map.isMoving() && attempt < 14) {
+              window.setTimeout(() => pulseArrivals(attempt + 1), 220);
+              return;
+            }
+            const pulsed: string[] = [];
+            let romePulse = false;
+            const unseen = arrivals.filter(event => !seen.has(event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event])));
+            const outside = unseen.filter(event => {
+              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+              return !onScreen(point[0], point[1]);
+            });
+            // An arrival the reader cannot see is not an announcement. Widen the
+            // camera just enough to hold it, inside the empire bounds, and let the
+            // retry above pulse once the move has settled.
+            if (outside.length && !widened) {
+              widened = true;
+              const view = map.getBounds();
+              const bounds = new maplibregl.LngLatBounds(
+                [view.getWest(), view.getSouth()],
+                [view.getEast(), view.getNorth()],
+              );
+              for (const event of outside) {
+                const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+                const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+                bounds.extend(point);
+              }
+              const padded = new maplibregl.LngLatBounds(
+                [Math.max(bounds.getWest(), MAP_BOUNDS.minLon), Math.max(bounds.getSouth(), MAP_BOUNDS.minLat)],
+                [Math.min(bounds.getEast(), MAP_BOUNDS.maxLon), Math.min(bounds.getNorth(), MAP_BOUNDS.maxLat)],
+              );
+              const canvasSide = Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight);
+              map.fitBounds(padded, { padding: Math.max(48, Math.round(canvasSide * 0.09)), duration: 700, maxZoom: map.getZoom() });
+              window.setTimeout(() => pulseArrivals(attempt + 1), 260);
+              return;
+            }
+            for (const event of arrivals) {
+              const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
+              if (seen.has(id)) continue;
+              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+              if (!onScreen(point[0], point[1])) continue;
+              if (grouped && romePulse) continue;
+              if (grouped) romePulse = true;
+              seen.add(id);
+              pulsed.push(id);
+              const node = document.createElement("span");
+              node.className = "map-event-arrival";
+              node.dataset.arrival = grouped ? "rome" : "pin";
+              node.setAttribute("aria-hidden", "true");
+              const ring = document.createElement("span");
+              node.append(ring, ring.cloneNode() as HTMLSpanElement);
+              const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
+                anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
+              const timeout = window.setTimeout(() => {
+                marker.remove();
+                eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
+              }, 1900);
+              eventPulses.current.push({ marker, timeout });
+            }
+            if (pulsed.length) {
+              try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
+            }
+          };
+          pulseArrivals(0);
         }
       }
       updateTerritoryHatches(map, lateGap, highlight, focused || !polygonsVisible);

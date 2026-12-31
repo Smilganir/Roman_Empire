@@ -214,18 +214,20 @@ export function AreaPie({
   onGroup,
 }: {
   area: Record<"Empire" | "Republic", number>;
-  hatchArea: HatchAreas;
+  hatchArea: Record<"Empire" | "Republic", HatchAreas>;
   finalTotal: number;
   highlight: Highlight;
   onGroup: (g: "Empire" | "Republic") => void;
 }) {
   const total = area.Empire + area.Republic;
   const slices = [
-    { key: "Empire", label: "Empire", value: area.Empire, color: atlasGroupColor("Empire", GROUP_COLORS.Empire) },
-    { key: "Republic", label: REPUBLIC_DISPLAY_LABEL, value: area.Republic, color: atlasGroupColor("Republic", GROUP_COLORS.Republic), hatchArea },
+    { key: "Empire", label: "Empire", value: area.Empire, color: GROUP_COLORS.Empire, hatchArea: hatchArea.Empire },
+    { key: "Republic", label: REPUBLIC_DISPLAY_LABEL, value: area.Republic, color: atlasGroupColor("Republic", GROUP_COLORS.Republic), hatchArea: hatchArea.Republic },
   ] as const;
-  const hasHatch = hatchArea.attribution > 0 || hatchArea.control > 0;
-  const explain = "Teal includes historical Republican holdings plus later land not attributed to a ruler. Close hatching marks uncertain direct control; spaced hatching marks unassigned date or ruler. The AD 117 outline-only fill is not counted.";
+  const attribution = hatchArea.Empire.attribution + hatchArea.Republic.attribution;
+  const control = hatchArea.Empire.control + hatchArea.Republic.control;
+  const hasHatch = attribution > 0 || control > 0;
+  const explain = "Teal includes historical Republican holdings plus later land not attributed to a ruler. Close hatching marks uncertain direct control; spaced hatching marks an approximate acquisition date or extent. The AD 117 outline-only fill is not counted.";
   return (
     <div className="donut-card" data-territory-donut>
       <div>
@@ -233,7 +235,7 @@ export function AreaPie({
       <div className="donut-note" title={explain}>Sum of shown polygons</div>
       <Donut
         finalTotal={finalTotal}
-        summary={`${formatAreaPie(total)} square km of story polygons shown of ${formatAreaPie(finalTotal)} square km at AD 117. ${explain}${hasHatch ? ` Hatched area: ${hatchArea.attribution.toLocaleString("en-US", { maximumFractionDigits: 0 })} square km unassigned; ${hatchArea.control.toLocaleString("en-US", { maximumFractionDigits: 0 })} square km uncertain direct control.` : ""}`}
+        summary={`${formatAreaPie(total)} square km of story polygons shown of ${formatAreaPie(finalTotal)} square km at AD 117. ${explain}${hasHatch ? ` Hatched area: ${attribution.toLocaleString("en-US", { maximumFractionDigits: 0 })} square km with an approximate date or extent; ${control.toLocaleString("en-US", { maximumFractionDigits: 0 })} square km with uncertain direct control.` : ""}`}
         slices={[...slices]}
         center={`${formatAreaPie(total)}\nsq km`}
         highlightKey={highlight.group}
@@ -242,7 +244,7 @@ export function AreaPie({
       />
       <div className="donut-foot">
         <span className="donut-foot-swatch" aria-hidden="true" />
-        <span>Hatched teal: land with no dated ruler</span>
+        <span>Hatched: approximate date or extent</span>
       </div>
       </div>
     </div>

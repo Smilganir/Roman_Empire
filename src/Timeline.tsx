@@ -4,11 +4,11 @@ import { rulerColor } from "./atlasLook";
 import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
 
-const RULE_MIN = -79;
+const RULE_MIN = -105;
 const RULE_MAX = 117;
 
 const NO_MAPPED_CONQUEST = "#a8a8a8";
-const REPUBLICANS = new Set(["Pompey the Great", "Julius Caesar"]);
+const REPUBLICANS = new Set(["Gaius Marius", "Sulla", "Pompey the Great", "Julius Caesar"]);
 const SUCCESSION_NAMES = new Set(["Galba", "Otho", "Vitellius"]);
 const SUCCESSION_START = 68.43;
 const SUCCESSION_END = 70;
@@ -24,6 +24,8 @@ function successionPct(year: number) {
 }
 
 const BUST_FILES: Record<string, string> = {
+  "Gaius Marius": "marius",
+  "Sulla": "sulla",
   "Pompey the Great": "pompey",
   "Julius Caesar": "caesar",
   Augustus: "augustus",
@@ -66,7 +68,7 @@ function placeBusts(emperors: Emperor[]) {
 const DYNASTIES = [
   {
     order: "a",
-    year: -79,
+    year: -105,
     roman: "Ⅰ",
     lines: ["Transition from", "Republic to Empire"],
   },
@@ -100,7 +102,7 @@ const DYNASTIES = [
 const MEDAL_OFFSET = 2.5;
 
 const AXIS_MARKS = [
-  { year: -79, label: "79 BC" },
+  { year: -105, label: "105 BC" },
   { year: -30, label: "30 BC" },
   { year: 14, label: "14 AD" },
   { year: 69, label: "69 AD" },

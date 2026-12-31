@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import EmpireMap from "./EmpireMap";
 import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
+import { ATLAS_LOOK } from "./atlasLook";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { ATLAS_LOOK } from "./atlasLook";
 import { asset, establishmentLabel, isTerritoryVisible, STORY_SPAN, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
@@ -75,7 +75,13 @@ export default function App() {
     if (!data) return [];
     if (!datedScene && !aqueductYears.length && data.stepperYears.includes(year)) return data.stepperYears;
     const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
-    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
+    // The arrows stop at the first year on the axis. Aqueducts and monuments
+    // built before it are still drawn from that year on, they just do not get
+    // a stepping stop of their own.
+    const firstYear = data.stepperYears[0];
+    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])]
+      .filter((value) => value >= firstYear)
+      .sort((a, b) => a - b);
   }, [data, datedScene, aqueductYears, year]);
   const [panel, setPanel] = useState<"info" | "video" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -168,14 +174,16 @@ export default function App() {
     if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
     const territoryKm2 = { Empire: 0, Republic: 0 };
-    const territoryHatchKm2: HatchAreas = { attribution: 0, control: 0 };
+    const territoryHatchKm2: Record<"Empire" | "Republic", HatchAreas> = {
+      Empire: { attribution: 0, control: 0 }, Republic: { attribution: 0, control: 0 },
+    };
     for (const { properties } of data.provinces.features) {
       const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
       if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
       const displayGroup = territoryDisplayGroup(group);
       territoryKm2[displayGroup] += areaKm2;
       const hatch = territoryHatch(properties, year);
-      if (displayGroup === "Republic" && hatch) territoryHatchKm2[hatch] += areaKm2;
+      if (hatch) territoryHatchKm2[displayGroup][hatch] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
     const roadKm = { "Major Road": 0, "Minor Road": 0 };
@@ -488,7 +496,7 @@ export default function App() {
               <iframe title="Explanatory video" src="https://www.youtube.com/embed/AY7hQaWZIUU?autoplay=1&showinfo=0&fs=0&modestbranding=1" allow="autoplay; encrypted-media" />
               <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
             </> : <>
-              <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <p>Follow Rome from the late Republic in 105 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
               <h3>Event image credits</h3>
               <ul>
                 {data.events.filter(event => event.imageAsset && event.imageUrl).map(event => (
@@ -500,8 +508,8 @@ export default function App() {
                 ))}
               </ul>
               <h3>Borders and area</h3>
-              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
-              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>
+              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks a province shown from its documented year but with an approximate date or inland limit; close hatching marks uncertainty about direct administration.</p>
+              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals; it carries the land whose acquisition date is not established. A blank area does not prove Rome had no control there.</p>
               <p><a href={asset("data/story-border-method.html")}>Regional border notes and sources</a> · <a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> · <a href={comparisonManifest.licenseUrl}>ODbL license</a> · <a href={asset("data/territory-snapshots.v1.json")}>Snapshot data and credits</a>{comparisonManifest.snapshots.map(snapshot => <span key={snapshot.id}> · <a href={asset(`data/${snapshot.outline}`)} download>{snapshot.label} outline data</a></span>)}</p>
               <h3>Roads and aqueducts</h3>
               <p>Roads are an undated composite clipped to the story borders for the chosen date, not the road network in that year. White on the rings shows the difference from the AD 117 total.</p>
