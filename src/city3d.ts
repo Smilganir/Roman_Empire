@@ -253,9 +253,19 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       // says what it is. A course that stops kilometres out is left where it is:
       // bridging that much open country would be a guess, not a link.
       const nearest = candidates.reduce<Candidate | undefined>((best, c) => (!best || c.gap < best.gap ? c : best), undefined);
+      const clip = { center: scene.center, radiusM: 2500 };
+      // The link into town is built as a low wall too, in a paler stone, so the
+      // aqueduct runs into the city as one continuous structure and the inferred
+      // part is told apart by its stone and its dotted centre line rather than by
+      // being a thread of dots with nothing under it.
+      let inferredWalls: GeoJSON.FeatureCollection<GeoJSON.Polygon> | undefined;
       if (nearest && nearest.gap > 200 && nearest.gap <= INFERRED_APPROACH_MAX) {
         const approach = inferredApproach(nearest, city, { kx, ky });
-        if (approach) routes.push(approach);
+        if (approach) {
+          routes.push(approach);
+          inferredWalls = aqueductSubstructure({ type: "FeatureCollection",
+            features: [{ ...approach, properties: { ...(approach.properties as object), stone: "#e7dab8" } } as unknown as GeoJSON.Feature<GeoJSON.LineString, { name: string; from: number }>] }, clip);
+        }
       }
       if (routes.length) {
         scene.aqueducts = { ...empire, features: routes };
@@ -263,11 +273,10 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         // part of one) the sources describe as standing on arches is drawn as
         // masonry along its whole documented course. A covered or unsourced
         // stretch keeps the dashed line, and every route still runs into the town.
-        const clip = { center: scene.center, radiusM: 2500 };
         const arches = elevated.length ? aqueductArcade({ ...empire, features: elevated }, clip) : undefined;
         const walls = substructure.length ? aqueductSubstructure({ ...empire, features: substructure }, clip) : undefined;
-        if (arches || walls) scene.aqueductArches = { type: "FeatureCollection",
-          features: [...(arches?.features ?? []), ...(walls?.features ?? [])] };
+        if (arches || walls || inferredWalls) scene.aqueductArches = { type: "FeatureCollection",
+          features: [...(arches?.features ?? []), ...(walls?.features ?? []), ...(inferredWalls?.features ?? [])] };
       }
     }
   }
