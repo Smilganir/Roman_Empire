@@ -34,6 +34,17 @@ LANDMARK_CITIES = {
 }
 
 
+# Cities the dashboard labels differently from the source workbook. The file slug
+# stays on the source name so existing scene files keep resolving.
+RENAMED_CITIES = {
+    "Apamea (Syria) (2)": "Apamea (Euphrates)",
+}
+
+
+def label(name: str) -> str:
+    return RENAMED_CITIES.get(name, name)
+
+
 def slug(name: str) -> str:
     keep = []
     for ch in name.lower():
@@ -283,7 +294,7 @@ def main() -> None:
             packed = simulated_city(city)
         size = write_city(packed)
         sizes.append((size, packed["name"], packed["kind"], len(packed["buildings"]["features"]), len(packed["landmarks"]["features"])))
-        index[city["ancient"]] = {
+        index[label(city["ancient"])] = {
             "file": slug(city["ancient"]) + ".json",
             "kind": packed["kind"],
             "title": packed["title"],
