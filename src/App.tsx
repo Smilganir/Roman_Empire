@@ -173,14 +173,16 @@ export default function App() {
     if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
     const territoryKm2 = { Empire: 0, Republic: 0 };
-    const territoryHatchKm2: HatchAreas = { attribution: 0, control: 0 };
+    const territoryHatchKm2: Record<"Empire" | "Republic", HatchAreas> = {
+      Empire: { attribution: 0, control: 0 }, Republic: { attribution: 0, control: 0 },
+    };
     for (const { properties } of data.provinces.features) {
       const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
       if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
       const displayGroup = territoryDisplayGroup(group);
       territoryKm2[displayGroup] += areaKm2;
       const hatch = territoryHatch(properties, year);
-      if (displayGroup === "Republic" && hatch) territoryHatchKm2[hatch] += areaKm2;
+      if (hatch) territoryHatchKm2[displayGroup][hatch] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
     const roadKm = { "Major Road": 0, "Minor Road": 0 };
@@ -504,8 +506,8 @@ export default function App() {
                 ))}
               </ul>
               <h3>Borders and area</h3>
-              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
-              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>
+              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks a province shown from its documented year but with an approximate date or inland limit; close hatching marks uncertainty about direct administration.</p>
+              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals; it carries the land whose acquisition date is not established. A blank area does not prove Rome had no control there.</p>
               <p><a href={asset("data/story-border-method.html")}>Regional border notes and sources</a> · <a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> · <a href={comparisonManifest.licenseUrl}>ODbL license</a> · <a href={asset("data/territory-snapshots.v1.json")}>Snapshot data and credits</a>{comparisonManifest.snapshots.map(snapshot => <span key={snapshot.id}> · <a href={asset(`data/${snapshot.outline}`)} download>{snapshot.label} outline data</a></span>)}</p>
               <h3>Roads and aqueducts</h3>
               <p>Roads are an undated composite clipped to the story borders for the chosen date, not the road network in that year. White on the rings shows the difference from the AD 117 total.</p>
