@@ -12,6 +12,7 @@ import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCi
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_INK, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
+import { ATLAS, ATLAS_KEY, ATLAS_LOOK, atlasGlyphsUrl, dimColor, groupColor as atlasGroupColor, rulerColor, styleAtlasBase, styleAtlasLayers } from "./atlasLook";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
@@ -49,6 +50,8 @@ const CITY_PILOT_FLOOR = CITY3D_ZOOM - 0.1;
 const MAP_DEFAULT_LIGHT = { anchor: "viewport", position: [1.15, 210, 30], color: "#ffffff", intensity: 0.5 } satisfies ReturnType<Map["getLight"]>;
 const CITY_HIT_LAYERS = ["cities", "city-labels", "roma-coin", "roma-label", "oblique-city-points", "oblique-city-labels"];
 const EVENT_PULSE_SESSION = "roman-empire.seen-map-events.v1";
+// The plate prints events in its own muted red, not the current pink pin.
+const eventMarker = () => (ATLAS_LOOK ? ATLAS.event : EVENT_MARKER);
 
 function overviewFitPadding(container: HTMLElement) {
   // The desktop canvas also paints the old toolbar lane, but fitting below it
@@ -111,13 +114,13 @@ function groupedEventPin() {
   svg.setAttribute("viewBox", "0 0 18 24");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
-  for (const [fill,stroke,width] of [["none","#fff8f1","2.6"],[EVENT_MARKER.fill,EVENT_MARKER.edge,"1.15"]]) {
+  for (const [fill,stroke,width] of [["none","#fff8f1","2.6"],[eventMarker().fill,eventMarker().edge,"1.15"]]) {
     const outline = document.createElementNS(svg.namespaceURI, "path");
     for (const [key,value] of Object.entries({d:EVENT_PIN_OUTLINE,fill,stroke,"stroke-width":width,"stroke-linejoin":"round"})) outline.setAttribute(key,value);
     svg.append(outline);
   }
   const dot = document.createElementNS(svg.namespaceURI, "circle");
-  for (const [key,value] of Object.entries({cx:"9",cy:"8.9",r:"2.2",fill:EVENT_MARKER.edge})) dot.setAttribute(key,value);
+  for (const [key,value] of Object.entries({cx:"9",cy:"8.9",r:"2.2",fill:eventMarker().edge})) dot.setAttribute(key,value);
   svg.append(dot);
   return svg;
 }
@@ -134,14 +137,14 @@ function addEventPinImage(map: Map) {
   ctx.lineWidth = 2.6;
   ctx.strokeStyle = "#fff8f1";
   ctx.stroke(pin);
-  ctx.fillStyle = EVENT_MARKER.fill;
+  ctx.fillStyle = eventMarker().fill;
   ctx.fill(pin);
   ctx.lineWidth = 1.15;
-  ctx.strokeStyle = EVENT_MARKER.edge;
+  ctx.strokeStyle = eventMarker().edge;
   ctx.stroke(pin);
   ctx.beginPath();
   ctx.arc(9, 8.9, 2.2, 0, Math.PI * 2);
-  ctx.fillStyle = EVENT_MARKER.edge;
+  ctx.fillStyle = eventMarker().edge;
   ctx.fill();
   map.addImage("event-pin", ctx.getImageData(0, 0, 36, 48), { pixelRatio: 2 });
 }
@@ -177,7 +180,7 @@ function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false,
   // Each layer's switch takes the colour of what it draws, so the on state is
   // recognisable at a glance: aqueducts teal, major cities gold, events the
   // same pink-red as the event pins on the map, roads the ink of a major road.
-  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? EVENT_MARKER.fill : road ? ROAD_INK : undefined;
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? eventMarker().fill : road ? ROAD_INK : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
     <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
@@ -660,6 +663,7 @@ export default function EmpireMap({
     map.on("zoom", updateResetControl);
     map.on("moveend", updateResetControl);
     map.on("load", () => {
+      (window as unknown as { __map?: maplibregl.Map }).__map = map;
       for (const layer of map.getStyle().layers ?? []) {
         const id = layer.id;
         if (
@@ -687,6 +691,12 @@ export default function EmpireMap({
         addWaterWaves(map);
       }
       styleModernGeography(map);
+      if (ATLAS_LOOK) {
+        // The serif glyph sets are generated locally: no public glyph server
+        // still carries a serif face for MapLibre.
+        map.setGlyphs(atlasGlyphsUrl());
+        styleAtlasBase(map);
+      }
       map.resize();
       measureOverview();
       applyOverview(map, 0);
@@ -1141,8 +1151,8 @@ export default function EmpireMap({
               territoryHatch: territoryHatch(f.properties, year) ?? "",
               selected,
               white,
-              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
-              groupColor: GROUP_COLORS[displayGroup],
+              color: white ? dimColor() : rulerColor(emperor, EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome),
+              groupColor: atlasGroupColor(displayGroup, GROUP_COLORS[displayGroup]),
               label: f.properties.sourceScope && !emperor ? "" : provinceLabelForYear(f.properties, year),
               dim: isDimProvince(f.properties, highlight),
             },
@@ -1326,6 +1336,7 @@ export default function EmpireMap({
       } else {
         (map.getSource("provinces") as maplibregl.GeoJSONSource).setData(provinceFc);
       }
+      styleAtlasLayers(map);
 
       const showGroup = empGroup !== "None";
       map.setLayoutProperty("group-fill", "visibility", showGroup && !sceneVisible.current ? "visible" : "none");
@@ -1546,89 +1557,32 @@ export default function EmpireMap({
         if (eventsVisible && !focused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const seen = seenEvents.current ??= readSeenEvents();
           const arrivals = datedEvents.filter(event => event.eventYear === year);
-          // A pulse only means something where the reader can see it. Leave an
-          // event unmarked until it has pulsed inside the visible map window, and
-          // wait for the camera to settle first, so an arrival the reader never
-          // saw still pulses the next time they reach that year.
-          const box = map.getContainer().getBoundingClientRect();
-          const left = Math.max(box.left, 0);
-          const right = Math.min(box.right, window.innerWidth);
-          const top = Math.max(box.top, 0);
-          const bottom = Math.min(box.bottom, window.innerHeight);
-          const onScreen = (lon: number, lat: number) => {
-            const point = map.project([lon, lat]);
-            const x = point.x + box.left;
-            const y = point.y + box.top;
-            return x >= left && x <= right && y >= top && y <= bottom;
-          };
-          let widened = false;
-          const pulseArrivals = (attempt: number) => {
-            if (lastArrivalYear.current !== year) return;
-            if (map.isMoving() && attempt < 14) {
-              window.setTimeout(() => pulseArrivals(attempt + 1), 220);
-              return;
-            }
-            const pulsed: string[] = [];
-            let romePulse = false;
-            const unseen = arrivals.filter(event => !seen.has(event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event])));
-            const outside = unseen.filter(event => {
-              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
-              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
-              return !onScreen(point[0], point[1]);
-            });
-            // An arrival the reader cannot see is not an announcement. Widen the
-            // camera just enough to hold it, inside the empire bounds, and let the
-            // retry above pulse once the move has settled.
-            if (outside.length && !widened) {
-              widened = true;
-              const view = map.getBounds();
-              const bounds = new maplibregl.LngLatBounds(
-                [view.getWest(), view.getSouth()],
-                [view.getEast(), view.getNorth()],
-              );
-              for (const event of outside) {
-                const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
-                const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
-                bounds.extend(point);
-              }
-              const padded = new maplibregl.LngLatBounds(
-                [Math.max(bounds.getWest(), MAP_BOUNDS.minLon), Math.max(bounds.getSouth(), MAP_BOUNDS.minLat)],
-                [Math.min(bounds.getEast(), MAP_BOUNDS.maxLon), Math.min(bounds.getNorth(), MAP_BOUNDS.maxLat)],
-              );
-              const canvasSide = Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight);
-              map.fitBounds(padded, { padding: Math.max(48, Math.round(canvasSide * 0.09)), duration: 700, maxZoom: map.getZoom() });
-              window.setTimeout(() => pulseArrivals(attempt + 1), 260);
-              return;
-            }
-            for (const event of arrivals) {
-              const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
-              if (seen.has(id)) continue;
-              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
-              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
-              if (!onScreen(point[0], point[1])) continue;
-              if (grouped && romePulse) continue;
-              if (grouped) romePulse = true;
-              seen.add(id);
-              pulsed.push(id);
-              const node = document.createElement("span");
-              node.className = "map-event-arrival";
-              node.dataset.arrival = grouped ? "rome" : "pin";
-              node.setAttribute("aria-hidden", "true");
-              const ring = document.createElement("span");
-              node.append(ring, ring.cloneNode() as HTMLSpanElement);
-              const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
-                anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
-              const timeout = window.setTimeout(() => {
-                marker.remove();
-                eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
-              }, 1900);
-              eventPulses.current.push({ marker, timeout });
-            }
-            if (pulsed.length) {
-              try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
-            }
-          };
-          pulseArrivals(0);
+          let romePulse = false;
+          for (const event of arrivals) {
+            const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+            if (grouped && romePulse) continue;
+            if (grouped) romePulse = true;
+            const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+            const node = document.createElement("span");
+            node.className = "map-event-arrival";
+            node.dataset.arrival = grouped ? "rome" : "pin";
+            node.setAttribute("aria-hidden", "true");
+            const ring = document.createElement("span");
+            node.append(ring);
+            const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
+              anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
+            const timeout = window.setTimeout(() => {
+              marker.remove();
+              eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
+            }, 1050);
+            eventPulses.current.push({ marker, timeout });
+          }
+          if (arrivals.length) {
+            try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
+          }
         }
       }
       updateTerritoryHatches(map, lateGap, highlight, focused || !polygonsVisible);
@@ -1941,6 +1895,17 @@ export default function EmpireMap({
   return (
     <div className="empire-map" data-city-story={active3D && !!(shortStory || identityCity)} data-buildings-active={active3D} data-oblique={oblique} data-cities-visible={citiesVisible}>
       <div className="map-canvas" ref={ref} />
+      {ATLAS_LOOK && (
+        <div className="atlas-key" aria-hidden="true">
+          <div className="atlas-key-title">Key</div>
+          {ATLAS_KEY.map(row => (
+            <div className="atlas-key-row" key={row.label}>
+              <span className={row.pattern ? "atlas-key-chip atlas-key-chip-hatch" : "atlas-key-chip"} style={{ background: row.color }} />
+              <span className="atlas-key-label">{row.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="empire-camera-tools">
         {mapReady && !active3D && <div className="map-layer-panel" data-expanded={layersExpanded} data-mobile={mobileMap}
           onKeyDown={event => {

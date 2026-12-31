@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GeoJSONSource, Map } from "maplibre-gl";
 import { EMPEROR_COLORS, asset } from "./constants";
+import { rulerColor } from "./atlasLook";
 import type { Highlight, ProvinceProps } from "./types";
 
 export const LATE_GAP_LAYER = "awmc-gap-fill";
@@ -19,9 +20,8 @@ export function territoryHatch(p: ProvinceProps, year: number): HatchKind | null
   // The c. 60 BC Pityuses polygon here is Ibiza. Inscriptions establish Ebusus
   // as a Flavian municipality by the end of the dynasty, not a particular year.
   if (p.name === "Pityuses · by c. 60 BC" && year < 96) return "control";
-  // A remainder dated to its region's documented acquisition still carries an
-  // approximate year or inland limit. Hatching marks that, not a missing ruler.
-  if (p.dateApproximate && p.cleanYear != null && year >= p.cleanYear) return "attribution";
+  // Date/ruler attribution gaps in the story data do not imply disputed control.
+  if (year === 117 && p.cleanYear === 117 && p.group === null && p.emperor === null && p.sourceScope) return "attribution";
   return null;
 }
 
@@ -89,7 +89,7 @@ export function updateTerritoryHatches(map: Map, extent: LateGap | null, highlig
   else {
     map.addSource(LATE_GAP_SOURCE, { type: "geojson", data: shown });
     map.addLayer({ id: LATE_GAP_LAYER, type: "fill", source: LATE_GAP_SOURCE,
-      paint: { "fill-color": EMPEROR_COLORS.Rome },
+      paint: { "fill-color": rulerColor("Rome", EMPEROR_COLORS.Rome) },
     }, "province-fill");
     for (const kind of ["attribution", "control"] as const) {
       map.addLayer({ id: `awmc-gap-hatch-${kind}`, type: "fill", source: LATE_GAP_SOURCE,
