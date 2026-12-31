@@ -149,6 +149,10 @@ export default function Timeline({
   const boardRef = useRef<HTMLDivElement>(null);
   const axisRef = useRef<HTMLDivElement>(null);
   const [canFollow, setCanFollow] = useState(false);
+  // The ruler is measured, not assumed: the first centring pass can run before the
+  // axis has its width, scroll to nothing and mark itself done. Feeding the
+  // measured width into the effect lets it centre again once the ruler is real.
+  const [axisWidth, setAxisWidth] = useState(0);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
   const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
@@ -249,6 +253,7 @@ export default function Timeline({
       // Use the unpadded axis footprint, not scrollWidth: the following rail
       // adds its own padding, which would otherwise manufacture overflow.
       setCanFollow(mobile.matches && axis.offsetLeft + axis.offsetWidth > scroll.clientWidth + 1);
+      setAxisWidth(Math.round(axis.offsetWidth));
     };
     const size = new ResizeObserver(measure);
     size.observe(scroll);
@@ -262,15 +267,40 @@ export default function Timeline({
   // reads as if the selection was lost. This follows the year itself, not just
   // the arrows, so a tap on an event or on the ruler centres the same way.
   const centredOn = useRef<number | null>(null);
-  useLayoutEffect(() => {
+  const ownScroll = useRef(false);
+  const centre = () => {
     const scroll = scrollRef.current;
     const board = boardRef.current;
     if (!canFollow || !scroll || !board) return;
-    if (centredOn.current === year) return;
-    centredOn.current = year;
     const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ownScroll.current = true;
     scroll.scrollTo({ left: board.offsetLeft + x - scroll.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
+    window.setTimeout(() => { ownScroll.current = false; }, reduced ? 60 : 700);
+  };
+  const centredWidth = useRef(0);
+  useLayoutEffect(() => {
+    if (centredOn.current === year && centredWidth.current === axisWidth) return;
+    if (axisWidth < 40) return;
+    centredOn.current = year;
+    centredWidth.current = axisWidth;
+    centre();
+  }, [year, canFollow, axisWidth]);
+  // Opening a city panel re-lays out the strip and can drop the scroll position
+  // back to the start, which leaves the selected year off-screen even though the
+  // centring above already ran. Any scroll that is not ours and lands at the
+  // start re-centres once.
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!canFollow || !scroll) return;
+    const onScroll = () => {
+      if (ownScroll.current || scroll.scrollLeft > 4) return;
+      const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
+      if (x - scroll.clientWidth / 2 < 8) return;
+      centre();
+    };
+    scroll.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroll.removeEventListener("scroll", onScroll);
   }, [year, canFollow]);
   const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
   const successionStyle = year < SUCCESSION_END
