@@ -6,13 +6,15 @@ export function isDatedBy(date: number | null | undefined, year: number): date i
 export const EVENT_MARKER = { fill: "#e89a97", edge: "#813d3a" } as const;
 
 export const YEAR_VALUES = [
-  -79, -66, -65, -63, -62, -59, -58, -57, -50, -49, -48, -47, -44, -42, -31, -30,
+  -105, -88, -79, -66, -65, -63, -62, -59, -58, -57, -50, -49, -48, -47, -44, -42, -31, -30,
   -29, -28, -27, -26, -25, -22, -20, -17, -16, -15, -14, -11, -10, -8, 9, 10, 14,
   37, 40, 41, 42, 43, 44, 45, 54, 64, 69, 70, 73, 79, 80, 81, 96, 98, 101, 102,
   103, 104, 105, 106, 116, 117,
 ] as const;
 
 export const YEAR_ALIASES: Record<number, string> = {
+  [-105]: "105 BC",
+  [-88]: "88 BC",
   [-79]: "79 BC",
   [-66]: "66 BC",
   [-65]: "65 BC",
@@ -82,6 +84,8 @@ export const EMPEROR_COLORS: Record<string, string> = {
   Augustus: "#a0a18f",
   Trajan: "#b3957b",
   "Pompey the Great": "#b4a1a3",
+  "Gaius Marius": "#a4907c",
+  "Sulla": "#8d7a6a",
   Domitian: "#777077",
   Titus: "#c8133b",
   Nero: "#A96753",
@@ -140,7 +144,7 @@ export const MAP_VIEW_BOUNDS: [[number, number], [number, number]] = [
 ];
 
 export const DYNASTY_MARKERS = [
-  { year: -79, label: "79 BC" },
+  { year: -105, label: "105 BC" },
   { year: -30, label: "30 BC" },
   { year: 14, label: "14 AD" },
   { year: 69, label: "69 AD" },

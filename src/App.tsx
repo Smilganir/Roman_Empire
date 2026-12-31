@@ -486,7 +486,7 @@ export default function App() {
               <iframe title="Explanatory video" src="https://www.youtube.com/embed/AY7hQaWZIUU?autoplay=1&showinfo=0&fs=0&modestbranding=1" allow="autoplay; encrypted-media" />
               <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
             </> : <>
-              <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <p>Follow Rome from the late Republic in 105 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
               <h3>Event image credits</h3>
               <ul>
                 {data.events.filter(event => event.imageAsset && event.imageUrl).map(event => (
