@@ -13825,6 +13825,20 @@
       "newValue": 70,
       "source": "https://www.cambridge.org/core/books/rome-an-empire-of-many-nations/camp-of-the-legion-x-fretensis-and-the-starting-point-of-aelia-capitolina/AF8DA85224D4C1F7AC1A180A2CA7B3E3",
       "note": "Jerusalem was taken and destroyed in AD 70; the site stays on the map as ruins, since the colony of Aelia Capitolina came only in AD 130, outside this timeline. Nir, 2026-12-30: the city card carries the destruction date."
+    },
+    {
+      "id": "city.Apamea (Syria) (2).ancient.rename",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Apamea (Syria) (2)",
+        "lon": 37.872411,
+        "lat": 37.078446
+      },
+      "field": "ancient",
+      "oldValue": "Apamea (Syria) (2)",
+      "newValue": "Apamea (Euphrates)",
+      "source": "https://en.wikipedia.org/wiki/Apamea_(Euphrates)",
+      "note": "This is the Apamea on the Euphrates by Zeugma, not Apamea on the Orontes. Labelled by name so the two are told apart."
     }
   ]
 }
