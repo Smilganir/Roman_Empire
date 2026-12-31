@@ -59,6 +59,18 @@ function inferredApproach(
   } as GeoJSON.Feature<GeoJSON.LineString>;
 }
 
+/**
+ * Where a city's own courses are documented to end, so a run that already reaches
+ * its terminus is left exactly as surveyed instead of being bridged further in.
+ * The surveyed end is compared with the terminus; a course that ends at it, or
+ * past it toward the town, needs no link and gets none.
+ */
+const CITY_AQUEDUCT_TERMINI: Record<string, { at: [number, number]; name: string; source: string }> = {
+  "Aqua Claudia": { at: [12.5152419, 41.8914573], name: "Porta Maggiore", source: "https://en.wikipedia.org/wiki/Porta_Maggiore" },
+  "Aqua Marcia": { at: [12.5152419, 41.8914573], name: "Porta Maggiore", source: "https://en.wikipedia.org/wiki/Porta_Maggiore" },
+  "Aqua Traiana": { at: [12.4663, 41.8894], name: "the Janiculum", source: "https://en.wikipedia.org/wiki/Aqua_Traiana" },
+};
+
 export interface CityScene {
   name: string;
   title: string;
@@ -209,8 +221,37 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   if (aqueductFile) {
     const routes = await fetch(asset(aqueductFile)).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") {
-      scene.aqueducts = routes;
-      scene.aqueductArches = aqueductArcade(routes, { center: scene.center, radiusM: 2500 });
+      // A city with its own sourced course still needs each course to reach the
+      // built area: a run that stops short is bridged on the same terms as the
+      // shared file below, marked inferred, and only when the gap is short enough
+      // that the link follows the ground rather than inventing open country.
+      const [cx, cy] = scene.center;
+      const kx = 111.32 * Math.cos(cy * Math.PI / 180), ky = 110.57;
+      const metres = (p: number[], q: number[]) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) * 1000;
+      const city: number[] = [cx, cy];
+      const clip = { center: scene.center, radiusM: 2500 };
+      const drawn: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      const inferredWalls: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+      for (const route of routes.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
+        drawn.push(route);
+        const path = route.geometry.coordinates as [number, number][];
+        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best) as [number, number];
+        const gap = metres(arrival, city);
+        if (gap <= 200 || gap > INFERRED_APPROACH_MAX) continue;
+        const terminus = CITY_AQUEDUCT_TERMINI[String(route.properties?.name ?? "")];
+        if (terminus && (metres(arrival, terminus.at) <= 300 || metres(arrival, city) <= metres(terminus.at, city))) continue;
+        const approach = inferredApproach({ route, path, arrival, gap }, city, { kx, ky });
+        if (!approach) continue;
+        // Start the link on the surveyed end itself: the arcade is drawn along the
+        // route, so anything less leaves a visible break where the two meet.
+        approach.geometry.coordinates[0] = arrival;
+        drawn.push(approach);
+        inferredWalls.push(...aqueductSubstructure({ type: "FeatureCollection",
+          features: [{ ...approach, properties: { ...(approach.properties as object), stone: "#e7dab8" } } as unknown as GeoJSON.Feature<GeoJSON.LineString, { name: string; from: number }>] }, clip).features);
+      }
+      scene.aqueducts = { ...routes, features: drawn };
+      scene.aqueductArches = { type: "FeatureCollection",
+        features: [...aqueductArcade(routes, clip).features, ...inferredWalls] };
     }
   } else {
     // A city without its own aqueduct file still draws every route the sources
