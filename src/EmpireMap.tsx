@@ -2122,6 +2122,9 @@ export default function EmpireMap({
         {active3D && scenes.some(scene => scene.name === "Roma" && scene.roads?.features.length) && <> · Paved consular roads: approximate courses</>}
         {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
+        {/* The Jerusalem model is an experiment: generated with Grok, and it states
+            no source for its reconstruction or its elevation grid. */}
+        {active3D && identity === "Hierosolyma" && year < 70 && <> · Jerusalem 3D model: generated with Grok</>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
         </span>
       </div>
