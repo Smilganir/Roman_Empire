@@ -251,7 +251,12 @@ export default function EmpireMap({
   // The Jerusalem 3D model loads its own chunk when the city opens; say so while
   // it arrives instead of leaving the map looking empty.
   useEffect(() => {
-    const listener = (event: Event) => setModelStatus((event as CustomEvent<string>).detail as "loading" | "ready" | "failed");
+    const listener = (event: Event) => {
+      const status = (event as CustomEvent<string>).detail as "loading" | "ready" | "failed";
+      setModelStatus(status);
+      // A loading line that outlives the load is worse than none: drop it anyway.
+      if (status === "loading") window.setTimeout(() => setModelStatus(current => (current === "loading" ? "" : current)), 9000);
+    };
     window.addEventListener("jerusalem-model-status", listener);
     return () => window.removeEventListener("jerusalem-model-status", listener);
   }, []);

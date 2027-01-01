@@ -2258,12 +2258,13 @@ select {
 /* The Jerusalem 3D model loads its own chunk when the city opens. */
 .map-model-status {
   position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
   max-width: calc(100% - 24px);
   white-space: nowrap;
-  z-index: 3;
+  bottom: 20px;
+  z-index: 6;
   padding: 6px 12px;
   border-radius: 8px;
   background: rgba(24, 20, 16, 0.82);
