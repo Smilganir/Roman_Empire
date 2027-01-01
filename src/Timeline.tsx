@@ -500,14 +500,14 @@ export default function Timeline({
                 <button
                   key={`bar-${e.name}`}
                   type="button"
-                  className={`reign reign-bar-slot${republican && !noMappedConquest(e.name) ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
+                  className={`reign reign-bar-slot${republican ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
                   aria-label={e.name}
                   aria-pressed={highlight.emperor === e.name}
                   onClick={() => onEmperor(e.name)}
                 >
                   <span
-                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${(!republican || noMappedConquest(e.name)) && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}`}
+                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${(!republican || noMappedConquest(e.name)) && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}${emperors.indexOf(e) > 0 ? " bar-seam" : ""}`}
                     style={{ background: reignColor(e.name) }}
                     {...hoverProps(reignTip)}
                   />

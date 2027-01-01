@@ -1130,6 +1130,20 @@ select {
   pointer-events: none;
 }
 
+/* Every ruler boundary reads the same: the bar that opens a reign draws the
+   separator on its own left edge, so a grey bar beside a coloured one is still
+   two bars and not one long strip. The neighbouring bar overlaps its
+   predecessor's right edge, which is why a right-edge line on the earlier bar
+   disappears. */
+.reign-bar.bar-seam::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 2px;
+  background: #ffffff;
+  z-index: 1;
+}
+
 .reign-bar-slot.republican-bar-slot .reign-bar {
   height: 11px;
   top: 4px;
