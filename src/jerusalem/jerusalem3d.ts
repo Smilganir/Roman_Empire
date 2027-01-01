@@ -25,13 +25,27 @@ const TEMPLE_MOUNT: [number, number] = [35.2355, 31.7765];
  * The app's own Jerusalem geometry, hidden while the model stands in for it.
  * Labels and gate labels stay: they are the reading aid on top of the model.
  */
-const HIDDEN_BASES = [
-  "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins",
+const MODEL_ONLY_BASES = [
   "city3d-landmarks", "city3d-open", "city3d-track", "city3d-outline-fill", "city3d-outline",
   "city3d-trees",
 ];
+/**
+ * Layers the city scene also drives per year. They are hidden with the model but
+ * never restored blindly: on the way out they are put back to what the scene wants
+ * for the current year, so a missed restore cannot leave Jerusalem empty.
+ */
+const SCENE_DRIVEN_BASES = ["city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins"];
 
 const layerId = (base: string) => `${base}:${NAME}`;
+
+/**
+ * The model's chunk is 570 KB and only arrives when Jerusalem opens, so the map
+ * shows the app's own view for a few seconds first. This tells the UI what is
+ * happening so it can say "loading" instead of looking broken.
+ */
+export function announceModelStatus(status: "loading" | "ready" | "failed") {
+  window.dispatchEvent(new CustomEvent("jerusalem-model-status", { detail: status }));
+}
 
 /** MapLibre 5 needs WebGL2 itself, so this only fails on a browser without it. */
 export function supportsWebGL2(): boolean {
@@ -172,6 +186,48 @@ function showBothFaces(scene: THREE.Scene) {
 }
 
 /**
+ * The model's terrain is a finite 2.2 km patch: on its own it ends in a hard
+ * straight edge across the map. Fade its outer ring to nothing so the sand gives
+ * way to the map instead of stopping at a line.
+ */
+const FADE_METRES = 150;
+
+function fadeTerrainEdge(scene: THREE.Scene) {
+  scene.traverse((object: THREE.Object3D) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    if (!material || !material.vertexColors) return;
+    const geometry = mesh.geometry as THREE.BufferGeometry;
+    const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    const color = geometry.getAttribute("color") as THREE.BufferAttribute | undefined;
+    if (!position || !color || color.itemSize === 4) return;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), z = position.getZ(i);
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    const rgba = new Float32Array(position.count * 4);
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), z = position.getZ(i);
+      const edge = Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
+      const fade = Math.max(0, Math.min(1, edge / FADE_METRES));
+      rgba[i * 4] = color.getX(i);
+      rgba[i * 4 + 1] = color.getY(i);
+      rgba[i * 4 + 2] = color.getZ(i);
+      rgba[i * 4 + 3] = fade * fade * (3 - 2 * fade);
+    }
+    geometry.setAttribute("color", new THREE.BufferAttribute(rgba, 4));
+    material.transparent = true;
+    material.depthWrite = true;
+    material.needsUpdate = true;
+  });
+}
+
+/**
  * Pull the model's colours toward the map's stone palette without flattening its
  * shading: hue and saturation move, lightness stays. Metal (the temple's gold
  * trim) is left alone, it is an accent the map also uses.
@@ -215,6 +271,7 @@ class JerusalemModelLayer implements CustomLayerInterface {
   private startedAt = 0;
   private broken = false;
   private shadowFrames = 3;
+  private announced = false;
 
   constructor(private readonly map: MapLibreMap, year: number) {
     this.year = year;
@@ -237,6 +294,7 @@ class JerusalemModelLayer implements CustomLayerInterface {
       if (light.isHemisphereLight) light.intensity = 0.62;
     });
     showBothFaces(model.scene);
+    fadeTerrainEdge(model.scene);
     const params = new URLSearchParams(location.search);
     if (params.get("jpalette") !== "0") tintToPalette(model.scene);
     if (params.get("jshadow") === "0") renderer.shadowMap.enabled = false;
@@ -293,6 +351,7 @@ class JerusalemModelLayer implements CustomLayerInterface {
         if (!light.isLight) return;
         lights.push({ type: light.type, intensity: (light as THREE.DirectionalLight).intensity, color: light.color?.getHexString(), at: light.position.toArray().map(value => Math.round(value)) });
       });
+      if (!this.announced) { this.announced = true; announceModelStatus("ready"); }
       (window as unknown as Record<string, unknown>).__JERUSALEM_MODEL__ = {
         triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, year: this.year,
         toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, output: renderer.outputColorSpace,
@@ -317,6 +376,16 @@ class JerusalemModelLayer implements CustomLayerInterface {
 
   onRemove() {
     const model = this.model;
+    try {
+      this.dispose(model);
+    } catch (error) {
+      console.error("Jerusalem model layer did not dispose cleanly", error);
+    }
+    this.model = null;
+    this.renderer = null;
+  }
+
+  private dispose(model: JerusalemModel | null) {
     if (model) {
       model.scene.traverse((object: THREE.Object3D) => {
         const mesh = object as THREE.Mesh;
@@ -332,18 +401,58 @@ class JerusalemModelLayer implements CustomLayerInterface {
     // The renderer shares MapLibre's context, so only three's own bookkeeping is
     // released; the context itself stays with the map.
     this.renderer?.renderLists?.dispose?.();
-    this.model = null;
-    this.renderer = null;
   }
 }
 
 const state = new WeakMap<MapLibreMap, { year: number; layer: JerusalemModelLayer }>();
 
-function setAppGeometryHidden(map: MapLibreMap, hidden: boolean) {
-  for (const base of HIDDEN_BASES) {
+/** Label layers whose type the model needs out of the way, and how much smaller. */
+const LABEL_BASES = ["city3d-labels", "city3d-labels-clamped", "city3d-gate-labels"];
+const LABEL_SCALE = 0.62;
+const labelSizes = new WeakMap<MapLibreMap, globalThis.Map<string, unknown>>();
+
+/**
+ * The app's city labels are sized for the flat map; over the model they cover it.
+ * Wrap the existing text-size in a scale rather than rewriting the expression, so
+ * its zoom stops stay where the app put them.
+ */
+function scaleAppLabels(map: MapLibreMap, smaller: boolean) {
+  let saved = labelSizes.get(map);
+  if (!saved) labelSizes.set(map, saved = new globalThis.Map());
+  for (const base of LABEL_BASES) {
+    const id = layerId(base);
+    const layer = map.getLayer(id) as { layout?: Record<string, unknown> } | undefined;
+    if (!layer) continue;
+    if (smaller) {
+      const current = layer.layout?.["text-size"];
+      if (saved.has(id)) continue;
+      saved.set(id, current ?? 12);
+      map.setLayoutProperty(id, "text-size", ["*", LABEL_SCALE, saved.get(id)] as never);
+    } else if (saved.has(id)) {
+      map.setLayoutProperty(id, "text-size", saved.get(id) as never);
+      saved.delete(id);
+    }
+  }
+}
+
+function setAppGeometryHidden(map: MapLibreMap, hidden: boolean, year = MODEL_UNTIL) {
+  for (const base of MODEL_ONLY_BASES) {
     const id = layerId(base);
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", hidden ? "none" : "visible");
   }
+  // The city fell in AD 70: before it the blocks stand, after it the ruins do.
+  const ruined = year >= MODEL_UNTIL;
+  const sceneVisibility: Record<string, boolean> = {
+    "city3d-simulated": !ruined,
+    "city3d-ruin-footprints": ruined,
+    "city3d-buried-site": ruined,
+    "city3d-ruins": ruined,
+  };
+  for (const base of SCENE_DRIVEN_BASES) {
+    const id = layerId(base);
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", hidden ? "none" : sceneVisibility[base] ? "visible" : "none");
+  }
+  scaleAppLabels(map, hidden);
 }
 
 /**
@@ -353,13 +462,15 @@ function setAppGeometryHidden(map: MapLibreMap, hidden: boolean) {
 export function syncJerusalemModel(map: MapLibreMap, year: number) {
   const current = state.get(map);
   if (year >= MODEL_UNTIL) {
-    clearJerusalemModel(map);
+    // Run even when nothing is mounted: this is the repair path if a restore was
+    // ever missed, and it is cheap.
+    clearJerusalemModel(map, year);
     return;
   }
   if (current) {
     current.year = year;
     current.layer.setYear(year);
-    setAppGeometryHidden(map, true);
+    setAppGeometryHidden(map, true, year);
     return;
   }
   if (!supportsWebGL2()) return;
@@ -374,9 +485,10 @@ export function syncJerusalemModel(map: MapLibreMap, year: number) {
     // No model, no change to the map: the app's own Jerusalem view stays as it is.
     state.delete(map);
     console.error("Jerusalem model layer could not start", error);
+    announceModelStatus("failed");
     return;
   }
-  setAppGeometryHidden(map, true);
+  setAppGeometryHidden(map, true, year);
   map.triggerRepaint();
   frameTempleMount(map);
 }
@@ -400,10 +512,15 @@ function frameTempleMount(map: MapLibreMap) {
   }, 950);
 }
 
-export function clearJerusalemModel(map: MapLibreMap) {
-  const current = state.get(map);
-  if (!current) return;
+export function clearJerusalemModel(map: MapLibreMap, year = MODEL_UNTIL) {
   state.delete(map);
-  if (map.getLayer(JERUSALEM_MODEL_LAYER)) map.removeLayer(JERUSALEM_MODEL_LAYER);
-  setAppGeometryHidden(map, false);
+  if (map.getLayer(JERUSALEM_MODEL_LAYER)) {
+    try {
+      map.removeLayer(JERUSALEM_MODEL_LAYER);
+    } catch (error) {
+      // A layer that will not go must not leave the city hidden behind it.
+      console.error("Jerusalem model layer could not be removed", error);
+    }
+  }
+  setAppGeometryHidden(map, false, year);
 }
