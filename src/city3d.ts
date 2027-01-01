@@ -703,9 +703,9 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   // Jerusalem experiment: the Second Temple model inside the map while the Temple
   // stands. Its module (and three.js) load only when the city view opens.
   if (name === "Hierosolyma" && year < 70) {
-    // The chunk is lazy: say so, and give a failed load one more try before
-    // leaving the app's own view in place.
-    void import("./jerusalem/jerusalem3d").then(({ announceModelStatus }) => announceModelStatus("loading")).catch(() => {});
+    // The chunk is lazy: it says when it starts loading itself, so a year change
+    // with the model already on screen cannot put the loading pill back up.
+
     const load = (attempt: number): void => {
       void import("./jerusalem/jerusalem3d")
         .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
