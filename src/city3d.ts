@@ -561,13 +561,26 @@ function addTimelineData(scene: CityScene) {
   const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
   const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
   const reserveFeatures = [...scene.landmarks.features, ...contextReserves, ...siteReserves];
+  const cityBoxes = scene.boundary.features.map(bounds).filter(box => Number.isFinite(box[0]));
+  const cityArea = cityBoxes.length
+    ? (Math.max(...cityBoxes.map(box => box[2])) - Math.min(...cityBoxes.map(box => box[0])))
+      * (Math.max(...cityBoxes.map(box => box[3])) - Math.min(...cityBoxes.map(box => box[1])))
+    : 0;
   const reserves = reserveFeatures.map(feature => ({
     id: String(feature.properties?.monumentId ?? ""),
     box: bounds(feature),
     // The year the reserving monument appears: before it, the space it will
     // occupy is still ordinary city.
     from: (CITY_MONUMENTS[scene.name] ?? []).find(entry => entry.id === String(feature.properties?.monumentId ?? ""))?.from ?? Infinity,
-  }));
+  }))
+    // A landmark whose box spans most of the city is its outline, not a building
+    // site: Jerusalem's approximate city wall is one, and reserving against it
+    // emptied the whole city of houses at every year.
+    .filter(reserve => {
+      const [w, s, e, n] = reserve.box;
+      if (![w, s, e, n].every(Number.isFinite)) return true;
+      return !(cityArea > 0 && (e - w) * (n - s) > cityArea * 0.5);
+    });
   scene.buildings.features = scene.buildings.features.flatMap(feature => {
     const [w,s,e,n] = bounds(feature);
     const hits = reserves.filter(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
