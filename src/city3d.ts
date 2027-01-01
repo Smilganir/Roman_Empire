@@ -562,6 +562,7 @@ function addTimelineData(scene: CityScene) {
   const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
   const reserveFeatures = [...scene.landmarks.features, ...contextReserves, ...siteReserves];
   const reserves = reserveFeatures.map(feature => ({
+    id: String(feature.properties?.monumentId ?? ""),
     box: bounds(feature),
     // The year the reserving monument appears: before it, the space it will
     // occupy is still ordinary city.
@@ -581,7 +582,10 @@ function addTimelineData(scene: CityScene) {
       const from = Math.min(...hits.map(hit => hit.from));
       if (!Number.isFinite(from)) return [];
       const until = Math.min(Number(feature.properties?.until ?? Infinity), from);
-      return [{ ...feature, properties: { ...feature.properties, until, precinct: true } }];
+      // The platform's own ground is paved, not built on: those blocks leave no
+      // ruin behind, while every other block does once the city falls.
+      const onPlatform = hits.some(hit => hit.id === "jerusalem-precinct");
+      return [{ ...feature, properties: { ...feature.properties, until, precinct: true, ...(onPlatform ? { platform: true } : {}) } }];
     }
     return [];
   });
@@ -688,7 +692,10 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
     map.setLayoutProperty(ruinFeet, "visibility", ruined ? "visible" : "none");
     // Blocks that give way to a precinct (Jerusalem before AD 17) leave nothing
     // behind: their ground is the platform, not a ruin field.
-    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year]]);
+    // Only the houses that ended with the city leave a footprint: blocks that
+    // gave way to a monument earlier (Jerusalem's platform, the AD 17 works)
+    // carry an earlier `until` and their ground is the monument, not a ruin.
+    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year], ["!", ["has", "platform"]]]);
   }
   // The legion's camp belongs to the ruined state for the same reason.
   for (const layer of ["city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label"]) {
