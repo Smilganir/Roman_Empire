@@ -18,7 +18,7 @@ export async function loadPilotLandscape(name: string): Promise<PilotLandscape |
  * survey: two families of parallel streets across the drawn outline, turned to
  * the city's own street bearing. Illustrative, and the city's card says so. */
 export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing: number, spacing = 95,
-  mains?: { mainEvery?: number; mainWidth?: number; avenue?: { name: string; width: number } }): PilotLandscape {
+  mains?: { mainEvery?: number; mainWidth?: number; laneWidth?: number; avenue?: { name: string; width: number } }): PilotLandscape {
   const polygon = boundary.features.find(f => f.geometry.type === "Polygon");
   const ring = polygon && polygon.geometry.type === "Polygon" ? polygon.geometry.coordinates[0] as Point[] : undefined;
   if (!ring?.length) return { rotation: bearing, density: 3, streets: [] };
@@ -41,7 +41,7 @@ export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing:
       const avenue = mains?.avenue && family === 1 && Math.abs(offset) <= spacing * 0.5 ? mains.avenue : undefined;
       const main = !avenue && mains?.mainEvery && index % mains.mainEvery === 0;
       streets.push({ name: avenue?.name ?? "", way: "schematic-grid",
-        width: avenue ? avenue.width : main ? (mains?.mainWidth ?? 8) : 8, points: [
+        width: avenue ? avenue.width : main ? (mains?.mainWidth ?? 8) : (mains?.laneWidth ?? 8), points: [
         [ox - (ux * radius) / kx, oy - (uy * radius) / ky],
         [ox + (ux * radius) / kx, oy + (uy * radius) / ky],
       ]});

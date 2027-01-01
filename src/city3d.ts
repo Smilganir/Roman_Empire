@@ -170,7 +170,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   // ones that have one: a grid of streets, paving and street trees, with the
   // blocks hugging them. The grid is schematic, and the card says so.
   const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0, 95,
-    name === "Alexandria (Aegyptus)" ? { mainEvery: 3, mainWidth: 15, avenue: { name: "Canopic Way", width: 26 } } : undefined) : undefined);
+    name === "Alexandria (Aegyptus)" ? { mainEvery: 3, mainWidth: 21, laneWidth: 6, avenue: { name: "Canopic Way", width: 33 } } : undefined) : undefined);
   // Rome's curated streets are loaded before the blocks: the block grid is drawn
   // against them, so building it twice would only throw the first grid away.
   let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;

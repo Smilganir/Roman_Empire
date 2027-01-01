@@ -115,7 +115,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   const walls = judean
     ? ["#e9e1cc", "#efe8d6", "#ded5bd", "#e4dac4", "#d7ccb2", "#f1ead9", "#eae1c9", "#dbd0b7"]
     : scene.name === "Alexandria (Aegyptus)"
-    ? ["#f7f3e8", "#f1ebdb", "#faf6ee", "#e9e0cc", "#f2e9d6", "#e4d9c2", "#efe7d5", "#ded2b8", "#f5efdf", "#e8dcc4"]
+    ? ["#fdfaf1", "#f9f4e7", "#fffdf7", "#f4eddb", "#fbf7ec", "#efe7d5", "#fefbf3", "#f6efdf", "#fcf8ee", "#f2ead8"]
     : scene.name === "Carthago"
     ? ["#efe7d4", "#f2ead9", "#e6dcc6", "#eadfc9", "#dfd2b8", "#f0e4cd", "#e3d3b6", "#d8c8ad", "#f4ecdc", "#e8d8bd"]
     : scene.name === "Lepcis Magna"
@@ -128,7 +128,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
     // above instead of turning it into another Italian town of terracotta hips.
     ? ["#d3c7ac", "#dbd0b6", "#c9bca1", "#dfd5bd", "#cec2a6"]
     : scene.name === "Alexandria (Aegyptus)"
-    ? ["#a8532f", "#b5633f", "#c07a55", "#8f5b40", "#b98d63", "#9c7a5c", "#a8613f", "#8a4c33"]
+    ? ["#9c4726", "#a95732", "#b46844", "#8a4527", "#a95f38", "#7f3f24", "#a2502c", "#8d4b2b"]
     : scene.name === "Roma"
     ? ["#a5533e", "#b36346", "#c98d6a", "#c8b9a2", "#9d8b78", "#b7a58e", "#c9734d", "#d0a682", "#8f6a55", "#b46a4a"]
     : ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f", "#b8573c", "#c9734d"];
