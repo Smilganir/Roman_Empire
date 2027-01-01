@@ -253,24 +253,27 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     add([rect(0,0,w*.447,d*.453)],height*.81,height*.73,"landmark",stone);
     for(let i=0;i<3;i++) add([rect(0,0,w*(.45-i*.135),d*.46)],height*(.865+i*.067),height*(.805+i*.06),"landmark",roof);
   } else if (form === "colonnade") {
-    const stone = lepcis ? "#e8e7dd" : "#eee0c2", lower = lepcis ? "#b8b8af" : "#ceb991";
+    const pale = monument.mass.stone;
+    const stone = pale ?? (lepcis ? "#e8e7dd" : "#eee0c2"), lower = pale ?? (lepcis ? "#b8b8af" : "#ceb991");
     add([rect(0,0,w*.49,d*.49)],.7,0,"landmark",lower);
     add([rect(-w*.35,0,w*.10,d*.45)],height*.8,.7,"landmark",lower);
     const posts=monument.mass.posts ?? 19;
     const r=Math.min(.67,w*.044);
     for(let i=0;i<posts;i++) add([oval(w*.33,d*(i/(posts-1)-.5)*.9,r,r,6)],height*.82,.7,"landmark",stone);
     add([rect(0,0,w*.48,d*.48)],height*.91,height*.8,"landmark",stone);
-    add([rect(0,0,w*.32,d*.475)],height,height*.9,"landmark","#ae6849");
+    add([rect(0,0,w*.32,d*.475)],height,height*.9,"landmark",pale ? "#cfc7b4" : "#ae6849");
   } else if (form === "temple") {
-    add([rect(0,0,w/2,d/2)], 2.1);
-    add([rect(0,0,w*0.27,d*0.36)], height*0.78, 2.1);
+    // mass.stone lets a sanctuary read as its own masonry instead of the default fill.
+    const st = monument.mass.stone;
+    add([rect(0,0,w/2,d/2)], 2.1, 0, "landmark", st);
+    add([rect(0,0,w*0.27,d*0.36)], height*0.78, 2.1, "landmark", st);
     for (const x of [-w*0.39,w*0.39]) for (let i=0;i<9;i++) {
-      add([oval(x,d*(i-4)*0.105,w*0.025,w*0.025,8)],height*0.76,2.1);
+      add([oval(x,d*(i-4)*0.105,w*0.025,w*0.025,8)],height*0.76,2.1,"landmark",st);
     }
     for (const y of [-d*0.42,d*0.42]) for (let i=-2;i<=2;i++) {
-      add([oval(i*w*0.124,y,w*0.025,w*0.025,8)],height*0.76,2.1);
+      add([oval(i*w*0.124,y,w*0.025,w*0.025,8)],height*0.76,2.1,"landmark",st);
     }
-    add([rect(0,0,w*0.44,d*0.45)], height, height*0.76);
+    add([rect(0,0,w*0.44,d*0.45)], height, height*0.76, "landmark", st);
   } else if (form === "market") {
     pad([rect(0,0,w/2,d/2)]);
     for (const y of [-0.21*d,0.21*d]) {
