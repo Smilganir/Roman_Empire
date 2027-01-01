@@ -101,7 +101,10 @@ function addWaterWaves(map: Map) {
   map.addLayer({
     id: "water-waves", type: "fill", source: water.source,
     "source-layer": water["source-layer"], filter: water.filter,
-    paint: { "fill-pattern": image, "fill-opacity": 0.5 },
+    // The wave tile repeats in screen space, so at the empire overview it reads as
+    // pale diagonal bands across the sea. It fades in only once the water is close
+    // enough for the waves to be waves.
+    paint: { "fill-pattern": image, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6.2, 0, 8.6, 0.5] },
   }, map.getLayer("waterway") ? "waterway" : undefined);
 }
 
