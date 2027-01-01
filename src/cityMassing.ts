@@ -142,6 +142,13 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     for(const x of [-w*.43,w*.43]) for(let i=0;i<8;i++) add([oval(x,d*(i-3.5)*.115,.49,.49,8)],height*.37,1,"landmark","#ebddbf");
     for(const x of [-w*.4,w*.40]) add([rect(x,0,w*.09,d*.46)],height*.40,height*.36,"landmark","#ab6e50");
     for(let i=0;i<4;i++) add([rect(0,0,w*(.38-i*.092),d*.41)],height*(.76+i*.08),height*(.665+i*.08),"landmark","#ab6b4d");
+  } else if (form === "tower") {
+    // A plain masonry tower: plinth, shaft, parapet. No windows or courses are
+    // invented; the massing is the whole claim.
+    const stone = "#dcccaa", trim = "#c3ae87";
+    add([rect(0,0,w*.50,d*.50)],height*.10,0,"landmark",trim);
+    add([rect(0,0,w*.44,d*.44)],height*.88,height*.09,"landmark",stone);
+    add([rect(0,0,w*.47,d*.47)],height,height*.87,"landmark",trim);
   } else if (form === "court") {
     // Shaded colonnades surround an open, unpaved market court.
     add([rect(0,0,w*.48,d*.48)],0,0,"track");

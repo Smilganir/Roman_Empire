@@ -1141,7 +1141,10 @@ export default function EmpireMap({
               territoryHatch: territoryHatch(f.properties, year) ?? "",
               selected,
               white,
-              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
+              // Unselected shapes fade to a soft grey rather than white: white
+              // erased them into the sea, and the faded grey keeps the map legible
+              // around whatever is selected.
+              color: white ? "#d8d3ca" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
               groupColor: GROUP_COLORS[displayGroup],
               label: f.properties.sourceScope && !emperor ? "" : provinceLabelForYear(f.properties, year),
               dim: isDimProvince(f.properties, highlight),

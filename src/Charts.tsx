@@ -54,6 +54,7 @@ export function EmperorsArea({
   const [tip, setTip] = useState<{
     name: string;
     area: string;
+    coin?: string;
     x: number;
     y: number;
     sticky: boolean;
@@ -70,6 +71,7 @@ export function EmperorsArea({
     setTip({
       name,
       area: formatMillions(value),
+      coin: COIN_FILES[name],
       x: ev.clientX,
       y: ev.clientY,
       sticky,
@@ -156,6 +158,9 @@ export function EmperorsArea({
       </div>
       {tip && (
         <VizTooltip x={tip.x} y={tip.y}>
+          {tip.coin && (
+            <img className="tip-coin" src={asset(`images/coins/${tip.coin}.png`)} alt="" />
+          )}
           <TipRows
             title={tip.name}
             rows={[{ label: "Provinces Area:", value: tip.area }]}

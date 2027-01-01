@@ -171,8 +171,12 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       // so the timeline can add and drop blocks by attribute instead of rebuilding
       // the city: the core stands from 79 BC, the edges fill in toward AD 117.
       const reach = Math.hypot(x - meta.cx, y - meta.cy) / meta.radius;
+      // The growth starts before the timeline opens, not at 79 BC: Rome was a
+      // built city long before that, and leaving 105-80 BC empty showed monuments
+      // standing in a field. The core is present at the first selectable year and
+      // the edges still fill in toward AD 117, so earlier years stay sparse.
       const built = packed
-        ? Math.round(-79 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 196 + ((variant >>> 3) % 11) - 5)
+        ? Math.round(-200 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 317 + ((variant >>> 3) % 11) - 5)
         : undefined;
       const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
       const properties = { ...(scene.destroyedFrom != null ? { until: scene.destroyedFrom } : {}), height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };

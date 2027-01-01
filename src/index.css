@@ -1105,6 +1105,13 @@ select {
 }
 /* A grey no-conquest bar needs the divider drawn on top: the inset shadow on a
    flat grey reads as nothing against the neighbouring grey bar. */
+/* The republican bars are thinner than the emperors' bars because they are not
+   emperors; a republican with no mapped conquest keeps that thickness and loses
+   only the hatch. */
+.reign-bar-slot.republican-bar-slot .reign-bar.no-mapped-conquest {
+  background-image: none;
+}
+
 .reign-bar.no-mapped-conquest.has-reign-seam::after {
   content: "";
   position: absolute;
@@ -2215,4 +2222,13 @@ select {
   }
   .map-relief-credit-body { display: none; }
   .map-relief-credit-body[data-open="true"] { display: inline; }
+}
+
+/* The ruler tooltip carries the ruler's own coin, so the hover answers with the
+   face as well as the number. */
+.tip-coin {
+  display: block;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 4px;
 }
