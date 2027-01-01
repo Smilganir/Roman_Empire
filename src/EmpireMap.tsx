@@ -1287,7 +1287,7 @@ export default function EmpireMap({
           source: "provinces",
           paint: {
             "fill-color": ["get", "color"],
-            "fill-opacity": 0.81,
+            "fill-opacity": 1,
           },
         });
         map.addLayer({
@@ -1631,7 +1631,7 @@ export default function EmpireMap({
       map.setPaintProperty("province-fill", "fill-opacity", [
         "case", ["any", ["get", "selected"], ["get", "white"]], 1,
         ["get", "dim"], roadDim ? 0.09 : 0.28,
-        roadDim ? 0.15 : 0.81,
+        roadDim ? 0.15 : 1,
       ]);
       const focused = active3D || sceneVisible.current;
       if (focused || !eventsVisible || lastArrivalYear.current !== year) clearEventPulses();

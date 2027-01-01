@@ -77,20 +77,20 @@ export const YEAR_ALIASES: Record<number, string> = {
 
 export const EMPEROR_COLORS: Record<string, string> = {
   Nerva: "#3896c4",
-  Vespasian: "#6f95bd",
-  Rome: "#7c979d",
+  Vespasian: "#d5ada2",
+  Rome: "#8fa6aa",
   Caligula: "#91b3d7",
-  "Julius Caesar": "#9c6f6a",
-  Augustus: "#a0a18f",
-  Trajan: "#b3957b",
-  "Pompey the Great": "#b4a1a3",
+  "Julius Caesar": "#9199a8",
+  Augustus: "#b1a284",
+  Trajan: "#a58181",
+  "Pompey the Great": "#a3bcb1",
   "Gaius Marius": "#a4907c",
   "Sulla": "#8d7a6a",
-  Domitian: "#777077",
+  Domitian: "#c09c77",
   Titus: "#c8133b",
-  Nero: "#A96753",
-  Claudius: "#d7c1a2",
-  Tiberius: "#e9b87f",
+  Nero: "#8c7880",
+  Claudius: "#ab8879",
+  Tiberius: "#d1c2ad",
   Galba: "#c4b7a6",
   Otho: "#b7a99a",
   Vitellius: "#a89888",
@@ -104,8 +104,8 @@ export function territoryDisplayGroup(group: TerritoryGroup | null): TerritoryGr
 export const REPUBLIC_DISPLAY_LABEL = "Roman Republic";
 
 export const GROUP_COLORS = {
-  Republic: "#809a9e",
-  Empire: "#854747",
+  Republic: "#8fa6aa",
+  Empire: "#88644e",
 };
 
 export const ROAD_INK = "#473C36";
