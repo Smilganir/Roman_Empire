@@ -8,7 +8,7 @@ import { frameObliqueEmpire, setObliqueCityGroups, showObliqueRelief, styleObliq
 import { boundaryFocusCamera, cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions, FilterSpecification } from "maplibre-gl";
-import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
+import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain, syncCityMassingTerrain, refreshCityMassing, CITY_TERRAIN_EXAGGERATION, CITY_TERRAIN_MAX_OFFSET } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_INK, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
@@ -825,6 +825,8 @@ export default function EmpireMap({
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
+          syncMassing();
+          setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
@@ -870,6 +872,79 @@ export default function EmpireMap({
       }
     }
 
+    // The massing sits on the terrain surface only if it is raised to it; keep the
+    // shift in step with the DEM as tiles refine, and drop it when terrain goes off.
+    let massingIdleBound = false;
+    const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
+      const walk = (coordinates: unknown) => {
+        if (!Array.isArray(coordinates)) return;
+        if (typeof coordinates[0] === "number") {
+          const [x, y] = coordinates as [number, number];
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          count++;
+          return;
+        }
+        for (const child of coordinates) walk(child);
+      };
+      for (const feature of collection?.features ?? []) {
+        const geometry = feature.geometry as GeoJSON.Geometry | null;
+        if (geometry && "coordinates" in geometry) walk(geometry.coordinates);
+      }
+      return count ? [(minX + maxX) / 2, (minY + maxY) / 2] : null;
+    };
+    const syncMassing = () => {
+      if (!alive) return;
+      const cities: { name: string; center: [number, number] }[] = [];
+      for (const [name, scene] of mounted) {
+        // The massing anchor is the city's own footprint, not the pilot camera, which
+        // can sit on higher ground away from it.
+        const center = boundaryCentre(scene.boundary) ?? scene.center ?? CITY_PILOTS[name]?.center;
+        if (center) cities.push({ name, center });
+      }
+      syncCityMassingTerrain(map, cities);
+    };
+    // A city on high ground cannot be lifted to the terrain surface: the surface rises
+    // about 1.7 km at Jerusalem, so an offset that clears the ground throws the massing
+    // out of frame. Those cities keep the flat view and the relief shading; low-lying
+    // cities keep the terrain and get the offset.
+    const cityHigh = new globalThis.Map<string, boolean>();
+    const nearestScene = () => {
+      const centre = map.getCenter();
+      let best: [string, CityScene] | null = null;
+      let bestDistance = Infinity;
+      for (const entry of mounted) {
+        const center = boundaryCentre(entry[1].boundary) ?? entry[1].center;
+        if (!center) continue;
+        const distance = (center[0] - centre.lng) ** 2 + (center[1] - centre.lat) ** 2;
+        if (distance < bestDistance) { bestDistance = distance; best = entry; }
+      }
+      return best;
+    };
+    const applyCityTerrain = () => {
+      if (!alive || !sceneVisible.current) return;
+      const entry = nearestScene();
+      if (!entry) return;
+      const [name, scene] = entry;
+      let high = cityHigh.get(name);
+      if (high === undefined) {
+        const center = boundaryCentre(scene.boundary) ?? scene.center;
+        const elevation = center ? map.queryTerrainElevation(center) : null;
+        // Keep the terrain on until the DEM answers; it only loads while terrain is on.
+        if (typeof elevation !== "number" || elevation <= 1) high = false;
+        else {
+          high = elevation * CITY_TERRAIN_EXAGGERATION > CITY_TERRAIN_MAX_OFFSET;
+          cityHigh.set(name, high);
+        }
+      }
+      if (high && map.getTerrain()) setCityTerrain(map, false);
+      if (!high && !map.getTerrain()) setCityTerrain(map, true);
+      syncMassing();
+    };
+
     const update = (finished = true) => {
       if (!alive || !map.getLayer("cities")) return;
       const zoom = map.getZoom();
@@ -884,7 +959,22 @@ export default function EmpireMap({
         setLandscape(use3D);
       }
       if (finished && !map.isMoving()) {
-        if (use3D && !map.getTerrain()) setCityTerrain(map, true);
+        if (use3D) {
+          if (!massingIdleBound) {
+            massingIdleBound = true;
+            map.on("idle", applyCityTerrain);
+            // The DEM reads 0 until its tiles arrive, so follow the terrain source.
+            map.on("sourcedata", (event: { sourceId?: string }) => {
+              if (event.sourceId === "city-terrain-elevation") applyCityTerrain();
+            });
+            // A camera move rebuilds the scene buckets, which drop the terrain shift.
+            map.on("moveend", () => {
+              if (map.getTerrain()?.source === "city-terrain-elevation") refreshCityMassing(map);
+            });
+          }
+          applyCityTerrain();
+        }
+        syncMassing();
         if (!use3D && !obliqueView.current && (map.getPitch() || map.getBearing())) {
           map.jumpTo({ pitch: 0, bearing: 0 });
           return;
@@ -957,6 +1047,7 @@ export default function EmpireMap({
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
       if (finished && layers) for (const name of mounted.keys()) layers.setMonumentYear(map, name, selectedYear.current);
+      syncMassing();
       for (const name of failed) if (!keep.has(name)) failed.delete(name);
       publishScenes();
       scheduleMount();
