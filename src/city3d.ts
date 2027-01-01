@@ -905,11 +905,13 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     const sprite = (scene.name === "Hierosolyma" ? ensureCypressSprite(map) : undefined) ?? ensureTreeSprite(map);
     if (sprite) {
       add("city3d-trees", scene.trees);
+      // Pompeii's street planting read too large against its houses at close zoom.
+      const treeScale = scene.name === "Pompeii" ? 0.62 : 1;
       addLayer({ id:id("city3d-trees"), type:"symbol", source:id("city3d-trees"),minzoom:14.2,
         layout:{"icon-image":sprite,"icon-anchor":"bottom","icon-pitch-alignment":"viewport","icon-allow-overlap":true,
           // The cypress art is a tall narrow column, so it takes a smaller icon-size
           // than the round crown to stand at the same height on the street.
-          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",scene.name === "Hierosolyma" ? 0.17 : 0.25,["get","size"]],16,["*",scene.name === "Hierosolyma" ? 0.44 : 0.66,["get","size"]],17.5,["*",scene.name === "Hierosolyma" ? 0.70 : 1.05,["get","size"]]]} });
+          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",treeScale * (scene.name === "Hierosolyma" ? 0.17 : 0.25),["get","size"]],16,["*",treeScale * (scene.name === "Hierosolyma" ? 0.44 : 0.66),["get","size"]],17.5,["*",treeScale * (scene.name === "Hierosolyma" ? 0.70 : 1.05),["get","size"]]]} });
     }
   }
   // Aqueducts are drawn whether or not the city has monument massing: a route that
