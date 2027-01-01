@@ -32,6 +32,12 @@ export type CityMonument = {
   /** Site marker, not an exact outline or surviving height. */
   site?: [number, number];
   labelSide?: "left" | "right";
+  /** Draw the mass and keep it in the popups, but put no text on the map: a minor
+   * feature that would otherwise push an existing monument label out of place. */
+  noLabel?: boolean;
+  /** Placement rank for the map label: a higher rank wins its space against the
+   * incidental labels around it. Defaults to the mass height. */
+  labelRank?: number;
   dateLabel: string;
   dateNote: string;
   source: string;

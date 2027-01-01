@@ -227,8 +227,11 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         trees.features = kept.map((feature, i) => {
           const [x, y] = feature.geometry.coordinates as [number, number];
           const jx = Math.sin(i * 12.9898) * 0.000075, jy = Math.cos(i * 78.233) * 0.00006;
+          // After the city fell the planting thins: a little over half the trees
+          // carry an end year, and the layer filter drops them from AD 70 on.
+          const thins = i % 9 < 5;
           return { ...feature, geometry: { type: "Point" as const, coordinates: [x + jx, y + jy] },
-            properties: { ...feature.properties, size: Number((0.8 + Math.abs(Math.sin(i * 3.7)) * 0.45).toFixed(2)) } };
+            properties: { ...feature.properties, size: Number((0.8 + Math.abs(Math.sin(i * 3.7)) * 0.45).toFixed(2)), ...(thins ? { until: 70 } : {}) } };
         });
       }
       scene.trees = trees;
@@ -535,7 +538,8 @@ function addTimelineData(scene: CityScene) {
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
     scene.landmarks.features.push(...features);
-    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
+    if (entry.noLabel) continue;
+    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,rank:entry.labelRank ?? entry.mass.height,later:false,...(entry.labelSide ? {labelSide: entry.labelSide} : {})}});
   }
   // On the Temple Mount the dated block carries the name on the map; the
   // precinct label printed across the block, so the dashed outline goes without
@@ -624,6 +628,12 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
     if (map.getLayer(id)) map.setFilter(id, (base === "city3d-aqueduct-line" ? aqueductRouteFilter(year)
       : base === "city3d-aqueduct-inferred" ? aqueductInferredFilter(year)
       : aqueductFilter(year)) as Parameters<MapLibreMap["setFilter"]>[1]);
+  }
+  // Jerusalem's planting thins after the city fell: the trees marked with an end
+  // year drop out from AD 70 on, so the hillside reads emptier over the ruins.
+  const treeLayer = sceneId("city3d-trees", name);
+  if (name === "Hierosolyma" && map.getLayer(treeLayer)) {
+    map.setFilter(treeLayer, (year >= 70 ? ["!=", ["get", "until"], 70] : null) as Parameters<MapLibreMap["setFilter"]>[1]);
   }
   if (name === "Roma") {
     const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
@@ -1026,16 +1036,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
     },
   });
-  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
-    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
-    layout: {
-      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
-      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
-      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
-      "text-max-width": 8, "text-padding": 1,
-    },
-    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
-  });
   addLayer({
     id: id("city3d-labels"),
     type: "symbol",
@@ -1052,13 +1052,25 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], ["get", "h"], 0]],
     },
     paint: {
       "text-color": "#3b2d1c",
       "text-halo-color": "#fffaf0",
       "text-halo-width": 1.6,
     },
+  });
+  // The gate and stair labels go in after the general labels, so a minor gate
+  // yields its text to a monument that was already labelled on the map.
+  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
+    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
+    layout: {
+      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
+      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
+      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
+      "text-max-width": 8, "text-padding": 1,
+    },
+    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
   });
   const labelLayout = {
     "text-field": ["get", "name"],
@@ -1069,7 +1081,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     "text-allow-overlap": false,
     "text-ignore-placement": false,
     "text-optional": true,
-    "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
+    "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], ["get", "h"], 0]],
   } as Record<string, unknown>;
   // Same label, same style: this copy differs only in taking an explicit anchor,
   // used for the labels clampCityLabels moves back inside the canvas edge.
