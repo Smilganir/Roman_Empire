@@ -103,6 +103,124 @@ function setSun(i) {
 }
 function tick(i) { Yx(i); }
 
+  // ---------------------------------------------------------------------------
+  // Additions modelled on the Holyland Model of Jerusalem (Avi-Yonah, Israel
+  // Museum), added 2027-01-02. Positions are the model's own metric frame; the
+  // four marked `approx` have no certain location in the archaeology and are
+  // placed from Josephus' description and the Holyland Model's arrangement.
+  // ---------------------------------------------------------------------------
+  {
+    // The bridge over the Tyropoeon that joined the Upper City to the Temple
+    // Mount, carried on arches; Wilson's Arch is its surviving eastern arch.
+    // Josephus: first built 20 BCE - 20 CE, widened 30-63 CE.
+    const g = Ae("Great Bridge (Wilson's Arch)", -20, 70, false), b = new We;
+    const [wx0, wz0] = So(35.2325, 31.7767);
+    const [wx1, wz1] = So(35.2344, 31.7767);
+    const deckY = Rt - 3.2;
+    const midX = (wx0 + wx1) / 2, midZ = (wz0 + wz1) / 2, span = Math.abs(wx1 - wx0);
+    b.addBox(Te, span, 2.6, 11, midX, deckY, midZ);
+    b.addBox(Ce, span, 1.1, 1.4, midX, deckY + 1.85, midZ - 5);
+    b.addBox(Ce, span, 1.1, 1.4, midX, deckY + 1.85, midZ + 5);
+    for (const t of [0.22, 0.52, 0.82]) {
+      const px = wx0 + (wx1 - wx0) * t;
+      const ground = Re(px, midZ);
+      const height = Math.max(4, deckY - 1.3 - ground);
+      b.addCyl(Te, 4.2, 5, height, 10, px, ground + height / 2, midZ);
+    }
+    // The stair from the bridge head down to the street on the west.
+    for (let k = 0; k < 9; k++) {
+      const stepX = wx0 - 3 - k * 4.2;
+      b.addBox(mn, 4.4, 1.2, 9, stepX, deckY - 1.6 - k * 1.1, midZ);
+    }
+    b.buildInto(g);
+  }
+  {
+    // The monumental stair up to the Royal Stoa, and the pier of Robinson's Arch
+    // that carried the overpass across the street below. Completed c. 20 CE.
+    const g = Ae("Southwestern Staircase & Robinson's Arch", 20, 70, false), b = new We;
+    const [ax, az] = So(35.2345, 31.7762);
+    for (let k = 0; k < 12; k++) {
+      b.addBox(mn, 30 - k * 0.6, 1.15, 3.6, ax - 1 - k * 3.4, Rt - 12 + k * 1.15, az);
+    }
+    b.addBox(Te, 5, 13, 7, ax - 2, Rt - 6.5, az);
+    b.addBox(Ce, 5.6, 1.2, 7.6, ax - 2, Rt + 0.4, az);
+    b.addBox(Te, 3.2, 9, 5, ax - 16, Rt - 15, az);
+    b.addBox(Te, 22, 2.2, 5, ax - 8, Rt - 4.4, az);
+    b.buildInto(g);
+  }
+  {
+    // The Shushan Gate, the Temple Mount's eastern entrance above the Kidron.
+    const g = Ae("Shushan Gate", -19, 70, false), b = new We;
+    const [gx, gz] = So(35.2370, 31.7789);
+    b.addBox(Te, 7, 15, 16, gx, Rt + 7.5, gz);
+    b.addBox(Ce, 8.4, 1.6, 17.4, gx, Rt + 15.8, gz);
+    b.addBox(Sn, 6.2, 8.5, 4.6, gx - 1, Rt + 4.2, gz);
+    b.addBox(be, 0.7, 7.6, 2.2, gx - 4, Rt + 4, gz - 1.6);
+    b.addBox(be, 0.7, 7.6, 2.2, gx - 4, Rt + 4, gz + 1.6);
+    for (let k = 0; k < 7; k++) {
+      const stepX = gx + 4 + k * 3.6;
+      b.addBox(mn, 3.8, 1, 11, stepX, Rt - 1.5 - k * 1.05, gz);
+    }
+    b.buildInto(g);
+  }
+  {
+    // Birket Israel: the great cistern and moat on the north-east of the platform.
+    const g = Ae("Pool of Israel", -19, 70, false), b = new We;
+    const [px, pz] = So(35.2355, 31.7805);
+    const ground = Re(px, pz);
+    b.addBox(Ce, 116, 7, 72, px, ground - 2.5, pz);
+    b.addBox(Js, 100, 0.5, 56, px, ground - 1.4, pz);
+    b.addBox(Pt, 120, 1.4, 5, px, ground + 1.4, pz - 36);
+    b.addBox(Pt, 120, 1.4, 5, px, ground + 1.4, pz + 36);
+    b.addBox(Pt, 5, 1.4, 76, px - 58, ground + 1.4, pz);
+    b.addBox(Pt, 5, 1.4, 76, px + 58, ground + 1.4, pz);
+    b.buildInto(g);
+  }
+  {
+    // Herod's theatre in the Upper City (Josephus, Antiquities 15.8.1).
+    const g = Ae("Herodian Theater (approx.)", -25, 70, true), b = new We;
+    const [tx, tz] = So(35.2295, 31.7745);
+    const ground = Re(tx, tz);
+    for (let k = 0; k < 7; k++) {
+      const radius = 34 - k * 3.6;
+      for (let j = -3; j <= 3; j++) {
+        const angle = j * 0.28;
+        b.addBox(mn, 6.2, 1.5 + k * 0.2, 9, tx + Math.sin(angle) * radius, ground + 1 + k * 2.1, tz + Math.cos(angle) * radius, angle);
+      }
+    }
+    b.addBox(Te, 22, 12, 6, tx, ground + 6, tz - 40);
+    b.addBox(Ce, 24, 1.4, 7.4, tx, ground + 12.6, tz - 40);
+    b.buildInto(g);
+  }
+  {
+    // The Adiabene palaces of Queen Helena on the Ophel, built in Parthian style.
+    const g = Ae("Adiabene Palaces (approx.)", 45, 70, true), b = new We;
+    const [hx, hz] = So(35.2350, 31.7735);
+    const ground = Re(hx, hz);
+    const blocks: [number, number, number, number][] = [[-22, 0, 26, 20], [14, -6, 22, 18], [4, 24, 18, 16]];
+    for (const [dx, dz, width, height] of blocks) {
+      b.addBox(Te, width, height, width * 0.86, hx + dx, ground + height / 2, hz + dz);
+      b.addBox(Ce, width + 1.4, 1.6, width * 0.86 + 1.4, hx + dx, ground + height + 0.8, hz + dz);
+      b.addCyl(gn, width * 0.2, width * 0.62, height * 0.3, 4, hx + dx, ground + height + 1.6 + height * 0.15, hz + dz);
+    }
+    b.addBox(Pt, 62, 3.2, 2.2, hx, ground + 1.6, hz - 30);
+    b.buildInto(g);
+  }
+  {
+    // The tower Psephinus at the north-west corner of the third wall.
+    const g = Ae("Tower of Psephinus (approx.)", 41, 70, true), b = new We;
+    const [px, pz] = So(35.2298, 31.7826);
+    const ground = Re(px, pz);
+    b.addBox(Te, 17, 34, 17, px, ground + 17, pz);
+    b.addBox(Pt, 15, 12, 15, px, ground + 40, pz);
+    b.addBox(Ce, 17.5, 1.6, 17.5, px, ground + 46.6, pz);
+    for (let k = 0; k < 4; k++) {
+      b.addBox(Pt, 2.2, 3, 2.2, px - 6 + k * 4, ground + 48.6, pz - 6);
+      b.addBox(Pt, 2.2, 3, 2.2, px - 6 + k * 4, ground + 48.6, pz + 6);
+    }
+    b.buildInto(g);
+  }
+
   setYear(44);
   setSun(72);
   return {
