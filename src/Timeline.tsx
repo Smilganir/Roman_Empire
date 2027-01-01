@@ -68,37 +68,40 @@ const DYNASTIES = [
   {
     order: "a",
     year: -105,
+    end: -27,
     roman: "Ⅰ",
     lines: ["Transition from", "Republic to Empire"],
   },
   {
     order: "b",
     year: -27,
+    end: 14,
     roman: "Ⅱ",
     lines: ["Augustus and the Establishment", "of the Roman Empire"],
   },
   {
     order: "c",
     year: 14,
+    end: 69,
     roman: "Ⅲ",
     lines: ["Julio-Claudian Dynasty", "and Turmoil"],
   },
   {
     order: "d",
     year: 69,
+    end: 96,
     roman: "Ⅳ",
     lines: ["Flavian Dynasty", "and the Jewish War"],
   },
   {
     order: "e",
     year: 96,
+    end: 117,
     roman: "Ⅴ",
     lines: ['The "Five', 'Good Emperors"'],
   },
 ];
 
-/** Workbook scroll marks sit 0.025 past the dynasty start on the 0–1 axis. */
-const MEDAL_OFFSET = 2.5;
 
 const AXIS_MARKS = [
   { year: -105, label: "105 BC" },
@@ -404,7 +407,7 @@ export default function Timeline({
                   key={d.order}
                   type="button"
                   className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}`}
-                  style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
+                  style={{ "--chip-mid": `${pct((d.year + (d.end ?? RULE_MAX)) / 2)}%`, "--chip-start": `${pct(d.year) + 2.5}%` } as React.CSSProperties}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     const next = highlight.dynastyOrder === d.order ? null : d.order;

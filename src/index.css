@@ -828,6 +828,14 @@ select {
 
 .dynasty-mark {
   position: absolute;
+  /* Desktop: the chip sits over the middle of its own era span. On narrow
+     layouts the labels are too wide for that and clip at the edges, so the
+     chip falls back to the era's start. */
+  /* The medal sits left of the label, so centring the whole chip would leave
+     the label itself right of the span's middle. Shift by half the medal and
+     gap so the label is what sits over the middle. */
+  left: var(--chip-mid);
+  transform: translateX(calc(-50% - 13px));
   top: 26px;
   display: flex;
   align-items: center;
@@ -836,7 +844,6 @@ select {
   background: transparent;
   padding: 0;
   cursor: pointer;
-  transform: translateX(-19px);
   text-align: left;
   z-index: 2;
 }
@@ -2086,7 +2093,7 @@ select {
   .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }
   .timeline-board { height: var(--portrait-timeline); }
   .timeline-track { top: 12px; height: 72px; }
-  .dynasty-mark { top: 2px; transform: translateX(-16px); }
+  .dynasty-mark { top: 2px; left: var(--chip-start); transform: translateX(-16px); }
   .dynasty-medal { width: 32px; height: 32px; }
   .dynasty-medal b { font-size: 16px; }
   .axis-line { top: 40px; }
@@ -2152,7 +2159,7 @@ select {
   .timeline-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 46px), rgba(0, 0, 0, 0) calc(100% - 2px)); }
   .timeline-board { height: var(--landscape-timeline); }
   .timeline-track { height: 62px; }
-  .dynasty-mark { top: 1px; transform: translateX(-12px); }
+  .dynasty-mark { top: 1px; left: var(--chip-start); transform: translateX(-12px); }
   .dynasty-medal { width: 24px; height: 24px; }
   .dynasty-medal b { font-size: 14px; }
   .dynasty-label { font-size: 11px; }
