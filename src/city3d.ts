@@ -702,7 +702,20 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   if (map.getLayer(ruins)) map.setLayoutProperty(ruins, "visibility", standing ? "none" : "visible");
   // Jerusalem experiment: the Second Temple model inside the map while the Temple
   // stands. Its module (and three.js) load only when the city view opens.
-  if (name === "Hierosolyma") {
+  if (name === "Hierosolyma" && year < 70) {
+    // The chunk is lazy: say so, and give a failed load one more try before
+    // leaving the app's own view in place.
+    void import("./jerusalem/jerusalem3d").then(({ announceModelStatus }) => announceModelStatus("loading")).catch(() => {});
+    const load = (attempt: number): void => {
+      void import("./jerusalem/jerusalem3d")
+        .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
+        .catch(() => {
+          if (attempt > 0) { window.setTimeout(() => load(attempt - 1), 1200); return; }
+          void import("./jerusalem/jerusalem3d").then(({ announceModelStatus }) => announceModelStatus("failed")).catch(() => {});
+        });
+    };
+    load(1);
+  } else if (name === "Hierosolyma") {
     void import("./jerusalem/jerusalem3d")
       .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
       .catch(() => { /* Keep the app's own Jerusalem view. */ });

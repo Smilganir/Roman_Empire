@@ -246,7 +246,16 @@ export default function EmpireMap({
   const [showReset, setShowReset] = useState(false);
   const [creditOpen, setCreditOpen] = useState(false);
   const [active3D, setActive3D] = useState(false);
+  const [modelStatus, setModelStatus] = useState<"loading" | "ready" | "failed" | "">("");
   useEffect(() => { onCityView?.(active3D); }, [active3D, onCityView]);
+  // The Jerusalem 3D model loads its own chunk when the city opens; say so while
+  // it arrives instead of leaving the map looking empty.
+  useEffect(() => {
+    const listener = (event: Event) => setModelStatus((event as CustomEvent<string>).detail as "loading" | "ready" | "failed");
+    window.addEventListener("jerusalem-model-status", listener);
+    return () => window.removeEventListener("jerusalem-model-status", listener);
+  }, []);
+  useEffect(() => { if (!active3D) setModelStatus(""); }, [active3D]);
   const [sceneStatus, setSceneStatus] = useState("");
   // Pompeii has no standing monument at AD 117, so nothing on the map carries a
   // label for the buried site. A small tag tracks the site on screen instead.
@@ -2074,6 +2083,12 @@ export default function EmpireMap({
           </div>
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
+        {active3D && identity === "Hierosolyma" && year < 70 && modelStatus === "loading" && (
+          <span className="map-model-status" role="status">Loading the 3D model…</span>
+        )}
+        {active3D && identity === "Hierosolyma" && year < 70 && modelStatus === "failed" && (
+          <span className="map-model-status" role="status">3D model unavailable — showing the map view</span>
+        )}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && cityIdentity && (cityCardOpen
