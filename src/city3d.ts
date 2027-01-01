@@ -688,7 +688,7 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
     map.setLayoutProperty(ruinFeet, "visibility", ruined ? "visible" : "none");
     // Blocks that give way to a precinct (Jerusalem before AD 17) leave nothing
     // behind: their ground is the platform, not a ruin field.
-    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year], ["!", ["has", "precinct"]]]);
+    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year]]);
   }
   // The legion's camp belongs to the ruined state for the same reason.
   for (const layer of ["city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label"]) {
