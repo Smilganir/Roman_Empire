@@ -700,6 +700,13 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   // Pompeii after the eruption: the excavated footprints stand in for the town.
   const ruins = sceneId("city3d-ruins", name);
   if (map.getLayer(ruins)) map.setLayoutProperty(ruins, "visibility", standing ? "none" : "visible");
+  // Jerusalem experiment: the Second Temple model inside the map while the Temple
+  // stands. Its module (and three.js) load only when the city view opens.
+  if (name === "Hierosolyma") {
+    void import("./jerusalem/jerusalem3d")
+      .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
+      .catch(() => { /* Keep the app's own Jerusalem view. */ });
+  }
 }
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-inferred", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
@@ -769,6 +776,9 @@ function clearColosseum(map: MapLibreMap) {
 
 export function removeSceneLayers(map: MapLibreMap, name: string) {
   if (name === "Roma") clearColosseum(map);
+  if (name === "Hierosolyma") {
+    void import("./jerusalem/jerusalem3d").then(({ clearJerusalemModel }) => clearJerusalemModel(map)).catch(() => {});
+  }
   chronologicalFilterVersions.get(map)?.delete(name);
   labelSignatures.get(map)?.delete(name);
   for (const base of sceneLayerIds) {
