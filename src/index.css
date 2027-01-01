@@ -1108,7 +1108,9 @@ select {
 .reign-bar.no-mapped-conquest.has-reign-seam::after {
   content: "";
   position: absolute;
-  inset: 0 -1px 0 auto;
+  /* The left edge, not the right: a narrow reign's slot can start before the
+     previous bar ends, and a right-edge line would be painted over. */
+  inset: 0 auto 0 -1px;
   width: 2px;
   background: #ffffff;
 }
