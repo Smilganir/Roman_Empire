@@ -87,6 +87,28 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
   };
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
   const lepcis = monument.id.startsWith("lepcis-");
+  // A wall is a run of short boxes along a line, not one mass: it has to follow
+  // the modelled city edge instead of filling a rectangle. Each box is placed in
+  // its own local frame, so the run turns with the line.
+  if (form === "wall") {
+    const path = monument.mass.path ?? [];
+    const thickness = monument.mass.thickness ?? 2.5;
+    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    for (let i = 0; i < path.length - 1; i++) {
+      const [ax, ay] = path[i], [bx, by] = path[i + 1];
+      const dx = (bx - ax) * kx, dy = (by - ay) * ky;
+      const run = Math.hypot(dx, dy);
+      if (!run) continue;
+      const ux = dx / run, uy = dy / run, nx = -uy, ny = ux;
+      const ring = [[-run/2,-thickness/2],[run/2,-thickness/2],[run/2,thickness/2],[-run/2,thickness/2]]
+        .map(([u, v]) => [(ax + bx) / 2 + (u*ux + v*nx)/kx, (ay + by) / 2 + (u*uy + v*ny)/ky]);
+      ring.push(ring[0]);
+      out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
+        properties: { name: monument.title, monumentId: monument.id, from: monument.from, height, base: 0,
+          kind: "landmark", stone: monument.mass.stone ?? "#cdc2ac", later: false, approximate: true } });
+    }
+    return out;
+  }
   if (form === "lighthouse") {
     // Alexandria's limestone tower is drawn paler than the city's walls so it
     // reads as a landmark from the water, not as another block.
