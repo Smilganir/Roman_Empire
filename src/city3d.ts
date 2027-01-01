@@ -214,6 +214,23 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
         trees.features.push({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cx, cy] }, properties: { size: 0.5, tint: 1 } });
       }
+      // A Judean hillside is not a street avenue: the planting is scattered and
+      // thinner than the regular rows the other cities carry, so the cypresses do
+      // not read as a plantation. The jitter is hashed off the position, so the
+      // same tree lands in the same place on every load.
+      if (name === "Hierosolyma") {
+        const kept = trees.features.filter((feature, i) => {
+          const [x, y] = feature.geometry.coordinates as [number, number];
+          const h = Math.abs(Math.sin(x * 12981.7 + y * 7831.3 + i * 1.7));
+          return h > 0.42;
+        });
+        trees.features = kept.map((feature, i) => {
+          const [x, y] = feature.geometry.coordinates as [number, number];
+          const jx = Math.sin(i * 12.9898) * 0.000075, jy = Math.cos(i * 78.233) * 0.00006;
+          return { ...feature, geometry: { type: "Point" as const, coordinates: [x + jx, y + jy] },
+            properties: { ...feature.properties, size: Number((0.8 + Math.abs(Math.sin(i * 3.7)) * 0.45).toFixed(2)) } };
+        });
+      }
       scene.trees = trees;
     }
   }
