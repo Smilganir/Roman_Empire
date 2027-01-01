@@ -544,17 +544,31 @@ function addTimelineData(scene: CityScene) {
   }));
   scene.buildings.features = scene.buildings.features.flatMap(feature => {
     const [w,s,e,n] = bounds(feature);
-    const hit = reserves.find(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
-    if (!hit) return [feature];
+    const hits = reserves.filter(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+    if (!hits.length) return [feature];
     // Jerusalem before AD 70: the platform precinct was not an empty field, so
-    // its blocks stay until the platform itself appears (AD 17 here) instead of
-    // leaving a hole in the middle of the city.
-    if (scene.name === "Hierosolyma" && Number.isFinite(hit.from)) {
-      const until = Math.min(Number(feature.properties?.until ?? Infinity), hit.from);
+    // its blocks stay until the platform itself appears (now 79 BC) instead of
+    // leaving a hole in the middle of the city. A block on the platform edge
+    // overlaps several monuments - the precinct, the Western Wall, a gate - so
+    // the earliest of them dates it; taking only the first match left houses
+    // standing inside the precinct until the AD 17 Herodian monuments.
+    if (scene.name === "Hierosolyma") {
+      const from = Math.min(...hits.map(hit => hit.from));
+      if (!Number.isFinite(from)) return [];
+      const until = Math.min(Number(feature.properties?.until ?? Infinity), from);
       return [{ ...feature, properties: { ...feature.properties, until, precinct: true } }];
     }
     return [];
   });
+  // The platform was paved, not planted: no street trees on it at any date.
+  const platform = scene.landmarks.features.find(feature => String(feature.properties?.monumentId) === "jerusalem-precinct");
+  if (scene.name === "Hierosolyma" && scene.trees && platform) {
+    const [x0, y0, x1, y1] = bounds(platform);
+    scene.trees.features = scene.trees.features.filter(({ geometry }) => {
+      const [x, y] = geometry.coordinates as [number, number];
+      return x < x0 || x > x1 || y < y0 || y > y1;
+    });
+  }
 }
 
 function filtersForYear(name: string, year: number, modelReady = false) {
