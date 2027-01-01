@@ -1103,6 +1103,15 @@ select {
 .reign-bar.has-reign-seam {
   box-shadow: inset -2px 0 #f4f3f0;
 }
+/* A grey no-conquest bar needs the divider drawn on top: the inset shadow on a
+   flat grey reads as nothing against the neighbouring grey bar. */
+.reign-bar.no-mapped-conquest.has-reign-seam::after {
+  content: "";
+  position: absolute;
+  inset: 0 -1px 0 auto;
+  width: 2px;
+  background: #ffffff;
+}
 .reign-bar.has-republican-seam::after {
   position: absolute;
   inset: 0 auto 0 -1px;
