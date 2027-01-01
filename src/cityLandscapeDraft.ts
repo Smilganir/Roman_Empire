@@ -138,6 +138,34 @@ export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureC
 // crown and trunk art is uploaded once and batched by MapLibre's symbol layer.
 // A cluster of overlapping blobs rather than one ellipse, so a tree does not
 // read as a lollipop at city zoom.
+const cypressSprite = "city-cypress";
+/**
+ * A cypress for the Levant: a narrow dark column of foliage instead of the round
+ * crown used for Italian and Greek planting, so a Judean street does not read as
+ * a suburb of Rome.
+ */
+export function ensureCypressSprite(map: Map) {
+  if (map.hasImage(cypressSprite)) return cypressSprite;
+  const surface=document.createElement("canvas"); surface.width=32; surface.height=56;
+  const ctx=surface.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.fillStyle="rgba(52,46,34,0.20)";
+  ctx.beginPath();ctx.ellipse(16,53.5,7.4,2.2,0,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle="#4a3a29";
+  ctx.fillRect(15,47,2,6);
+  // A cypress is a narrow flame: broad at the base, tapering to a spire, with the
+  // crown about half the sprite's width so it still reads as a tree at city zoom.
+  const bands:[number,number,number,number,string][]=[
+    [16,40,11.0,8.0,"#39492f"],[16,33.5,10.0,8.2,"#3f5034"],[16,27,8.8,7.8,"#45573a"],
+    [16,21,7.2,7.0,"#4b5e3f"],[16,16,5.4,6.0,"#526646"],[16,11.5,3.6,5.0,"#586d4a"],
+    [16,8,1.9,3.4,"#5e744f"]];
+  for(const [cx,cy,rx,ry,fill] of bands){ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,2*Math.PI);ctx.fill();}
+  ctx.fillStyle="rgba(150,164,120,0.30)";
+  ctx.beginPath();ctx.ellipse(19.6,29,3.0,11,-0.05,0,2*Math.PI);ctx.fill();
+  map.addImage(cypressSprite,ctx.getImageData(0,0,32,56),{pixelRatio:2});
+  return cypressSprite;
+}
+
 export function ensureTreeSprite(map: Map) {
   if (map.hasImage(treeSprite)) return treeSprite;
   const surface=document.createElement("canvas"); surface.width=40; surface.height=48;

@@ -100,12 +100,28 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       const run = Math.hypot(dx, dy);
       if (!run) continue;
       const ux = dx / run, uy = dy / run, nx = -uy, ny = ux;
-      const ring = [[-run/2,-thickness/2],[run/2,-thickness/2],[run/2,thickness/2],[-run/2,thickness/2]]
-        .map(([u, v]) => [(ax + bx) / 2 + (u*ux + v*nx)/kx, (ay + by) / 2 + (u*uy + v*ny)/ky]);
-      ring.push(ring[0]);
-      out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
-        properties: { name: monument.title, monumentId: monument.id, from: monument.from, height, base: 0,
-          kind: "landmark", stone: monument.mass.stone ?? "#cdc2ac", later: false, approximate: true } });
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      // A wall is coursed, not a single slab: a footing course that steps out, the
+      // main face, and an upper course stepped back. Without the steps a thin
+      // extrusion reads as a flat apron with a hard top edge, and its top face
+      // catches the light so the run looks like it widens upward instead of
+      // tapering like a retaining wall.
+      const foot = Math.min(1.2, thickness * 0.28), batter = Math.min(1.4, thickness * 0.30);
+      const courses: Array<[number, number, number]> = [
+        [thickness + 2 * foot, 0, height * 0.16],
+        [thickness, height * 0.16, height * 0.8],
+        [Math.max(thickness * 0.55, thickness - 2 * batter), height * 0.8, height],
+      ];
+      for (const [courseThickness, base, top] of courses) {
+        if (top <= base) continue;
+        const half = courseThickness / 2;
+        const ring = [[-run/2,-half],[run/2,-half],[run/2,half],[-run/2,half]]
+          .map(([u, v]) => [mx + (u*ux + v*nx)/kx, my + (u*uy + v*ny)/ky]);
+        ring.push(ring[0]);
+        out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
+          properties: { name: monument.title, monumentId: monument.id, from: monument.from, height: top - base, base,
+            kind: "landmark", stone: monument.mass.stone ?? "#cdc2ac", later: false, approximate: true } });
+      }
     }
     return out;
   }
@@ -258,9 +274,13 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     add([rect(0,0,w*.49,d*.49)],.7,0,"landmark",lower);
     add([rect(-w*.35,0,w*.10,d*.45)],height*.8,.7,"landmark",lower);
     const posts=monument.mass.posts ?? 19;
-    const r=Math.min(.67,w*.044);
+    // The front row reads as columns only if the shafts are heavy enough to stand
+    // against the roof at this scale; the cornice band above them gives the roof
+    // a hard edge instead of letting a pale slab merge into the ground behind.
+    const r=Math.min(1.15,Math.max(.62,w*.005));
     for(let i=0;i<posts;i++) add([oval(w*.33,d*(i/(posts-1)-.5)*.9,r,r,6)],height*.82,.7,"landmark",stone);
     add([rect(0,0,w*.48,d*.48)],height*.91,height*.8,"landmark",stone);
+    add([rect(0,0,w*.48,d*.48),rect(0,0,w*.45,d*.45).reverse()],height*.935,height*.9,"landmark",pale ? "#c2b8a4" : "#a05f42");
     add([rect(0,0,w*.32,d*.475)],height,height*.9,"landmark",pale ? "#cfc7b4" : "#ae6849");
   } else if (form === "temple") {
     // mass.stone lets a sanctuary read as its own masonry instead of the default fill.
@@ -274,6 +294,12 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
       add([oval(i*w*0.124,y,w*0.025,w*0.025,8)],height*0.76,2.1,"landmark",st);
     }
     add([rect(0,0,w*0.44,d*0.45)], height, height*0.76, "landmark", st);
+    if (monument.id === "jerusalem-temple") {
+      // Josephus says the front of the sanctuary was covered with plates of gold
+      // (War V.5.4). Drawn as its own block on the top course, a hair proud of the
+      // facade: a ledge thinner than this vanishes at the zoom the city opens on.
+      add([rect(0,0,w*0.44+0.22,d*0.45+0.22)], height, height*0.952, "landmark", "#c2a25f");
+    }
   } else if (form === "market") {
     pad([rect(0,0,w/2,d/2)]);
     for (const y of [-0.21*d,0.21*d]) {

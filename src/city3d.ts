@@ -7,7 +7,7 @@ import { HISTORIC_WATER, historicWaterFeatures } from "./cityHistoricWater";
 import { cityWaterMask, cityWaterLineMask, cityWaterCrossings, cityWaterPoints } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
-import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
+import { clipStreetsToBoundary, ensureCypressSprite, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
 import { aqueductArcade, aqueductSubstructure, romeTreeCollection } from "./romeLandscape";
 
 /** The longest undocumented run that is bridged into town as a marked inferred link. */
@@ -874,12 +874,15 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       paint: { "line-color": "#9c8f79", "line-opacity": 0.7, "line-dasharray": [1.2, 0.5], "line-width": roadWidth(1) } });
   }
   if (scene.trees?.features.length) {
-    const sprite = ensureTreeSprite(map);
+    // Judea is planted with cypress: a tall dark column, not the round Italian crown.
+    const sprite = (scene.name === "Hierosolyma" ? ensureCypressSprite(map) : undefined) ?? ensureTreeSprite(map);
     if (sprite) {
       add("city3d-trees", scene.trees);
       addLayer({ id:id("city3d-trees"), type:"symbol", source:id("city3d-trees"),minzoom:14.2,
         layout:{"icon-image":sprite,"icon-anchor":"bottom","icon-pitch-alignment":"viewport","icon-allow-overlap":true,
-          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
+          // The cypress art is a tall narrow column, so it takes a smaller icon-size
+          // than the round crown to stand at the same height on the street.
+          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",scene.name === "Hierosolyma" ? 0.17 : 0.25,["get","size"]],16,["*",scene.name === "Hierosolyma" ? 0.44 : 0.66,["get","size"]],17.5,["*",scene.name === "Hierosolyma" ? 0.70 : 1.05,["get","size"]]]} });
     }
   }
   // Aqueducts are drawn whether or not the city has monument massing: a route that

@@ -111,7 +111,10 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
   // field: pale travertine fronts, washed plaster, and roofs that range from new
   // tile to weathered grey-brown.
-  const walls = scene.name === "Alexandria (Aegyptus)"
+  const judean = scene.name === "Hierosolyma";
+  const walls = judean
+    ? ["#e9e1cc", "#efe8d6", "#ded5bd", "#e4dac4", "#d7ccb2", "#f1ead9", "#eae1c9", "#dbd0b7"]
+    : scene.name === "Alexandria (Aegyptus)"
     ? ["#f7f3e8", "#f1ebdb", "#faf6ee", "#e9e0cc", "#f2e9d6", "#e4d9c2", "#efe7d5", "#ded2b8", "#f5efdf", "#e8dcc4"]
     : scene.name === "Carthago"
     ? ["#efe7d4", "#f2ead9", "#e6dcc6", "#eadfc9", "#dfd2b8", "#f0e4cd", "#e3d3b6", "#d8c8ad", "#f4ecdc", "#e8d8bd"]
@@ -120,7 +123,11 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
     : scene.name === "Roma"
     ? ["#efe3c6", "#e8d5b0", "#e0d4bd", "#f2e6c9", "#d9cdb6", "#d3b18c", "#cfc0a6", "#e6c39b", "#c8b9a2", "#dbcbaa"]
     : ["#e8d5b0", "#e0d4bd", "#f0dfba", "#d3b18c", "#e6c39b", "#dbcbaa", "#ecd0a8", "#c1a284"];
-  const roofTones = scene.name === "Alexandria (Aegyptus)"
+  const roofTones = judean
+    // A Judean roof is flat stone, not tile: the flat cap keeps the town pale from
+    // above instead of turning it into another Italian town of terracotta hips.
+    ? ["#d3c7ac", "#dbd0b6", "#c9bca1", "#dfd5bd", "#cec2a6"]
+    : scene.name === "Alexandria (Aegyptus)"
     ? ["#a8532f", "#b5633f", "#c07a55", "#8f5b40", "#b98d63", "#9c7a5c", "#a8613f", "#8a4c33"]
     : scene.name === "Roma"
     ? ["#a5533e", "#b36346", "#c98d6a", "#c8b9a2", "#9d8b78", "#b7a58e", "#c9734d", "#d0a682", "#8f6a55", "#b46a4a"]
@@ -187,7 +194,9 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       // A roof here is a stepped hip: three shrinking tiers above the walls read as
       // pitched tile from above and in oblique view, on the existing extrusion layer.
       const pitched = (ox: number, oy: number, hx: number, hy: number, base: number, rise: number, props: Record<string, unknown>) => {
-        const steps: [number, number, number, number][] = [[0.985, 0.985, 0, 0.30], [0.84, 0.70, 0.30, 0.68], [0.62, 0.38, 0.68, 1]];
+        const steps: [number, number, number, number][] = judean
+          ? [[0.99, 0.99, 0, 1]]
+          : [[0.985, 0.985, 0, 0.30], [0.84, 0.70, 0.30, 0.68], [0.62, 0.38, 0.68, 1]];
         for (const [fx, fy, from, to] of steps) {
           roofs.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[ox-hx*fx,oy-hy*fy],[ox+hx*fx,oy-hy*fy],[ox+hx*fx,oy+hy*fy],[ox-hx*fx,oy+hy*fy],[ox-hx*fx,oy-hy*fy]].map(([dx, dy]) => toLngLat(x+dx, y+dy))] },
             properties: { ...props, roof: true, tone: roofTone, height: Math.round((base + rise*to)*10)/10, base: Math.round((base + rise*from)*10)/10 } });
@@ -195,7 +204,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       };
       const slab = (x0: number, y0: number, x1: number, y1: number, props: Record<string, unknown>): GeoJSON.Feature<GeoJSON.Polygon> =>
         ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[x+x0,y+y0],[x+x1,y+y0],[x+x1,y+y1],[x+x0,y+y1],[x+x0,y+y0]].map(([px, py]) => toLngLat(px, py))] }, properties: props });
-      const roofShare = scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 8 : textured ? 2 : 4;
+      const roofShare = judean ? 8 : scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 8 : textured ? 2 : 4;
       const roofed = styled && (variant >>> 13) % 10 < roofShare;
       // Some houses wrap a small court: four wings around an open garden, which
       // reads as the peristyle courtyard of a Roman town house.
