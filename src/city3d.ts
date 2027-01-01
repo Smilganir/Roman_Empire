@@ -520,6 +520,10 @@ function addTimelineData(scene: CityScene) {
     scene.landmarks.features.push(...features);
     scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
   }
+  // On the Temple Mount the dated block carries the name on the map; the
+  // precinct label printed across the block, so the dashed outline goes without
+  // its own label and the card explains the precinct.
+  scene.labels.features = scene.labels.features.filter(feature => String(feature.properties?.monumentId) !== "jerusalem-precinct");
   // Leave space around the sources' footprints even before the monuments'
   // timeline dates, so simulated structures cannot stand in for future sites.
   const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
