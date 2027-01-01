@@ -18,6 +18,8 @@ const ORIGIN: [number, number] = [35.2354, 31.7781];
 const MODEL_UNTIL = 70;
 /** Below this zoom the model is a speck, and MapLibre may be in globe projection. */
 const MODEL_MIN_ZOOM = 13;
+/** Where the model is worth opening on: the Temple Mount, not the city centre. */
+const TEMPLE_MOUNT: [number, number] = [35.2355, 31.7765];
 
 /**
  * The app's own Jerusalem geometry, hidden while the model stands in for it.
@@ -54,6 +56,121 @@ function retint(color: THREE.Color, hue: number) {
   color.setHSL((hsl.h + delta * 0.7 + 1) % 1, hsl.s * 0.72, hsl.l);
 }
 
+const retintedTextures = new WeakSet<object>();
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) / 6 : max === g ? ((b - r) / d + 2) / 6 : ((r - g) / d + 4) / 6;
+  return [h, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) { const v = Math.round(l * 255); return [v, v, v]; }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const channel = (t: number) => {
+    let u = t; if (u < 0) u += 1; if (u > 1) u -= 1;
+    if (u < 1 / 6) return p + (q - p) * 6 * u;
+    if (u < 1 / 2) return q;
+    if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
+    return p;
+  };
+  return [Math.round(channel(h + 1 / 3) * 255), Math.round(channel(h) * 255), Math.round(channel(h - 1 / 3) * 255)];
+}
+
+/** Move one colour toward the map's stone or roof hue, keeping its lightness. */
+function paletteShift(h: number, s: number): [number, number] {
+  const target = h < 0.045 || h > 0.965 ? ROOF_HUE : STONE_HUE;
+  let delta = target - h;
+  if (delta > 0.5) delta -= 1;
+  if (delta < -0.5) delta += 1;
+  return [(h + delta * 0.7 + 1) % 1, Math.min(s * 0.75, 0.5)];
+}
+
+/**
+ * The model's stone lives in canvas textures, so the palette pass has to move
+ * their pixels too, not just the material colours. Lightness is kept, so walls
+ * keep their coursing and roofs their shading.
+ */
+function tintTexture(texture: THREE.Texture) {
+  if (retintedTextures.has(texture)) return;
+  retintedTextures.add(texture);
+  const image = texture.image as (HTMLCanvasElement | HTMLImageElement | undefined);
+  const width = image && "width" in image ? Number(image.width) : 0;
+  const height = image && "height" in image ? Number(image.height) : 0;
+  if (!width || !height) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.drawImage(image as CanvasImageSource, 0, 0);
+  let data: ImageData;
+  try { data = context.getImageData(0, 0, width, height); } catch { return; }
+  const pixels = data.data;
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i + 3] === 0) continue;
+    const [h, s, l] = rgbToHsl(pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255);
+    if (s < 0.02) continue;
+    const [hue, saturation] = paletteShift(h, s);
+    const [r, g, b] = hslToRgb(hue, saturation, l);
+    pixels[i] = r; pixels[i + 1] = g; pixels[i + 2] = b;
+  }
+  context.putImageData(data, 0, 0);
+  texture.image = canvas;
+  texture.needsUpdate = true;
+}
+
+/**
+ * The model's frame is (x east, y up, z south), which is left-handed, so placing
+ * it in Mercator is a mirror and every triangle's winding comes out reversed.
+ * Left alone, front faces get culled and we see the inside of each wall; drawn
+ * double-sided, three flips the normals instead and the walls are lit by the
+ * ground half of the sky light. Reversing the winding once puts the outward
+ * faces and their normals back, so the model lights exactly as it does on its own.
+ */
+const rewound = new WeakSet<object>();
+
+function reverseWinding(geometry: THREE.BufferGeometry) {
+  if (rewound.has(geometry)) return;
+  rewound.add(geometry);
+  const index = geometry.getIndex();
+  if (index) {
+    const array = index.array as ArrayLike<number> & { [n: number]: number };
+    for (let i = 0; i + 2 < array.length; i += 3) {
+      const swap = array[i + 1];
+      array[i + 1] = array[i + 2];
+      array[i + 2] = swap;
+    }
+    index.needsUpdate = true;
+    return;
+  }
+  for (const name of Object.keys(geometry.attributes)) {
+    const attribute = geometry.attributes[name] as THREE.BufferAttribute;
+    const size = attribute.itemSize;
+    const array = attribute.array as ArrayLike<number> & { [n: number]: number };
+    for (let i = 0; i + 2 < attribute.count; i += 3) {
+      for (let c = 0; c < size; c++) {
+        const a = (i + 1) * size + c, b = (i + 2) * size + c;
+        const swap = array[a];
+        array[a] = array[b];
+        array[b] = swap;
+      }
+    }
+    attribute.needsUpdate = true;
+  }
+}
+
+function showBothFaces(scene: THREE.Scene) {
+  scene.traverse((object: THREE.Object3D) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    reverseWinding(mesh.geometry as THREE.BufferGeometry);
+  });
+}
+
 /**
  * Pull the model's colours toward the map's stone palette without flattening its
  * shading: hue and saturation move, lightness stays. Metal (the temple's gold
@@ -69,6 +186,7 @@ function tintToPalette(scene: THREE.Scene) {
       if (!standard || !standard.color) continue;
       if ((standard.metalness ?? 0) > 0.3) continue;
       retint(standard.color, standard.color.getHSL({ h: 0, s: 0, l: 0 }).h < 0.035 ? ROOF_HUE : STONE_HUE);
+      if (standard.map) tintTexture(standard.map);
     }
     const geometry = mesh.geometry as THREE.BufferGeometry | undefined;
     const attribute = geometry?.getAttribute?.("color") as THREE.BufferAttribute | undefined;
@@ -109,6 +227,16 @@ class JerusalemModelLayer implements CustomLayerInterface {
     this.renderer = renderer;
     const model = buildJerusalemModel(renderer);
     model.setYear(this.year);
+    // The file's own default sun (28 degrees, north-west) leaves the faces a
+    // viewer looking north actually sees in shade. A high south-eastern sun with
+    // a little more ambient reads like the rest of the map's 3D.
+    model.setSun(32);
+    renderer.toneMappingExposure = 1.12;
+    model.scene.traverse((object: THREE.Object3D) => {
+      const light = object as THREE.HemisphereLight;
+      if (light.isHemisphereLight) light.intensity = 0.62;
+    });
+    showBothFaces(model.scene);
     const params = new URLSearchParams(location.search);
     if (params.get("jpalette") !== "0") tintToPalette(model.scene);
     if (params.get("jshadow") === "0") renderer.shadowMap.enabled = false;
@@ -121,11 +249,9 @@ class JerusalemModelLayer implements CustomLayerInterface {
         if (light.isHemisphereLight) light.intensity = 0.9;
       });
     }
-    // The sun never moves inside the map, so the shadow map is only drawn for the
-    // first frames after the layer appears or the year changes, then frozen.
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
-    this.shadowFrames = 3;
+    // No cast shadows inside the map: with both faces drawn the shadow pass puts
+    // large parts of the terrain in shade, and the map's own 3D has none either.
+    renderer.shadowMap.enabled = false;
     this.model = model;
     const origin = MercatorCoordinate.fromLngLat(ORIGIN, 0);
     const scale = origin.meterInMercatorCoordinateUnits();
@@ -252,6 +378,26 @@ export function syncJerusalemModel(map: MapLibreMap, year: number) {
   }
   setAppGeometryHidden(map, true);
   map.triggerRepaint();
+  frameTempleMount(map);
+}
+
+/**
+ * The app's own Jerusalem framing sits on the city centre and shows the model
+ * edge-on. Land on the Temple Mount once, after the city flight has finished, so
+ * the model opens on its subject.
+ */
+function frameTempleMount(map: MapLibreMap) {
+  const narrow = map.getCanvas().clientWidth < 700;
+  window.setTimeout(() => {
+    if (!map.getLayer(JERUSALEM_MODEL_LAYER)) return;
+    map.easeTo({
+      center: TEMPLE_MOUNT,
+      zoom: narrow ? 14.7 : 15.85,
+      pitch: 52,
+      bearing: 0,
+      duration: 900,
+    });
+  }, 950);
 }
 
 export function clearJerusalemModel(map: MapLibreMap) {
