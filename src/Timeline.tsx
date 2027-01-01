@@ -157,7 +157,13 @@ export default function Timeline({
   const [axisWidth, setAxisWidth] = useState(0);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
-  const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
+  // A ruler with no territory attributed on the map reads as grey with a white
+  // seam, republican or not: Marius and Sulla hold no mapped province, so their
+  // old republican hatch was claiming ground the map does not show.
+  const noMappedConquest = (name: string) => !mappedConquerors.has(name);
+  // Marius and Sulla's bust images are markedly darker than the rest (mean
+  // luminance 181 against 232), so they lift to match the row.
+  const bustFilter = (name: string) => noMappedConquest(name) ? "brightness(1.28)" : undefined;
   // Ruler colors use the same palette as the map and ruler-area bars.
   const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
@@ -453,7 +459,7 @@ export default function Timeline({
                   onClick={() => onEmperor(e.name)}
                   {...hoverProps(bustTip, true, true)}
                 >
-                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" />
+                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" style={bustFilter(e.name) ? { filter: bustFilter(e.name) } : undefined} />
                 </button>
               );
             })}
@@ -489,14 +495,14 @@ export default function Timeline({
                 <button
                   key={`bar-${e.name}`}
                   type="button"
-                  className={`reign reign-bar-slot${republican ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
+                  className={`reign reign-bar-slot${republican && !noMappedConquest(e.name) ? " republican-bar-slot" : ""}${dim ? " dim" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
                   aria-label={e.name}
                   aria-pressed={highlight.emperor === e.name}
                   onClick={() => onEmperor(e.name)}
                 >
                   <span
-                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${!republican && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}`}
+                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${(!republican || noMappedConquest(e.name)) && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}`}
                     style={{ background: reignColor(e.name) }}
                     {...hoverProps(reignTip)}
                   />
