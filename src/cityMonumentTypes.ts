@@ -2,7 +2,7 @@ export type MonumentMassing = {
   center: [number, number];
   span: [number, number];
   height: number;
-  form: "temple" | "temple-portico" | "colonnade" | "rock-cut-amphitheatre" | "long-stadium" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome" | "circus" | "lighthouse" | "street-porticoes" | "terrace" | "stairs" | "fountain-front" | "court" | "tower" | "octagon" | "roofed-hall" | "hillside-bowl" | "arena-oval" | "timber-oval" | "wall";
+  form: "temple" | "temple-portico" | "colonnade" | "rock-cut-amphitheatre" | "long-stadium" | "market" | "market-pavilions" | "plaza" | "theatre" | "theatre-no-stage" | "theatre-stepped" | "library-facade" | "arch" | "arch-schematic" | "insula" | "hippodrome" | "circus" | "lighthouse" | "street-porticoes" | "terrace" | "stairs" | "colonnade-run" | "fountain-front" | "court" | "tower" | "octagon" | "roofed-hall" | "hillside-bowl" | "arena-oval" | "timber-oval" | "wall";
   /** A line the mass follows, for a run such as a city wall. */
   path?: [number, number][];
   /** Half-width of a wall run, in metres. */
@@ -11,6 +11,10 @@ export type MonumentMassing = {
   posts?: number;
   /** Step count for a flight drawn as its treads. */
   steps?: number;
+  /** A portico that follows a line: its width in metres, and how far inside the
+   * line its outer edge sits. */
+  runWidth?: number;
+  inset?: number;
   /** Clockwise from grid north, for the long direction of the plan. */
   bearing?: number;
   /** Pale masonry override, for a mass that has to read as bare stone or silt

@@ -145,6 +145,40 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     }
     return out;
   }
+  // A portico that follows a line, for a side of the platform that bends. It is
+  // drawn as one band along the path, its outer edge a margin inside the line, so
+  // it keeps its full length through the bend instead of being cut down to the
+  // longest straight chord that fits.
+  if (form === "colonnade-run") {
+    const path = monument.mass.path ?? [];
+    const runWidth = monument.mass.runWidth ?? Math.min(w, d);
+    const inset = monument.mass.inset ?? 3;
+    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    if (path.length < 2) return out;
+    const ox = path[0][0], oy = path[0][1];
+    const pts = path.map(([x, y]) => [(x - ox) * kx, (y - oy) * ky] as [number, number]);
+    const normals: [number, number][] = pts.map((_, i) => {
+      const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = next[0] - prev[0], dy = next[1] - prev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [-dy / len, dx / len] as [number, number];
+    });
+    // Which side is inside: the side the monument's centre lies on.
+    const mid = pts[Math.floor(pts.length / 2)];
+    const cx = (lon - ox) * kx, cy = (lat - oy) * ky;
+    const towards = normals.reduce((acc, n) => acc + ((cx - mid[0]) * n[0] + (cy - mid[1]) * n[1]), 0);
+    const sign = towards >= 0 ? 1 : -1;
+    const back = ([x, y]: [number, number]) => [ox + x / kx, oy + y / ky];
+    const outer = pts.map((p, i) => back([p[0] + normals[i][0] * sign * inset, p[1] + normals[i][1] * sign * inset]));
+    const inner = pts.map((p, i) => back([p[0] + normals[i][0] * sign * (inset + runWidth), p[1] + normals[i][1] * sign * (inset + runWidth)])).reverse();
+    const stone = monument.mass.stone ?? "#e4dfd1";
+    add([[...outer, ...inner, outer[0]]], height, 0, "landmark", stone);
+    // The roof edge, so the run reads as a portico and not a low wall.
+    const outer2 = pts.map((p, i) => back([p[0] + normals[i][0] * sign * (inset + runWidth * 0.12), p[1] + normals[i][1] * sign * (inset + runWidth * 0.12)]));
+    const inner2 = pts.map((p, i) => back([p[0] + normals[i][0] * sign * (inset + runWidth * 0.88), p[1] + normals[i][1] * sign * (inset + runWidth * 0.88)])).reverse();
+    add([[...outer2, ...inner2, outer2[0]]], height + 0.9, height, "landmark", "#efe9da");
+    return out;
+  }
   if (form === "lighthouse") {
     // Alexandria's limestone tower is drawn paler than the city's walls so it
     // reads as a landmark from the water, not as another block.
