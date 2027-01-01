@@ -176,6 +176,55 @@ export default function Timeline({
   const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
 
+  // Gold connectors: each era medal runs back to its own start marker on the
+  // axis, the way the reference draws them. The run ends where the medal begins,
+  // so it never crosses the era's own label, and its width is measured from the
+  // medal rather than guessed from the chip's text.
+  const markRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [elbowWidths, setElbowWidths] = useState<number[]>([]);
+  useEffect(() => {
+    const measure = () => {
+      const track = axisRef.current;
+      if (!track) return;
+      const trackRect = track.getBoundingClientRect();
+      setElbowWidths(DYNASTIES.map((d, i) => {
+        const el = markRefs.current[i];
+        if (!el) return 0;
+        const startX = trackRect.width * pct(d.year) / 100;
+        return Math.max(0, el.getBoundingClientRect().left - trackRect.left - startX);
+      }));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [emperors, axisWidth]);
+
+  // Ruler labels: a two- or three-year reign has a bar a few pixels wide, so its
+  // centred label ran into its neighbour's ("TituDomitian"). Each label is placed
+  // on the track in order and pushed clear of the one before it, so the names stay
+  // in their sequence and keep their own bar's centre wherever there is room.
+  const rulerLabelOffsets = useMemo(() => {
+    const TRACK = 1200, PER_CHAR = 6.9, GAP = 6;
+    const placed: Array<{ name: string; centre: number; half: number }> = [];
+    const out = new Map<string, number>();
+    for (const e of emperors) {
+      if (e.ruleStart == null || e.ruleEnd == null) continue;
+      if (e.ruleEnd - e.ruleStart < 2) continue;
+      const centre = (pct(e.ruleStart) + pct(e.ruleEnd)) / 2 / 100 * TRACK;
+      const half = (e.name.length * PER_CHAR) / 2;
+      placed.push({ name: e.name, centre, half });
+    }
+    let lastRight = -Infinity;
+    for (const item of placed) {
+      const wanted = item.centre;
+      const left = Math.max(wanted - item.half, lastRight + GAP);
+      const centre = left + item.half;
+      out.set(item.name, centre - item.centre);
+      lastRight = left + item.half * 2;
+    }
+    return out;
+  }, [emperors]);
+
   const tickInfo = useMemo(() => {
     const map = new Map<number, { date: string; titles: Set<string> }>();
     for (const row of timeline) {
@@ -337,6 +386,14 @@ export default function Timeline({
               onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN), stepperYears));
             }}
           >
+            {DYNASTIES.map((d, i) => (
+              <span
+                key={`elbow-${d.order}`}
+                className="dynasty-elbow"
+                style={{ left: `${pct(d.year)}%`, width: `${elbowWidths[i] ?? 0}px` }}
+                aria-hidden="true"
+              />
+            ))}
             <div className="axis-line" />
             {axisYears.map((y) => {
               const info = tickInfo.get(y);
@@ -406,7 +463,8 @@ export default function Timeline({
                 <button
                   key={d.order}
                   type="button"
-                  className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}`}
+                  ref={(el) => { markRefs.current[DYNASTIES.indexOf(d)] = el; }}
+                  className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}${d === DYNASTIES[DYNASTIES.length - 1] ? " dynasty-mark-last" : ""}`}
                   style={{ "--chip-mid": `${pct((d.year + (d.end ?? RULE_MAX)) / 2)}%`, "--chip-start": `${pct(d.year) + 2.5}%` } as React.CSSProperties}
                   onClick={(ev) => {
                     ev.stopPropagation();
@@ -517,7 +575,7 @@ export default function Timeline({
                   {e.ruleEnd - e.ruleStart >= 2 && (
                     <span className="reign-name" aria-hidden="true" style={{
                       top: 20,
-                      marginLeft: e.name === "Vespasian" ? -8 : e.name === "Titus" ? 10 : undefined,
+                      marginLeft: rulerLabelOffsets.get(e.name) ?? undefined,
                       pointerEvents: "none",
                     }}>
                       {e.name}

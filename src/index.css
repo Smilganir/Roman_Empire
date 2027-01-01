@@ -876,6 +876,28 @@ select {
   transform: scale(1.35);
 }
 
+/* The gold run from an era's start marker on the axis back to its medal. Drawn
+   behind the chips, and it stops where the medal begins, so it never crosses the
+   era's own label. */
+.dynasty-elbow {
+  position: absolute;
+  top: 45px;
+  height: 26px;
+  border-left: 1px solid #c08a3e;
+  border-top: 1px solid #c08a3e;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* The last era anchors to the right edge of the track: centred on its midpoint
+   its label ran into the end of era IV's label. */
+.dynasty-mark.dynasty-mark-last {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
 .dynasty-medal {
   position: relative;
   width: 38px;

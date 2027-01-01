@@ -228,8 +228,8 @@ export default function App() {
             <svg className="site-title-svg" viewBox="0 0 1000 88" role="img" aria-label="Roman Empire" focusable="false">
               <defs>
                 <linearGradient id="title-stone" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#c4c2bc" />
-                  <stop offset="1" stopColor="#d6d4ce" />
+                  <stop offset="0" stopColor="#938b7d" />
+                  <stop offset="1" stopColor="#b6ac9a" />
                 </linearGradient>
                 <filter id="title-carved" x="-12%" y="-25%" width="124%" height="155%" colorInterpolationFilters="sRGB">
                   {/* thin outer edges: light lip below-right, dark hairline above-left */}
@@ -245,23 +245,23 @@ export default function App() {
 
                   {/* inner shadow 1: the deep carve along the top-left of every stroke */}
                   <feOffset in="SourceAlpha" dx="2" dy="2.5" result="in1Offset" />
-                  <feGaussianBlur in="in1Offset" stdDeviation="2.5" result="in1Blur" />
+                  <feGaussianBlur in="in1Offset" stdDeviation="1.9" result="in1Blur" />
                   <feComposite in="SourceAlpha" in2="in1Blur" operator="out" result="in1Mask" />
-                  <feFlood floodColor="#2e2b26" floodOpacity="0.6" result="in1Color" />
+                  <feFlood floodColor="#26231f" floodOpacity="0.74" result="in1Color" />
                   <feComposite in="in1Color" in2="in1Mask" operator="in" result="inner1" />
 
                   {/* inner shadow 2: tight contact line under the top edge */}
                   <feOffset in="SourceAlpha" dx="0" dy="1" result="in2Offset" />
-                  <feGaussianBlur in="in2Offset" stdDeviation="1" result="in2Blur" />
+                  <feGaussianBlur in="in2Offset" stdDeviation="0.7" result="in2Blur" />
                   <feComposite in="SourceAlpha" in2="in2Blur" operator="out" result="in2Mask" />
-                  <feFlood floodColor="#5a564e" floodOpacity="0.35" result="in2Color" />
+                  <feFlood floodColor="#4a463f" floodOpacity="0.5" result="in2Color" />
                   <feComposite in="in2Color" in2="in2Mask" operator="in" result="inner2" />
 
                   {/* inner highlight: the lit wall on the bottom-right inside edge */}
                   <feOffset in="SourceAlpha" dx="-1.5" dy="-1.5" result="in3Offset" />
                   <feGaussianBlur in="in3Offset" stdDeviation="1.5" result="in3Blur" />
                   <feComposite in="SourceAlpha" in2="in3Blur" operator="out" result="in3Mask" />
-                  <feFlood floodColor="#ffffff" floodOpacity="0.55" result="in3Color" />
+                  <feFlood floodColor="#ffffff" floodOpacity="0.66" result="in3Color" />
                   <feComposite in="in3Color" in2="in3Mask" operator="in" result="inner3" />
 
                   {/* light grain, clipped to the letters */}
