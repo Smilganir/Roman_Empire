@@ -94,34 +94,54 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     const path = monument.mass.path ?? [];
     const thickness = monument.mass.thickness ?? 2.5;
     const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
-    for (let i = 0; i < path.length - 1; i++) {
-      const [ax, ay] = path[i], [bx, by] = path[i + 1];
-      const dx = (bx - ax) * kx, dy = (by - ay) * ky;
-      const run = Math.hypot(dx, dy);
-      if (!run) continue;
-      const ux = dx / run, uy = dy / run, nx = -uy, ny = ux;
-      const mx = (ax + bx) / 2, my = (ay + by) / 2;
-      // A wall is coursed, not a single slab: a footing course that steps out, the
-      // main face, and an upper course stepped back. Without the steps a thin
-      // extrusion reads as a flat apron with a hard top edge, and its top face
-      // catches the light so the run looks like it widens upward instead of
-      // tapering like a retaining wall.
-      const foot = Math.min(1.2, thickness * 0.28), batter = Math.min(1.4, thickness * 0.30);
-      const courses: Array<[number, number, number]> = [
-        [thickness + 2 * foot, 0, height * 0.16],
-        [thickness, height * 0.16, height * 0.8],
-        [Math.max(thickness * 0.55, thickness - 2 * batter), height * 0.8, height],
-      ];
-      for (const [courseThickness, base, top] of courses) {
-        if (top <= base) continue;
-        const half = courseThickness / 2;
-        const ring = [[-run/2,-half],[run/2,-half],[run/2,half],[-run/2,half]]
-          .map(([u, v]) => [mx + (u*ux + v*nx)/kx, my + (u*uy + v*ny)/ky]);
-        ring.push(ring[0]);
-        out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
-          properties: { name: monument.title, monumentId: monument.id, from: monument.from, height: top - base, base,
-            kind: "landmark", stone: monument.mass.stone ?? "#cdc2ac", later: false, approximate: true } });
-      }
+    if (path.length < 2) return out;
+    // Each course is one ribbon along the whole path, not a chain of boxes. The
+    // boxes met at their ends, and at close range every join showed as a seam
+    // across the face, which read as a glitch on the platform wall: one ring per
+    // course has no joins at all. Offsets are mitred at the vertices, so the run
+    // turns with the line and keeps its thickness through a bend.
+    const ox = path[0][0], oy = path[0][1];
+    const pts = path.map(([x, y]) => [(x - ox) * kx, (y - oy) * ky] as [number, number]);
+    const normals: [number, number][] = pts.map((_, i) => {
+      const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = next[0] - prev[0], dy = next[1] - prev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [-dy / len, dx / len] as [number, number];
+    });
+    const back = ([x, y]: [number, number]) => [ox + x / kx, oy + y / ky];
+    // A wall is coursed, not a single slab: a footing course that steps out, the
+    // main face, and an upper course stepped back. Without the steps a thin
+    // extrusion reads as a flat apron with a hard top edge, and its top face
+    // catches the light so the run looks like it widens upward instead of
+    // tapering like a retaining wall.
+    const foot = Math.min(1.2, thickness * 0.28), batter = Math.min(1.4, thickness * 0.30);
+    const courses: Array<[number, number, number]> = [
+      [thickness + 2 * foot, 0, height * 0.16],
+      [thickness, height * 0.16, height * 0.8],
+      [Math.max(thickness * 0.55, thickness - 2 * batter), height * 0.8, height],
+    ];
+    // One stone tone for all three courses made the wall read as a smooth sheet
+    // at close range: the step where a course sets back showed only as a hairline
+    // stripe floating across the face. Each course now takes its own shade of the
+    // same stone, footing darkest, upper course lightest, so the courses read as
+    // courses and the set-back reads as a step.
+    const baseStone = monument.mass.stone ?? "#cdc2ac";
+    const shade = (hex: string, f: number) => {
+      const n = parseInt(hex.replace("#", ""), 16);
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f))));
+      return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+    };
+    const courseShades = [shade(baseStone, 0.86), shade(baseStone, 1), shade(baseStone, 1.07)];
+    for (let ci = 0; ci < courses.length; ci++) {
+      const [courseThickness, base, top] = courses[ci];
+      if (top <= base) continue;
+      const half = courseThickness / 2;
+      const left = pts.map((p, i) => back([p[0] + normals[i][0] * half, p[1] + normals[i][1] * half]));
+      const right = pts.map((p, i) => back([p[0] - normals[i][0] * half, p[1] - normals[i][1] * half])).reverse();
+      const ring = [...left, ...right, left[0]];
+      out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
+        properties: { name: monument.title, monumentId: monument.id, from: monument.from, height: top - base, base,
+          kind: "landmark", stone: courseShades[ci], later: false, approximate: true } });
     }
     return out;
   }
@@ -165,6 +185,29 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     }
     pad([oval(0,-d*.177,w*.178,d*.115)]);
     add([rect(0,-d*.32,w*.35,d*.023)],2.4,0,"landmark","#dfcca8");
+  } else if (form === "stairs") {
+    // A flight is drawn as its treads, not as one ramp. Excavation found the
+    // western staircase to the Double Gate with alternating broad and narrow
+    // steps, roughly 0.9 m and 0.3 m, so the run is cut into a broad and a
+    // narrow tread in turn and the shade alternates with it: at city zoom the
+    // riser lines are what make the mass read as a stair rather than a block.
+    // Width and run come from the massing span, which is schematic.
+    const count = Math.max(6, monument.mass.steps ?? 16);
+    const runAxis = d <= w ? "y" : "x";
+    const runLen = Math.min(w, d), wide = Math.max(w, d);
+    const pairs = count / 2;
+    const broad = runLen / (pairs * 1.5), narrow = broad * 0.5;
+    let cursor = -runLen / 2;
+    for (let i = 0; i < count; i++) {
+      const tread = i % 2 === 0 ? broad : narrow;
+      const mid = cursor + tread / 2;
+      cursor += tread;
+      const top = height * ((i + 1) / count);
+      const ring = runAxis === "y"
+        ? rect(0, mid, wide * 0.50, tread / 2)
+        : rect(mid, 0, tread / 2, wide * 0.50);
+      add([ring], top, 0, "landmark", i % 2 === 0 ? "#ddcdac" : "#c9b692");
+    }
   } else if (form === "terrace") {
     const base = monument.mass.stone ?? "#b8a784";
     add([rect(0,0,w*.50,d*.50)],height*.50,0,"landmark",base);
