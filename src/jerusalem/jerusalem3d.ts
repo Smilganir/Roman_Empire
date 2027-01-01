@@ -479,6 +479,7 @@ export function syncJerusalemModel(map: MapLibreMap, year: number) {
     .map(layerId)
     .find(id => map.getLayer(id));
   state.set(map, { year, layer });
+  announceModelStatus("loading");
   try {
     map.addLayer(layer, before);
   } catch (error) {
