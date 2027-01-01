@@ -455,7 +455,8 @@ select {
 .donut-card,
 .territory-context,
 .legend-size {
-  background: rgba(255, 253, 248, 0.74);
+  /* The cream of the event card, held at the same translucency as before. */
+  background: rgba(255, 252, 242, 0.74);
 }
 
 .emperors-card::before,
@@ -1810,7 +1811,7 @@ select {
   grid-template-columns: var(--map-switch-width);
   gap: 0;
   padding: 4px;
-  background: #fffdf8;
+  background: #fffcf2;
   border: 1px solid #d9d0c2;
   border-radius: 8px;
   box-shadow: 0 1px 3px #433d3425;
