@@ -455,8 +455,8 @@ select {
 .donut-card,
 .territory-context,
 .legend-size {
-  /* The cream of the event card, opaque enough to read over busy map detail. */
-  background: rgba(255, 252, 242, 0.9);
+  /* The event card tone, opaque enough to read over busy map detail. */
+  background: rgba(245, 244, 240, 0.9);
 }
 
 .emperors-card::before,
@@ -673,7 +673,7 @@ select {
 .viz-tip {
   position: fixed;
   z-index: 20;
-  background: #fff;
+  background: #f5f4f0;
   border: 1px solid #d5d5d5;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
   padding: 10px 12px;
@@ -1558,7 +1558,7 @@ select {
 .donut-card:has([data-slice="Unclassified"]) { height: 233px; }
 
 .story-status-note {
-  background: #fffcf3;
+  background: #f5f4f0;
   border: 1px solid #d6c8ae;
   border-radius: 4px;
   color: #473a29;
@@ -1674,7 +1674,7 @@ select {
   padding: 8px 10px;
   border: 1px solid #d9c6a6;
   border-right: 3px solid #b1863a;
-  background: #fffcf2f5;
+  background: #f5f4f0f5;
 }
 .city-identity-head {
   display: flex;
@@ -1811,7 +1811,7 @@ select {
   grid-template-columns: var(--map-switch-width);
   gap: 0;
   padding: 4px;
-  background: #fffcf2;
+  background: #f5f4f0;
   border: 1px solid #d9d0c2;
   border-radius: 8px;
   box-shadow: 0 1px 3px #433d3425;
