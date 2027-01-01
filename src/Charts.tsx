@@ -23,6 +23,7 @@ const COIN_FILES: Record<string, string> = {
   Tiberius: "tiberius",
   Nero: "nero",
   Domitian: "domitian",
+  Vespasian: "vespasian",
 };
 
 // Display sequence follows the historical periods, not the sizes of the attributed shapes.

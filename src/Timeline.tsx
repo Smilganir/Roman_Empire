@@ -161,9 +161,14 @@ export default function Timeline({
   // seam, republican or not: Marius and Sulla hold no mapped province, so their
   // old republican hatch was claiming ground the map does not show.
   const noMappedConquest = (name: string) => !mappedConquerors.has(name);
-  // Marius and Sulla's bust images are markedly darker than the rest (mean
-  // luminance 181 against 232), so they lift to match the row.
-  const bustFilter = (name: string) => noMappedConquest(name) ? "brightness(1.28)" : undefined;
+  // Bust images are not all exposed alike: measured over their own pixels,
+  // Marius sits at 136 and Sulla at 151 against about 180 for the rest, so each
+  // lifts by the factor that brings it to that mean.
+  const BUST_BRIGHTNESS: Record<string, number> = { "Gaius Marius": 1.32, Sulla: 1.19 };
+  const bustFilter = (name: string) => {
+    const factor = BUST_BRIGHTNESS[name];
+    return factor ? `brightness(${factor})` : undefined;
+  };
   // Ruler colors use the same palette as the map and ruler-area bars.
   const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
