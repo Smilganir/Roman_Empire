@@ -817,6 +817,8 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
+    // TEMP PROBE (switch-bug diagnosis): what the scene actually handed the style.
+    console.log("[city3d] add source", id(base), "features=" + (data?.features?.length ?? -1));
   };
   // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");

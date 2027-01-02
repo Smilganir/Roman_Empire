@@ -696,6 +696,20 @@ export default function EmpireMap({
     // sources, camera) instead of guessing from screenshots while the
     // city-switch draw bug is open. Preview branch only - never production.
     (window as unknown as { __map?: unknown }).__map = map;
+    // TEMP PROBE (switch-bug diagnosis): follow every city3d source from the
+    // moment it is added to the moment it reports loaded, or errors.
+    map.on("sourcedata", (e) => {
+      const sourceId = (e as unknown as { sourceId?: string }).sourceId;
+      if (!sourceId || !sourceId.startsWith("city3d-")) return;
+      const ev = e as unknown as { isSourceLoaded?: boolean; dataType?: string; tile?: { tileID?: { key?: string } } };
+      console.log("[city3d] src", sourceId, "loaded=" + String(ev.isSourceLoaded), "type=" + String(ev.dataType), "tile=" + String(ev.tile?.tileID?.key ?? ""));
+    });
+    map.on("error", (e) => {
+      const ev = e as unknown as { sourceId?: string; error?: { message?: string; sourceId?: string } };
+      const sourceId = ev.sourceId ?? ev.error?.sourceId;
+      if (!sourceId || !String(sourceId).startsWith("city3d-")) return;
+      console.log("[city3d] src error", String(sourceId), String(ev.error?.message ?? ev.error));
+    });
     const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
