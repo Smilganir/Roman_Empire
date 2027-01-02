@@ -611,20 +611,43 @@ export default function EmpireMap({
     const animKind = eventAnimationKind(event);
     // Each scene needs its own scale: the Rubicon figures are small, while
     // Vesuvius and Jerusalem span a summit and a city that must both be in view.
-    const ANIM_ZOOM: Record<string, number> = { rubicon: 9.6, vesuvius: 9.6, jerusalem: 10.2 };
-    // Jerusalem stops just under the 3D city zoom: the scene belongs on the map,
-    // not inside the city view that would take over at 10.4.
-    const ANIM_MAX: Record<string, number> = { rubicon: 11.5, vesuvius: 11.5, jerusalem: 10.2 };
+    // A wide desktop viewport covers several times the ground a phone does at the
+    // same zoom, so the animated events open closer there.
+    const wide = map.getCanvas().clientWidth >= 900;
+    const ANIM_ZOOM: Record<string, number> = wide
+      ? { rubicon: 10.2, vesuvius: 10.2, jerusalem: 10.2 }
+      : { rubicon: 9.6, vesuvius: 9.6, jerusalem: 10.2 };
+    // Every animated event stops just under the 3D city zoom. Above CITY3D_ZOOM the
+    // city view takes the map over and the on-map scene disappears entirely, which
+    // happens at any of these coordinates, not only at cities with a 3D model.
+    const ANIM_MAX: Record<string, number> = { rubicon: 10.2, vesuvius: 10.2, jerusalem: 10.2 };
     const close = animKind
       ? Math.min(Math.max(map.getZoom() + 4.8, ANIM_ZOOM[animKind] ?? 9.6), ANIM_MAX[animKind] ?? 11.5)
       : null;
-    // On a phone the event card covers the lower part of the map, so an
-    // animated scene opens with its ground lifted above the card.
-    const lift: [number, number] = [0, close && mobileMap ? -90 : 0];
+    // The card covers the lower part of the map and the map canvas can run past the
+    // window, so an animated scene opens on the centre of the *visible* map, lifted
+    // clear of the card: more on a phone, where the card is fixed.
+    const lift: [number, number] = close ? (() => {
+      const rect = map.getCanvas().getBoundingClientRect();
+      const top = Math.max(rect.top, 0);
+      const bottom = Math.min(rect.bottom, window.innerHeight || rect.bottom);
+      const left = Math.max(rect.left, 0);
+      const right = Math.min(rect.right, window.innerWidth || rect.right);
+      return [
+        (left + right) / 2 - (rect.left + rect.width / 2),
+        (top + bottom) / 2 - (rect.top + rect.height / 2) - (mobileMap ? 90 : 70),
+      ] as [number, number];
+    })() : [0, 0] as [number, number];
     map.easeTo({ center: target, offset: lift, zoom: close ?? Math.min(Math.max(map.getZoom() + 2.6, 6.4), 11), pitch: 0, bearing: 0, duration: 900 });
     map.once("moveend", () => {
       if (mapRef.current !== map) return;
       const canvas = map.getCanvas().getBoundingClientRect();
+      // A city focus or a resize can race the ease and leave the event off centre,
+      // which throws the whole scene out of frame: put it back where it belongs.
+      const wantX = canvas.width / 2 + lift[0];
+      const wantY = canvas.height / 2 + lift[1];
+      const at = map.project(target);
+      if (Math.hypot(at.x - wantX, at.y - wantY) > 12) map.panBy([at.x - wantX, at.y - wantY], { duration: 0 });
       const p = map.project(target);
       hoverRefs.current.onHoverEvent([event], { x: canvas.left + p.x, y: canvas.top + p.y });
     });
@@ -669,6 +692,7 @@ export default function EmpireMap({
       maxPitch: 65,
     });
     mapRef.current = map;
+    (window as any).__m = map; // TEMP verification hook
     const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
