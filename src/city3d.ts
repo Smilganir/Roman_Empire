@@ -1169,10 +1169,11 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   for (const delay of [1000, 2500, 4500]) {
     window.setTimeout(() => {
       const lateTerrain = map.getTerrain();
-      console.log("[city3d] terrain cycle at", delay, "terrain=" + String(lateTerrain ? lateTerrain.source : "none"));
       if (!lateTerrain) return;
+      // Off, let the map render a frame without the terrain surface, then back on:
+      // setTerrain(null) and setTerrain(x) in the same tick coalesce and do nothing.
       map.setTerrain(null);
-      map.setTerrain(lateTerrain);
+      window.setTimeout(() => { map.setTerrain(lateTerrain); }, 400);
     }, delay);
   }
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
