@@ -934,9 +934,19 @@ export default function EmpireMap({
               }
             }, 4000);
           } else {
-            terrainDropPending = true;
-            terrainDropTries = 0;
-            terrainDropLast = 0;
+            // A city rebuilt after another city's teardown never gets its geojson
+            // sources served while the terrain surface is up: the sources are added
+            // with their data and no tile is ever produced, so the city draws
+            // nothing. One terrain drop, late enough for this city's scene to have
+            // registered, resets the tile pipeline; the app puts the terrain back on
+            // its next idle. Repeated drops cancel the work they just unblocked, so
+            // this fires once.
+            const dropTerrainOnce = (tries = 0) => {
+              if (!alive || !map) return;
+              if (map.getTerrain()) { map.setTerrain(null); return; }
+              if (tries < 5) window.setTimeout(() => dropTerrainOnce(tries + 1), 400);
+            };
+            window.setTimeout(dropTerrainOnce, 9000);
           }
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
@@ -994,13 +1004,6 @@ export default function EmpireMap({
     // The massing sits on the terrain surface only if it is raised to it; keep the
     // shift in step with the DEM as tiles refine, and drop it when terrain goes off.
     let massingIdleBound = false;
-    // A city rebuilt after another city's teardown never gets its geojson sources
-    // served while the terrain surface is up, so the city draws nothing. Dropping
-    // the terrain for an idle pass resets the tile pipeline; the app restores it.
-    let terrainDropPending = false;
-    let terrainDropTries = 0;
-    let terrainDropLast = 0;
-    let terrainRestoreSkip = false;
     const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
       const walk = (coordinates: unknown) => {
@@ -1052,7 +1055,6 @@ export default function EmpireMap({
     };
     const applyCityTerrain = () => {
       if (!alive || !sceneVisible.current) return;
-      if (terrainRestoreSkip) { terrainRestoreSkip = false; return; }
       const entry = nearestScene();
       if (!entry) return;
       const [name, scene] = entry;
@@ -1089,19 +1091,7 @@ export default function EmpireMap({
         if (use3D) {
           if (!massingIdleBound) {
             massingIdleBound = true;
-            map.on("idle", () => {
-              // Drops are spaced at least 500 ms apart so the budget covers the whole
-              // settle window (a big city takes several seconds to register its scene),
-              // and bounded at 20 passes, about ten seconds.
-              if (terrainDropPending && map.getTerrain() && terrainDropTries < 20 && performance.now() - terrainDropLast > 500) {
-                terrainDropTries += 1;
-                terrainDropLast = performance.now();
-                terrainRestoreSkip = true;
-                map.setTerrain(null);
-                return;
-              }
-              applyCityTerrain();
-            });
+            map.on("idle", applyCityTerrain);
             // The DEM reads 0 until its tiles arrive, so follow the terrain source.
             map.on("sourcedata", (event: { sourceId?: string }) => {
               if (event.sourceId === "city-terrain-elevation") applyCityTerrain();
