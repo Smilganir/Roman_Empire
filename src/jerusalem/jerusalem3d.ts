@@ -193,7 +193,7 @@ function showBothFaces(scene: THREE.Scene) {
 const FADE_METRES = 240;
 /** Terrain mesh name, and the map's own ground colour sampled under the city. */
 const TERRAIN_NAME = "Terrain";
-const MAP_GROUND = new THREE.Color(0xaa9778);
+const MAP_GROUND = new THREE.Color(0xcfc7b2);
 
 function fadeTerrainEdge(scene: THREE.Scene) {
   scene.traverse((object: THREE.Object3D) => {
@@ -296,8 +296,8 @@ function tintToPalette(scene: THREE.Scene) {
           // The stone retint washed the ground pale, which is what made the patch
           // read as a lighter plateau inside the map. Keep the model's own ground
           // variation, bring it down onto the map's colour and off the stone hue.
-          color.lerp(MAP_GROUND, 0.45);
-          color.multiplyScalar(0.74);
+          color.lerp(MAP_GROUND, 0.6);
+          color.multiplyScalar(0.95);
         } else retint(color, STONE_HUE);
         attribute.setXYZ(i, color.r, color.g, color.b);
       }

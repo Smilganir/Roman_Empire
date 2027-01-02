@@ -244,6 +244,39 @@ function tick(i) { Yx(i); }
     b.buildInto(g);
   }
 
+  {
+    // Approach roads. The map's own roads stop one to two kilometres short of the
+    // city, which is most of why the model reads as an island on the map. These
+    // leave the gates on the same bearings as the map's road ends, run out to the
+    // edge of the terrain patch, and are the surface the eye can follow in.
+    const g = Ae("Approach roads", -140, 70, true), b = new We;
+    const roads: [number, number][][] = [
+      // Jaffa road, west and then north-west to where the map's road ends.
+      [[35.2273, 31.7785], [35.2225, 31.7812], [35.2166, 31.7864], [35.2095, 31.7925]],
+      // Shechem road, north out of the Damascus gate.
+      [[35.2295, 31.7845], [35.2312, 31.7912], [35.2332, 31.7982], [35.2350, 31.8055]],
+      // Jericho road, east across the Kidron.
+      [[35.2375, 31.7790], [35.2432, 31.7816], [35.2502, 31.7852], [35.2575, 31.7892]],
+      // Bethlehem road, south past the Siloam pool.
+      [[35.2320, 31.7705], [35.2292, 31.7642], [35.2258, 31.7572], [35.2225, 31.7500]],
+    ];
+    for (const line of roads) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const [x1, z1] = So(line[i][0], line[i][1]);
+        const [x2, z2] = So(line[i + 1][0], line[i + 1][1]);
+        const dx = x2 - x1, dz = z2 - z1;
+        const length = Math.hypot(dx, dz);
+        const rotY = -Math.atan2(dz, dx);
+        const steps = Math.max(1, Math.ceil(length / 12));
+        for (let k = 0; k < steps; k++) {
+          const t = (k + 0.5) / steps;
+          const x = x1 + dx * t, z = z1 + dz * t;
+          b.addBox(Ce, length / steps + 1.4, 0.6, 8.5, x, Re(x, z) + 0.3, z, rotY);
+        }
+      }
+    }
+    b.buildInto(g, false, true);
+  }
   setYear(44);
   setSun(72);
   return {
