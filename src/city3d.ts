@@ -1163,18 +1163,15 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   setMonumentYear(map, scene.name, year);
-  if (terrainBeforeBuild) {
-    map.setTerrain(terrainBeforeBuild);
-  } else {
-    // The app may re-apply the terrain after the scene is built: cycle it once
-    // it is there so the new sources get a fresh tile pipeline either way.
-    window.setTimeout(() => {
-      const lateTerrain = map.getTerrain();
-      if (!lateTerrain) return;
-      map.setTerrain(null);
-      map.setTerrain(lateTerrain);
-    }, 700);
-  }
+  if (terrainBeforeBuild) map.setTerrain(terrainBeforeBuild);
+  // The app re-applies its own terrain once the mount settles, and the pipeline
+  // only rebuilds when the terrain is cycled with the scene already in place.
+  window.setTimeout(() => {
+    const lateTerrain = map.getTerrain();
+    if (!lateTerrain) return;
+    map.setTerrain(null);
+    map.setTerrain(lateTerrain);
+  }, 1500);
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
   // scene is built, and whether anything about it changes over the next seconds.
   const probeSuffix = `:${scene.name}`;
