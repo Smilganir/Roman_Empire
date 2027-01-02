@@ -325,6 +325,8 @@ export default function EmpireMap({
   const aqueductsThisYear = aqueductScene?.aqueducts?.features.filter(route => route.properties.from <= year) ?? [];
   const [cityIdentity, setCityIdentity] = useState("");
   const [venueCity, setVenueCity] = useState("");
+  const [eventFocus, setEventFocus] = useState<MapEvent | null>(null);
+  const eventReturn = useRef<FlatCamera | null>(null);
   const venuePhase = useRef("");
   // Set while a venue camera owns the view, so the city camera pipeline does not
   // cancel it (the 3D tilt is applied after the scene mounts, which on a slow
@@ -595,6 +597,33 @@ export default function EmpireMap({
     // Mobile gives the globe a shorter map pane. Let its ResizeObserver settle
     // after leaving the globe, or MapLibre can interrupt the restoring ease.
     requestAnimationFrame(() => requestAnimationFrame(restore));
+  }
+
+  function openEventFocus(map: Map, event: MapEvent) {
+    if (event.lat == null || event.lon == null) return;
+    if (!eventFocus) eventReturn.current = readFlatCamera(map);
+    setEventFocus(event);
+    hoverRefs.current.onDismissMapTip();
+    monumentPopup.current?.remove();
+    const target: [number, number] = [event.lon, event.lat];
+    map.easeTo({ center: target, zoom: Math.min(Math.max(map.getZoom() + 2.6, 6.4), 11), pitch: 0, bearing: 0, duration: 900 });
+    map.once("moveend", () => {
+      if (mapRef.current !== map) return;
+      const canvas = map.getCanvas().getBoundingClientRect();
+      const p = map.project(target);
+      hoverRefs.current.onHoverEvent([event], { x: canvas.left + p.x, y: canvas.top + p.y });
+    });
+  }
+
+  function exitEventFocus() {
+    const map = mapRef.current;
+    if (!map) return;
+    hoverRefs.current.onDismissMapTip();
+    setEventFocus(null);
+    const camera = eventReturn.current;
+    eventReturn.current = null;
+    if (!camera) return;
+    map.easeTo({ ...camera, pitch: 0, bearing: 0, duration: 600 });
   }
 
   function applyOverview(map: Map, duration: number) {
@@ -1937,6 +1966,14 @@ export default function EmpireMap({
         && !hit.layer.id.endsWith("labels") && hit.geometry.type === "Point"
         && map.project(hit.geometry.coordinates as [number, number]).dist(e.point) <= 4);
       if (!sceneVisible.current && datedEventHits.length && (pinBodyHit || !onCityDot)) {
+        const picked = datedEventHits
+          .map(hit => hit.properties as unknown as MapEvent)
+          .sort((a, b) => (a.eventYear ?? 0) - (b.eventYear ?? 0));
+        const target = picked.find(entry => entry.lat != null && entry.lon != null);
+        if (target) {
+          openEventFocus(map, target);
+          return;
+        }
         onMove(e, true);
         return;
       }
@@ -2077,7 +2114,8 @@ export default function EmpireMap({
           </div>
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
-        {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
+        {eventFocus && !active3D && <button type="button" className="map-exit-city" onClick={exitEventFocus}>Back</button>}
+        {showReset && !active3D && !eventFocus && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && cityIdentity && (cityCardOpen
         ? <div id="city-identity-card" className={`city-identity${shortStory || identityCity ? " has-city-story" : ""}`} data-city-card="open">
