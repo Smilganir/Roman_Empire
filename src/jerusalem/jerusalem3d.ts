@@ -22,6 +22,14 @@ const MODEL_MIN_ZOOM = 13;
 const TEMPLE_MOUNT: [number, number] = [35.2355, 31.7765];
 
 /**
+ * Where the camera lands, which is not the same point. At 52 degrees of pitch
+ * the near half of the frame runs off the bottom edge, so centring on the
+ * mount cut its southern wall and the Royal Stoa off the screen. The camera
+ * centre sits this far south of it, about 110 m.
+ */
+const FRAMING_SOUTH = 0.001;
+
+/**
  * The app's own Jerusalem geometry, hidden while the model stands in for it.
  * Labels and gate labels stay: they are the reading aid on top of the model.
  */
@@ -520,10 +528,20 @@ export function syncJerusalemModel(map: MapLibreMap, year: number) {
     return;
   }
   if (current) {
-    current.year = year;
-    current.layer.setYear(year);
-    setAppGeometryHidden(map, true, year);
-    return;
+    // A layer that is gone from the map is not mounted, whatever the record
+    // says: mount it again instead of trusting a stale entry.
+    if (!map.getLayer(JERUSALEM_MODEL_LAYER)) {
+      // Left in place for the reopen check: the record and the map disagreeing
+      // is exactly what used to swallow the second open.
+      console.info("[jerusalem-model] stale state, remounting", year);
+      state.delete(map);
+    }
+    else {
+      current.year = year;
+      current.layer.setYear(year);
+      setAppGeometryHidden(map, true, year);
+      return;
+    }
   }
   if (!supportsWebGL2()) return;
   const layer = new JerusalemModelLayer(map, year);
@@ -542,6 +560,7 @@ export function syncJerusalemModel(map: MapLibreMap, year: number) {
     return;
   }
   setAppGeometryHidden(map, true, year);
+  console.info("[jerusalem-model] mounted", year);
   map.triggerRepaint();
   frameTempleMount(map);
 }
@@ -556,8 +575,8 @@ function frameTempleMount(map: MapLibreMap) {
   window.setTimeout(() => {
     if (!map.getLayer(JERUSALEM_MODEL_LAYER)) return;
     map.easeTo({
-      center: TEMPLE_MOUNT,
-      zoom: narrow ? 14.7 : 15.85,
+      center: [TEMPLE_MOUNT[0], TEMPLE_MOUNT[1] - FRAMING_SOUTH],
+      zoom: narrow ? 14.45 : 15.5,
       pitch: 52,
       bearing: 0,
       duration: 900,
@@ -566,8 +585,10 @@ function frameTempleMount(map: MapLibreMap) {
 }
 
 export function clearJerusalemModel(map: MapLibreMap, year = MODEL_UNTIL) {
+  const mounted = !!map.getLayer(JERUSALEM_MODEL_LAYER);
+  console.info("[jerusalem-model] cleared", year, mounted ? "layer removed" : "nothing mounted");
   state.delete(map);
-  if (map.getLayer(JERUSALEM_MODEL_LAYER)) {
+  if (mounted) {
     try {
       map.removeLayer(JERUSALEM_MODEL_LAYER);
     } catch (error) {
