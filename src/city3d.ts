@@ -723,26 +723,42 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   // Jerusalem experiment: the Second Temple model inside the map while the Temple
   // stands. Its module (and three.js) load only when the city view opens.
   if (name === "Hierosolyma" && year < 70) {
-    // The chunk is lazy: it says when it starts loading itself, so a year change
-    // with the model already on screen cannot put the loading pill back up.
-
-    const load = (attempt: number): void => {
-      void import("./jerusalem/jerusalem3d")
-        .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
-        .catch(() => {
-          if (attempt > 0) { window.setTimeout(() => load(attempt - 1), 1200); return; }
-          // The failed status has to come from here: when the chunk itself is
-          // what failed, importing it to announce the failure fails too, and the
-          // notice never reached the screen. Same event the layer announces.
-          window.dispatchEvent(new CustomEvent("jerusalem-model-status", { detail: "failed" }));
-        });
-    };
-    load(1);
+    requestJerusalemModel(map, year);
   } else if (name === "Hierosolyma") {
-    void import("./jerusalem/jerusalem3d")
-      .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
-      .catch(() => { /* Keep the app's own Jerusalem view. */ });
+    requestJerusalemModel(map, year);
   }
+}
+
+/**
+ * One owner for every change to the model's state. Each request takes a fresh
+ * epoch, and a continuation that finds a newer epoch has arrived drops its work.
+ * Without that, the teardown's own lazy import can land after a reopen and take
+ * the freshly mounted model away with it: the model then only comes back on the
+ * next year change, which is the reopen bug.
+ */
+const modelEpoch = new WeakMap<MapLibreMap, number>();
+
+function requestJerusalemModel(map: MapLibreMap, year: number, clear = false) {
+  const epoch = (modelEpoch.get(map) ?? 0) + 1;
+  modelEpoch.set(map, epoch);
+  const run = (attempt: number): void => {
+    void import("./jerusalem/jerusalem3d")
+      .then(module => {
+        // A newer request owns the model now: this one is stale.
+        if (modelEpoch.get(map) !== epoch) return;
+        if (clear) module.clearJerusalemModel(map, year);
+        else module.syncJerusalemModel(map, year);
+      })
+      .catch(() => {
+        if (modelEpoch.get(map) !== epoch) return;
+        if (attempt > 0) { window.setTimeout(() => run(attempt - 1), 1200); return; }
+        // The failed status has to come from here: when the chunk itself is
+        // what failed, importing it to announce the failure fails too, and the
+        // notice never reached the screen. Same event the layer announces.
+        window.dispatchEvent(new CustomEvent("jerusalem-model-status", { detail: "failed" }));
+      });
+  };
+  run(1);
 }
 
 const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-inferred", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
@@ -813,17 +829,31 @@ function clearColosseum(map: MapLibreMap) {
 export function removeSceneLayers(map: MapLibreMap, name: string) {
   if (name === "Roma") clearColosseum(map);
   if (name === "Hierosolyma") {
-    void import("./jerusalem/jerusalem3d").then(({ clearJerusalemModel }) => clearJerusalemModel(map)).catch(() => {});
+    // Requested, not fired and forgotten: the epoch makes a teardown that lands
+    // late harmless, and makes a reopen that follows it stick.
+    requestJerusalemModel(map, 70, true);
   }
   chronologicalFilterVersions.get(map)?.delete(name);
   labelSignatures.get(map)?.delete(name);
+  // The lists above are the layers this file adds today. A layer added by a
+  // later change and left off them outlives its own teardown, and its source
+  // then refuses to be removed (a source in use throws), which aborts the rest
+  // of the teardown and leaves the city half built. Sweeping by the scene's own
+  // suffix makes the teardown complete whatever the lists say.
+  const suffix = `:${name}`;
   for (const base of sceneLayerIds) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.removeLayer(id);
   }
+  for (const layer of map.getStyle().layers) {
+    if (layer.id.endsWith(suffix) && map.getLayer(layer.id)) map.removeLayer(layer.id);
+  }
   for (const base of sceneSourceIds) {
     const id = sceneId(base, name);
     if (map.getSource(id)) map.removeSource(id);
+  }
+  for (const id of Object.keys(map.getStyle().sources)) {
+    if (id.endsWith(suffix) && map.getSource(id)) map.removeSource(id);
   }
 }
 

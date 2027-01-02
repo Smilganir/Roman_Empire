@@ -848,7 +848,10 @@ export default function EmpireMap({
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
-        } catch {
+        } catch (error) {
+          // A scene that fails to mount used to fail silently: the city stayed
+          // bare and nothing said why.
+          console.warn("[city3d] scene mount failed", name, error);
           layers.removeSceneLayers(map!, name);
           failed.add(name);
         }
