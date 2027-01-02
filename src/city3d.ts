@@ -739,8 +739,14 @@ const aqueductInferredFilter = (year: number): FilterSpecification => ["all",
 const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-fill", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-landmark-side-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
+const sceneGenerations = new Map<string, number>();
+let sceneGenerationCounter = 0;
+
 function sceneId(base: string, name: string) {
-  return `${base}:${name}`;
+  // TEMP PROBE (switch-bug diagnosis): every mount gets its own source and layer
+  // ids, so a new city can never inherit an id a previous mount already registered.
+  const generation = sceneGenerations.get(name) ?? 0;
+  return `${base}:${name}#${generation}`;
 }
 
 /** Year each scene's houses end; drives the ruin-footprint and legion layers. */
@@ -800,7 +806,7 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
   // then refuses to be removed (a source in use throws), which aborts the rest
   // of the teardown and leaves the city half built. Sweeping by the scene's own
   // suffix makes the teardown complete whatever the lists say.
-  const suffix = `:${name}`;
+  const suffix = `:${name}#`;
   for (const layer of map.getStyle().layers) {
     if (layer.id.endsWith(suffix) && map.getLayer(layer.id)) map.removeLayer(layer.id);
   }
@@ -814,6 +820,7 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
 }
 
 export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
+  sceneGenerations.set(scene.name, (sceneGenerationCounter += 1));
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
@@ -1158,7 +1165,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   setMonumentYear(map, scene.name, year);
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
   // scene is built, and whether anything about it changes over the next seconds.
-  const probeSuffix = `:${scene.name}`;
+  const probeSuffix = `:${scene.name}#`;
   const probeB = (tag: string) => {
     const style = map.getStyle();
     const srcKeys = Object.keys(style.sources).filter((key) => key.endsWith(probeSuffix));
