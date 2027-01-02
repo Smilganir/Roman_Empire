@@ -700,20 +700,6 @@ export default function EmpireMap({
     let probeRenderCount = 0;
     map.on("render", () => { probeRenderCount += 1; });
     (window as unknown as { __renders?: () => number }).__renders = () => probeRenderCount;
-    // TEMP PROBE (switch-bug diagnosis): follow every city3d source from the
-    // moment it is added to the moment it reports loaded, or errors.
-    map.on("sourcedata", (e) => {
-      const sourceId = (e as unknown as { sourceId?: string }).sourceId;
-      if (!sourceId || !sourceId.startsWith("city3d-")) return;
-      const ev = e as unknown as { isSourceLoaded?: boolean; dataType?: string; tile?: { tileID?: { key?: string } } };
-      console.log("[city3d] src", sourceId, "loaded=" + String(ev.isSourceLoaded), "type=" + String(ev.dataType), "tile=" + String(ev.tile?.tileID?.key ?? ""));
-    });
-    map.on("error", (e) => {
-      const ev = e as unknown as { sourceId?: string; error?: { message?: string; sourceId?: string } };
-      const sourceId = ev.sourceId ?? ev.error?.sourceId;
-      if (!sourceId || !String(sourceId).startsWith("city3d-")) return;
-      console.log("[city3d] src error", String(sourceId), String(ev.error?.message ?? ev.error));
-    });
     const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
@@ -921,19 +907,7 @@ export default function EmpireMap({
           // the mount resets the tile pipeline; the app puts the terrain back on
           // its own idle, and the next drop catches it again. Two seconds of
           // passes, then it stops whether or not the city has drawn.
-          if ((window as unknown as { __sourceReadd?: boolean }).__sourceReadd) {
-            // PROBE: recycle the city's building source once the mount has settled,
-            // instead of toggling the terrain.
-            window.setTimeout(() => {
-              if (!alive || !map) return;
-              try {
-                layers?.recycleCitySource(map, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
-                console.log("[city3d] source recycled", name);
-              } catch (error) {
-                console.log("[city3d] source recycle failed", name, String(error));
-              }
-            }, 4000);
-          } else {
+          {
             // A city rebuilt after another city's teardown never gets its geojson
             // sources served while the terrain surface is up: the sources are added
             // with their data and no tile is ever produced, so the city draws

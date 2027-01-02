@@ -787,32 +787,6 @@ function clearColosseum(map: MapLibreMap) {
   if (map.getLayer(modelLayer)) map.removeLayer(modelLayer);
 }
 
-/**
- * PROBE (switch-bug diagnosis): remove and re-add this city's building source,
- * with the layers that use it, once the mount has settled. The terrain toggle
- * proves the tile pipeline can be reset; this tries the same reset without
- * touching the terrain.
- */
-export function recycleCitySource(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
-  const suffix = `:${scene.name}`;
-  const sourceId = `city3d-buildings${suffix}`;
-  const style = map.getStyle();
-  const specs = style.layers
-    .filter((layer) => (layer as { source?: string }).source === sourceId)
-    .map((layer) => ({ layer, index: style.layers.findIndex((entry) => entry.id === layer.id) }));
-  if (!specs.length || !map.getSource(sourceId)) return;
-  for (const { layer } of specs) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
-  if (map.getSource(sourceId)) map.removeSource(sourceId);
-  map.addSource(sourceId, { type: "geojson", data: scene.buildings });
-  for (const { layer, index } of specs) {
-    const before = style.layers[index + 1]?.id;
-    if (before && map.getLayer(before)) map.addLayer(layer as unknown as Parameters<MapLibreMap["addLayer"]>[0], before);
-    else map.addLayer(layer as unknown as Parameters<MapLibreMap["addLayer"]>[0]);
-  }
-  setMonumentYear(map, scene.name, year);
-  void streetsVisible;
-}
-
 export function removeSceneLayers(map: MapLibreMap, name: string) {
   if (name === "Roma") clearColosseum(map);
   chronologicalFilterVersions.get(map)?.delete(name);
@@ -843,8 +817,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
-    // TEMP PROBE (switch-bug diagnosis): what the scene actually handed the style.
-    console.log("[city3d] add source", id(base), "features=" + (data?.features?.length ?? -1));
   };
   // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
@@ -1182,88 +1154,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   setMonumentYear(map, scene.name, year);
-  // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
-  // scene is built, and whether anything about it changes over the next seconds.
-  const probeSuffix = `:${scene.name}`;
-  const probeB = (tag: string) => {
-    const style = map.getStyle();
-    const srcKeys = Object.keys(style.sources).filter((key) => key.endsWith(probeSuffix));
-    const layerCount = style.layers.filter((layer) => layer.id.endsWith(probeSuffix)).length;
-    console.log("[city3d] probeB", tag, "sources=" + srcKeys.length, "layers=" + layerCount,
-      "styleLoaded=" + String(map.isStyleLoaded()), "loaded=" + String(map.loaded()),
-      "keys=" + srcKeys.join("|"));
-  };
-  // TEMP PROBE C: what keeps the style un-loaded. Every source with its loaded
-  // state, any layer pointing at a source that is no longer in the style, and
-  // the sprite/glyph state.
-  const probeC = () => {
-    const style = map.getStyle();
-    const sourceIds = Object.keys(style.sources);
-    const loadedMap = sourceIds.map((key) => key + "=" + String(map.isSourceLoaded(key))).join(",");
-    const dangling = style.layers
-      .filter((layer) => "source" in layer && layer.source && !sourceIds.includes(String(layer.source)))
-      .map((layer) => layer.id + "->" + String((layer as { source?: string }).source));
-    const stillCity = style.layers.filter((layer) => layer.id.includes("city3d")).length;
-    console.log("[city3d] probeC", "styleLoaded=" + String(map.isStyleLoaded()), "loaded=" + String(map.loaded()),
-      "sources=" + sourceIds.length, "loadedMap=" + loadedMap,
-      "dangling=" + dangling.length + (dangling.length ? ":" + dangling.join("|") : ""),
-      "city3dLayers=" + stillCity,
-      "sprite=" + String((style as { sprite?: unknown }).sprite ? "set" : "none"),
-      "glyphs=" + String((style as { glyphs?: unknown }).glyphs ? "set" : "none"));
-  };
-  // TEMP PROBE D: the new sources' caches, and whether removing and re-adding
-  // one layer bound to them arms the cache. Opt-in per page via window.__probeReadd.
-  const probeD = () => {
-    const styleCaches = (map as unknown as { style?: { sourceCaches?: Record<string, { used?: boolean; _sourceLoaded?: boolean; _tiles?: Record<string, unknown> }> } }).style?.sourceCaches ?? {};
-    const cacheKeys = Object.keys(styleCaches).filter((key) => key.endsWith(probeSuffix));
-    const info = cacheKeys.map((key) => key + "{used=" + String(styleCaches[key].used) + ",srcLoaded=" + String(styleCaches[key]._sourceLoaded) + ",tiles=" + Object.keys(styleCaches[key]._tiles ?? {}).length + "}").join(" ");
-    console.log("[city3d] probeD", "caches=" + cacheKeys.length, info);
-    if (!(window as unknown as { __probeReadd?: boolean }).__probeReadd) return;
-    const simId = "city3d-simulated" + probeSuffix;
-    const style = map.getStyle();
-    const index = style.layers.findIndex((layer) => layer.id === simId);
-    if (index < 0) { console.log("[city3d] probeD no sim layer", simId); return; }
-    const spec = style.layers[index] as unknown as Parameters<MapLibreMap["addLayer"]>[0];
-    const before = index + 1 < style.layers.length ? style.layers[index + 1].id : undefined;
-    map.removeLayer(simId);
-    map.addLayer(spec, before);
-    console.log("[city3d] probeD readded", simId, "before=" + String(before));
-    const buildingKey = "city3d-buildings" + probeSuffix;
-    window.setTimeout(() => {
-      const rendered = map.queryRenderedFeatures({ layers: [simId] }).length;
-      const source = map.getSource(buildingKey) as unknown as { _data?: { features?: Array<{ geometry?: { coordinates?: unknown }; properties?: Record<string, unknown> }> } } | undefined;
-      const features = source?._data?.features ?? [];
-      const first = features[0];
-      let coord: [number, number] | null = null;
-      const geometry = first?.geometry as unknown as { type?: string; coordinates?: unknown } | undefined;
-      if (geometry?.type === "Point") coord = geometry.coordinates as [number, number];
-      else if (Array.isArray(geometry?.coordinates)) {
-        const ring = (geometry?.coordinates as unknown[])[0];
-        if (Array.isArray(ring) && Array.isArray(ring[0])) coord = ring[0] as [number, number];
-      }
-      const point = coord ? map.project(coord) : null;
-      const at = point ? { x: Math.round(point.x), y: Math.round(point.y) } : null;
-      const hitAtPoint = point ? map.queryRenderedFeatures([point.x, point.y], { layers: [simId] }).length : -1;
-      const centre = map.project(map.getCenter());
-      console.log("[city3d] probeD after", "srcLoaded=" + String(map.isSourceLoaded(buildingKey)),
-        "rendered=" + rendered, "features=" + features.length,
-        "coord=" + (coord ? coord.join(",") : "none"),
-        "px=" + (at ? at.x + "," + at.y : "none"),
-        "canvas=" + map.getCanvas().clientWidth + "x" + map.getCanvas().clientHeight,
-        "centrePx=" + Math.round(centre.x) + "," + Math.round(centre.y),
-        "hitAtPx=" + hitAtPoint,
-        "color=" + String(map.getPaintProperty(simId, "fill-extrusion-color")),
-        "opacity=" + String(map.getPaintProperty(simId, "fill-extrusion-opacity")),
-        "height=" + String(map.getPaintProperty(simId, "fill-extrusion-height")),
-        "base=" + String(map.getPaintProperty(simId, "fill-extrusion-base")),
-        "visibility=" + String(map.getLayoutProperty(simId, "visibility")));
-    }, 3500);
-  };
-  probeB("now");
-  window.setTimeout(() => probeB("t+2s"), 2000);
-  window.setTimeout(() => probeB("t+6s"), 6000);
-  window.setTimeout(probeC, 6000);
-  window.setTimeout(probeD, 6500);
+
 }
 /** Floating map controls on the phone sit over the canvas: clear them when
  * deciding whether a label still has room. */
