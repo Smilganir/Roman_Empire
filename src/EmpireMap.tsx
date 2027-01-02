@@ -897,19 +897,6 @@ export default function EmpireMap({
           mounted.set(name, scene);
           syncMassing();
           setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
-          setTimeout(() => {
-            if (!alive || !map) return;
-            try {
-              const lid = `city3d-simulated:${name}`;
-              const elev = map!.queryTerrainElevation(scene.center);
-              const loaded = map!.isSourceLoaded("city-terrain-elevation");
-              if (map!.getLayer(lid)) {
-                map!.setPaintProperty(lid, "fill-extrusion-base", ["+", 40, ["coalesce", ["get", "base"], 0]] as never);
-                map!.setPaintProperty(lid, "fill-extrusion-height", ["+", 40, ["get", "height"]] as never);
-              }
-              console.log("LIFTPROBE", JSON.stringify({ name, elev, loaded, applied: 40 }));
-            } catch (e) { console.log("LIFTPROBE_FAIL", String(e)); }
-          }, 6000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
