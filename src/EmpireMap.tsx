@@ -610,6 +610,9 @@ export default function EmpireMap({
     map.easeTo({ center: target, zoom: Math.min(Math.max(map.getZoom() + 2.6, 6.4), 11), pitch: 0, bearing: 0, duration: 900 });
     map.once("moveend", () => {
       if (mapRef.current !== map) return;
+      // An animated event carries its title inside the animation panel; the
+      // map tooltip and card would only cover it.
+      if (eventAnimationKind(event)) return;
       const canvas = map.getCanvas().getBoundingClientRect();
       const p = map.project(target);
       hoverRefs.current.onHoverEvent([event], { x: canvas.left + p.x, y: canvas.top + p.y });
@@ -2167,7 +2170,9 @@ export default function EmpireMap({
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
         </span>
       </div>
-      {eventFocus && !active3D && eventAnimationKind(eventFocus) && <EventAnimation kind={eventAnimationKind(eventFocus)!} />}
+      {eventFocus && !active3D && eventAnimationKind(eventFocus) && (
+        <EventAnimation kind={eventAnimationKind(eventFocus)!} title={eventFocus.event} yearLabel={eventFocus.yearLabel} />
+      )}
     </div>
   );
 }

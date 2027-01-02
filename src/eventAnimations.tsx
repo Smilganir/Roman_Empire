@@ -18,6 +18,10 @@ const STYLE = `
   width: min(340px, calc(100vw - 24px)); padding: 8px 10px 6px; border-radius: 10px;
   background: rgba(248,242,230,.96); border: 1px solid #ddcfb4; box-shadow: 0 6px 18px rgba(60,45,25,.12); }
 .ev-anim svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(40,28,18,.25)); }
+.ev-anim-cap { display: flex; gap: 6px; align-items: baseline; margin: 0 0 4px; padding: 0 2px;
+  font-family: inherit; font-size: 11.5px; line-height: 1.3; color: #55452f; }
+.ev-anim-cap b { flex: none; color: #8c2f1e; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.ev-anim-cap span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ev-anim .ev-marcher { animation: ev-march 6s linear infinite; }
 .ev-anim .ev-marcher:nth-of-type(2) { animation-delay: -1.2s; }
 .ev-anim .ev-marcher:nth-of-type(3) { animation-delay: -2.4s; }
@@ -39,15 +43,30 @@ const STYLE = `
 .ev-anim .ev-flame.f3 { animation-delay: -.8s; }
 @keyframes ev-flicker { from { transform: scaleY(.82) scaleX(.95); opacity: .8; } to { transform: scaleY(1.08) scaleX(1.05); opacity: 1; } }
 @keyframes ev-glow { from { opacity: .55; } to { opacity: 1; } }
+/* While an animated event is open the panel carries the title, so the year's
+   event line above the map would only repeat it. */
+.map-viewport:has(.ev-anim) .year-context .event-title { display: none; }
 @media (prefers-reduced-motion: reduce) { .ev-anim * { animation: none !important; } }
 `;
 
-export default function EventAnimation({ kind }: { kind: EventAnimationKind }) {
+export default function EventAnimation({ kind, title, yearLabel }: {
+  kind: EventAnimationKind;
+  title?: string | null;
+  yearLabel?: string | null;
+}) {
+  // The animation replaces the map's event card, so the panel carries the title.
+  const caption = (
+    <p className="ev-anim-cap">
+      {yearLabel ? <b>{yearLabel}</b> : null}
+      {title ? <span>{title.replace(/\s+/g, " ").trim()}</span> : null}
+    </p>
+  );
   if (kind === "rubicon") {
     return (
-      <div className="ev-anim" aria-hidden="true">
+      <div className="ev-anim">
         <style>{STYLE}</style>
-        <svg viewBox="0 0 340 120">
+        {caption}
+        <svg viewBox="0 0 340 120" aria-hidden="true">
           <rect x="0" y="86" width="340" height="34" rx="6" fill="#d8c9a8" />
           <path d="M0 92 C 60 82, 110 100, 170 90 S 280 82, 340 92 L340 104 C 280 94, 220 112, 170 102 S 60 94, 0 104 Z" fill="#8fb6c9" />
           <path className="ev-river" d="M0 98 C 60 88, 110 106, 170 96 S 280 88, 340 98" fill="none" stroke="#eaf4f8" strokeWidth="2" />
@@ -69,9 +88,10 @@ export default function EventAnimation({ kind }: { kind: EventAnimationKind }) {
   }
   if (kind === "jerusalem") {
     return (
-      <div className="ev-anim" aria-hidden="true">
+      <div className="ev-anim">
         <style>{STYLE}</style>
-        <svg viewBox="0 0 340 180">
+        {caption}
+        <svg viewBox="0 0 340 180" aria-hidden="true">
           <rect x="10" y="120" width="320" height="56" rx="6" fill="#d8c9a8" />
           <rect x="26" y="96" width="34" height="28" fill="#e9dfc7" />
           <rect x="68" y="104" width="28" height="20" fill="#e2d6bb" />
@@ -95,9 +115,10 @@ export default function EventAnimation({ kind }: { kind: EventAnimationKind }) {
     );
   }
   return (
-    <div className="ev-anim" aria-hidden="true">
+    <div className="ev-anim">
       <style>{STYLE}</style>
-      <svg viewBox="0 0 340 190">
+      {caption}
+      <svg viewBox="0 0 340 190" aria-hidden="true">
         <defs>
           <linearGradient id="ev-cone" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#c3b195" />
