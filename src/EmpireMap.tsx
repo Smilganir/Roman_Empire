@@ -897,23 +897,6 @@ export default function EmpireMap({
           mounted.set(name, scene);
           syncMassing();
           setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
-          setTimeout(() => {
-            if (!alive || !map) return;
-            try {
-              const suffix = `:${name}`;
-              const style = map!.getStyle();
-              const rows = style.layers.filter((layer) => layer.id.endsWith(suffix)).map((layer) => {
-                const paint = (layer as unknown as { paint?: Record<string, unknown> }).paint ?? {};
-                const layout = (layer as unknown as { layout?: Record<string, unknown> }).layout ?? {};
-                const source = (layer as unknown as { source?: string }).source;
-                const src = source ? (style.sources as Record<string, { data?: { features?: unknown[] } }>)[source] : undefined;
-                const features = src?.data && Array.isArray(src.data.features) ? src.data.features.length : null;
-                return { id: layer.id, type: layer.type, vis: layout.visibility ?? "visible",
-                  h: paint["fill-extrusion-height"] ?? null, b: paint["fill-extrusion-base"] ?? null, features };
-              });
-              console.log("DIAG", JSON.stringify({ name, terrain: map!.getTerrain()?.source ?? null, zoom: +map!.getZoom().toFixed(2), rows }));
-            } catch (diagError) { console.log("DIAG_FAIL", String(diagError)); }
-          }, 7000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
