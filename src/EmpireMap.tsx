@@ -924,7 +924,7 @@ export default function EmpireMap({
           const terrainDropUntil = performance.now() + 2000;
           const dropTerrain = () => {
             if (!alive || performance.now() > terrainDropUntil) return;
-            if (map.getTerrain()) map.setTerrain(null);
+            if (map && map.getTerrain()) map.setTerrain(null);
             window.setTimeout(dropTerrain, 400);
           };
           window.setTimeout(dropTerrain, 200);
