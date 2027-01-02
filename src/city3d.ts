@@ -648,6 +648,15 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   }
   // Jerusalem's planting thins after the city fell: the trees marked with an end
   // year drop out from AD 70 on, so the hillside reads emptier over the ruins.
+  // A city in ruins has no streets running through it: the street lines were
+  // still drawn over the rubble after the city fell.
+  if (name === "Hierosolyma") {
+    const ruined = year >= (ruinedFrom.get(name) ?? Infinity);
+    for (const base of ["city3d-street-edge", "city3d-street-paving", "city3d-street-names"]) {
+      const id = sceneId(base, name);
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", ruined ? "none" : "visible");
+    }
+  }
   const treeLayer = sceneId("city3d-trees", name);
   if (name === "Hierosolyma" && map.getLayer(treeLayer)) {
     map.setFilter(treeLayer, (year >= 70 ? ["!=", ["get", "until"], 70] : null) as Parameters<MapLibreMap["setFilter"]>[1]);
@@ -785,6 +794,22 @@ const aqueductInferredFilter = (year: number): FilterSpecification => ["all",
 const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-fill", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
+/**
+ * The modern street network in the basemap. It has no business showing through
+ * an ancient city, and it was the grid Nir saw over the AD 70 ruins: the city
+ * layers draw the ruins, the basemap drew today's streets on top of them.
+ */
+const MODERN_ROAD_LAYERS = ["city-minor-roads-base", "city-major-roads-base"];
+const openCityCount = new WeakMap<MapLibreMap, number>();
+
+function shiftModernRoads(map: MapLibreMap, delta: number) {
+  const count = Math.max(0, (openCityCount.get(map) ?? 0) + delta);
+  openCityCount.set(map, count);
+  for (const id of MODERN_ROAD_LAYERS) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", count > 0 ? "none" : "visible");
+  }
+}
+
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
 }
@@ -840,6 +865,7 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
     // late harmless, and makes a reopen that follows it stick.
     requestJerusalemModel(map, 70, true);
   }
+  shiftModernRoads(map, -1);
   chronologicalFilterVersions.get(map)?.delete(name);
   labelSignatures.get(map)?.delete(name);
   // The lists above are the layers this file adds today. A layer added by a
@@ -866,6 +892,7 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
 
 export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
   const id = (base: string) => sceneId(base, scene.name);
+  shiftModernRoads(map, 1);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
   };
@@ -945,7 +972,12 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     addLayer({
       id: id("city3d-ruin-footprints"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 10.3,
       layout: { visibility: "none" },
-      paint: { "fill-extrusion-color": "#c0ab90", "fill-extrusion-height": 1.8, "fill-extrusion-opacity": 0.9 },
+      // Rubble, not paint: at 1.8 m the footprint field read as a flat cream
+      // patch at city zoom. The blocks now stand a few metres with the height
+      // the house had, so the ruins read as broken walls from above.
+      paint: { "fill-extrusion-color": "#bda88c",
+        "fill-extrusion-height": ["min", 6, ["+", 1.8, ["*", 0.08, ["coalesce", ["to-number", ["get", "height"]], 9]]]],
+        "fill-extrusion-opacity": 1 },
       filter: ["all", ["has", "until"], ["<=", ["get", "until"], 117]],
     });
   }
