@@ -900,6 +900,21 @@ export default function EmpireMap({
           setTimeout(() => {
             if (!alive || !map) return;
             try {
+              const bases = ["city3d-simulated", "city3d-buildings", "city3d-trees", "city3d-labels"];
+              const info = bases.map((base) => {
+                const lid = `${base}:${name}`;
+                const layer = map!.getLayer(lid);
+                return { base, layer: !!layer, vis: layer ? (map!.getLayoutProperty(lid, "visibility") ?? "visible") : null,
+                  h: layer ? map!.getPaintProperty(lid, "fill-extrusion-height") : null,
+                  b: layer ? map!.getPaintProperty(lid, "fill-extrusion-base") : null,
+                  feats: (() => { const src = map!.getSource(lid) as unknown as { serialize?: () => { data?: { features?: unknown[] } } }; const d = src?.serialize?.().data; return Array.isArray(d?.features) ? d!.features!.length : null; })() };
+              });
+              console.log("DIAG", JSON.stringify({ name, terrain: map!.getTerrain()?.source ?? null, elev: map!.queryTerrainElevation(scene.center), info }));
+            } catch (diagError) { console.log("DIAG_FAIL", String(diagError)); }
+          }, 7000);
+          setTimeout(() => {
+            if (!alive || !map) return;
+            try {
               const lid = `city3d-buildings:${name}`;
               const src = map.getSource(lid) as unknown as { serialize?: () => { data?: { features?: unknown[] } } };
               const data = src?.serialize?.().data;
