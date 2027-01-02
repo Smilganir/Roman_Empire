@@ -795,9 +795,21 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.removeLayer(id);
   }
+  // The lists above are the layers this file adds today. A layer added by a
+  // later change and left off them outlives its own teardown, and its source
+  // then refuses to be removed (a source in use throws), which aborts the rest
+  // of the teardown and leaves the city half built. Sweeping by the scene's own
+  // suffix makes the teardown complete whatever the lists say.
+  const suffix = `:${name}`;
+  for (const layer of map.getStyle().layers) {
+    if (layer.id.endsWith(suffix) && map.getLayer(layer.id)) map.removeLayer(layer.id);
+  }
   for (const base of sceneSourceIds) {
     const id = sceneId(base, name);
     if (map.getSource(id)) map.removeSource(id);
+  }
+  for (const id of Object.keys(map.getStyle().sources)) {
+    if (id.endsWith(suffix) && map.getSource(id)) map.removeSource(id);
   }
 }
 
