@@ -692,7 +692,6 @@ export default function EmpireMap({
       maxPitch: 65,
     });
     mapRef.current = map;
-    (window as any).__m = map; // TEMP verification hook
     const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
