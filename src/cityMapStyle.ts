@@ -43,6 +43,9 @@ function cityTerrainOffset(map: MapLibreMap, center: [number, number]): number {
 }
 
 function shiftMassing(map: MapLibreMap, id: string, offset: number): boolean {
+  // A scene that has just been torn down leaves its lift behind: drop it rather
+  // than ask the style about a layer that is gone, which throws inside the style.
+  if (!map.getLayer(id)) { massingLifts.delete(id); return false; }
   const height = map.getPaintProperty(id, "fill-extrusion-height") ?? 0;
   const base = map.getPaintProperty(id, "fill-extrusion-base") ?? 0;
   const previous = massingLifts.get(id);
@@ -75,6 +78,7 @@ function shiftMassing(map: MapLibreMap, id: string, offset: number): boolean {
 // extrusion bucket, so repeat the stored shift once the scene has settled.
 export function refreshCityMassing(map: MapLibreMap) {
   for (const [id, lift] of massingLifts) {
+    if (!map.getLayer(id)) { massingLifts.delete(id); continue; }
     map.setPaintProperty(id, "fill-extrusion-base", lift.base as never);
     map.setPaintProperty(id, "fill-extrusion-height", lift.height as never);
   }
