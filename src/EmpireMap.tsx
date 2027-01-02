@@ -901,17 +901,21 @@ export default function EmpireMap({
             if (!alive || !map) return;
             try {
               const lid = `city3d-simulated:${name}`;
-              const spec = map!.getStyle().layers.find((layer) => layer.id === lid) as unknown as { source?: string } | undefined;
-              const srcId = spec?.source;
-              const src = srcId ? (map!.getSource(srcId) as unknown as { serialize?: () => { data?: { features?: Array<{ geometry?: { coordinates?: unknown } }> } } }) : undefined;
-              const feats = src?.serialize?.().data?.features ?? [];
-              let g: unknown = feats[0]?.geometry?.coordinates;
-              while (Array.isArray(g) && Array.isArray(g[0])) g = g[0];
+              const srcId = `city3d-buildings:${name}`;
+              const src = map!.getSource(srcId) as unknown as { serialize?: () => { data?: unknown }, setData?: (data: unknown) => void };
+              const data = src?.serialize?.().data;
+              if (src?.setData && data) src.setData(data);
+              console.log("KICK", JSON.stringify({ name, kicked: !!(src?.setData && data) }));
+            } catch (e) { console.log("KICK_FAIL", String(e)); }
+          }, 3000);
+          setTimeout(() => {
+            if (!alive || !map) return;
+            try {
+              const lid = `city3d-simulated:${name}`;
               const rendered = (() => { try { return map!.queryRenderedFeatures({ layers: [lid] }).length; } catch { return -1; } })();
-              console.log("GEO", JSON.stringify({ name, srcId: srcId ?? null, count: feats.length, first: (g as [number, number]) ?? null,
-                centre: scene.center, rendered, zoom: +map!.getZoom().toFixed(2) }));
-            } catch (e) { console.log("GEO_FAIL", String(e)); }
-          }, 6000);
+              console.log("AFTER", JSON.stringify({ name, rendered }));
+            } catch (e) { console.log("AFTER_FAIL", String(e)); }
+          }, 7000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
