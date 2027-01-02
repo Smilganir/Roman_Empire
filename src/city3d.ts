@@ -814,6 +814,13 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
 }
 
 export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
+  // With the terrain surface up, a city rebuilt after another city's teardown
+  // leaves the map's tile pipeline unable to serve the new geojson sources: the
+  // sources are added with their data and no tile is ever produced, so the city
+  // draws nothing. Build the scene with the terrain down and restore it after,
+  // which is the same toggle that unsticks the pipeline when done by hand.
+  const terrainBeforeBuild = map.getTerrain();
+  if (terrainBeforeBuild) map.setTerrain(null);
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
@@ -1156,15 +1163,17 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   setMonumentYear(map, scene.name, year);
-  // With the terrain surface up, a city rebuilt after another city's teardown
-  // leaves the map's tile pipeline unable to serve the new geojson sources: the
-  // sources are added with their data and no tile is ever produced, so the city
-  // draws nothing. Cycling the terrain once the scene is in place forces the
-  // render and tile path to rebuild, and the new sources load normally.
-  const activeTerrain = map.getTerrain();
-  if (activeTerrain) {
-    map.setTerrain(null);
-    map.setTerrain(activeTerrain);
+  if (terrainBeforeBuild) {
+    map.setTerrain(terrainBeforeBuild);
+  } else {
+    // The app may re-apply the terrain after the scene is built: cycle it once
+    // it is there so the new sources get a fresh tile pipeline either way.
+    window.setTimeout(() => {
+      const lateTerrain = map.getTerrain();
+      if (!lateTerrain) return;
+      map.setTerrain(null);
+      map.setTerrain(lateTerrain);
+    }, 700);
   }
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
   // scene is built, and whether anything about it changes over the next seconds.
