@@ -607,12 +607,23 @@ export default function EmpireMap({
     hoverRefs.current.onDismissMapTip();
     monumentPopup.current?.remove();
     const target: [number, number] = [event.lon, event.lat];
-    map.easeTo({ center: target, zoom: Math.min(Math.max(map.getZoom() + 2.6, 6.4), 11), pitch: 0, bearing: 0, duration: 900 });
+    // An animated event is drawn on the terrain itself, so it opens closer.
+    const animKind = eventAnimationKind(event);
+    // Each scene needs its own scale: the Rubicon figures are small, while
+    // Vesuvius and Jerusalem span a summit and a city that must both be in view.
+    const ANIM_ZOOM: Record<string, number> = { rubicon: 9.6, vesuvius: 9.6, jerusalem: 10.2 };
+    // Jerusalem stops just under the 3D city zoom: the scene belongs on the map,
+    // not inside the city view that would take over at 10.4.
+    const ANIM_MAX: Record<string, number> = { rubicon: 11.5, vesuvius: 11.5, jerusalem: 10.2 };
+    const close = animKind
+      ? Math.min(Math.max(map.getZoom() + 4.8, ANIM_ZOOM[animKind] ?? 9.6), ANIM_MAX[animKind] ?? 11.5)
+      : null;
+    // On a phone the event card covers the lower part of the map, so an
+    // animated scene opens with its ground lifted above the card.
+    const lift: [number, number] = [0, close && mobileMap ? -90 : 0];
+    map.easeTo({ center: target, offset: lift, zoom: close ?? Math.min(Math.max(map.getZoom() + 2.6, 6.4), 11), pitch: 0, bearing: 0, duration: 900 });
     map.once("moveend", () => {
       if (mapRef.current !== map) return;
-      // An animated event carries its title inside the animation panel; the
-      // map tooltip and card would only cover it.
-      if (eventAnimationKind(event)) return;
       const canvas = map.getCanvas().getBoundingClientRect();
       const p = map.project(target);
       hoverRefs.current.onHoverEvent([event], { x: canvas.left + p.x, y: canvas.top + p.y });
@@ -2171,7 +2182,7 @@ export default function EmpireMap({
         </span>
       </div>
       {eventFocus && !active3D && eventAnimationKind(eventFocus) && (
-        <EventAnimation kind={eventAnimationKind(eventFocus)!} title={eventFocus.event} yearLabel={eventFocus.yearLabel} />
+        <EventAnimation map={mapRef.current} event={eventFocus} />
       )}
     </div>
   );
