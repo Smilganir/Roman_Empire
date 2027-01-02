@@ -897,6 +897,26 @@ export default function EmpireMap({
           mounted.set(name, scene);
           syncMassing();
           setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
+          setTimeout(() => {
+            if (!alive || !map) return;
+            try {
+              const lid = `city3d-simulated:${name}`;
+              const srcId = `city3d-buildings:${name}`;
+              const src = map!.getSource(srcId) as unknown as { serialize?: () => { data?: { features?: unknown[] } }, setData?: (d: unknown) => void };
+              const data = src?.serialize?.().data;
+              const before = { loaded: map!.isSourceLoaded(srcId), rendered: (() => { try { return map!.queryRenderedFeatures({ layers: [lid] }).length; } catch { return -1; } })(), feats: data?.features?.length ?? null };
+              if (src?.setData && data) { src.setData({ type: "FeatureCollection", features: [] }); src.setData(data); }
+              console.log("RESET", JSON.stringify({ name, before, reset: !!(src?.setData && data) }));
+            } catch (e) { console.log("RESET_FAIL", String(e)); }
+          }, 3000);
+          setTimeout(() => {
+            if (!alive || !map) return;
+            try {
+              const lid = `city3d-simulated:${name}`;
+              const srcId = `city3d-buildings:${name}`;
+              console.log("AFTERRESET", JSON.stringify({ name, loaded: map!.isSourceLoaded(srcId), rendered: (() => { try { return map!.queryRenderedFeatures({ layers: [lid] }).length; } catch { return -1; } })() }));
+            } catch (e) { console.log("AFTERRESET_FAIL", String(e)); }
+          }, 9000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
