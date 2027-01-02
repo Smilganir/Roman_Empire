@@ -1185,10 +1185,36 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "sprite=" + String((style as { sprite?: unknown }).sprite ? "set" : "none"),
       "glyphs=" + String((style as { glyphs?: unknown }).glyphs ? "set" : "none"));
   };
+  // TEMP PROBE D: the new sources' caches, and whether removing and re-adding
+  // one layer bound to them arms the cache. Opt-in per page via window.__probeReadd.
+  const probeD = () => {
+    const styleCaches = (map as unknown as { style?: { sourceCaches?: Record<string, { used?: boolean; _sourceLoaded?: boolean; _tiles?: Record<string, unknown> }> } }).style?.sourceCaches ?? {};
+    const cacheKeys = Object.keys(styleCaches).filter((key) => key.endsWith(probeSuffix));
+    const info = cacheKeys.map((key) => key + "{used=" + String(styleCaches[key].used) + ",srcLoaded=" + String(styleCaches[key]._sourceLoaded) + ",tiles=" + Object.keys(styleCaches[key]._tiles ?? {}).length + "}").join(" ");
+    console.log("[city3d] probeD", "caches=" + cacheKeys.length, info);
+    if (!(window as unknown as { __probeReadd?: boolean }).__probeReadd) return;
+    const simId = "city3d-simulated" + probeSuffix;
+    const style = map.getStyle();
+    const index = style.layers.findIndex((layer) => layer.id === simId);
+    if (index < 0) { console.log("[city3d] probeD no sim layer", simId); return; }
+    const spec = style.layers[index] as unknown as Parameters<MapLibreMap["addLayer"]>[0];
+    const before = index + 1 < style.layers.length ? style.layers[index + 1].id : undefined;
+    map.removeLayer(simId);
+    map.addLayer(spec, before);
+    console.log("[city3d] probeD readded", simId, "before=" + String(before));
+    const buildingKey = "city3d-buildings" + probeSuffix;
+    window.setTimeout(() => {
+      const afterCaches = (map as unknown as { style?: { sourceCaches?: Record<string, { _tiles?: Record<string, unknown> }> } }).style?.sourceCaches ?? {};
+      const tiles = afterCaches[buildingKey] ? Object.keys(afterCaches[buildingKey]._tiles ?? {}).length : -1;
+      const rendered = map.queryRenderedFeatures({ layers: [simId] }).length;
+      console.log("[city3d] probeD after", "tiles=" + tiles, "srcLoaded=" + String(map.isSourceLoaded(buildingKey)), "rendered=" + rendered);
+    }, 3500);
+  };
   probeB("now");
   window.setTimeout(() => probeB("t+2s"), 2000);
   window.setTimeout(() => probeB("t+6s"), 6000);
   window.setTimeout(probeC, 6000);
+  window.setTimeout(probeD, 6500);
 }
 /** Floating map controls on the phone sit over the canvas: clear them when
  * deciding whether a label still has room. */
