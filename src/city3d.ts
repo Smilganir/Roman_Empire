@@ -787,6 +787,32 @@ function clearColosseum(map: MapLibreMap) {
   if (map.getLayer(modelLayer)) map.removeLayer(modelLayer);
 }
 
+/**
+ * PROBE (switch-bug diagnosis): remove and re-add this city's building source,
+ * with the layers that use it, once the mount has settled. The terrain toggle
+ * proves the tile pipeline can be reset; this tries the same reset without
+ * touching the terrain.
+ */
+export function recycleCitySource(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
+  const suffix = `:${scene.name}`;
+  const sourceId = `city3d-buildings${suffix}`;
+  const style = map.getStyle();
+  const specs = style.layers
+    .filter((layer) => (layer as { source?: string }).source === sourceId)
+    .map((layer) => ({ layer, index: style.layers.findIndex((entry) => entry.id === layer.id) }));
+  if (!specs.length || !map.getSource(sourceId)) return;
+  for (const { layer } of specs) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+  if (map.getSource(sourceId)) map.removeSource(sourceId);
+  map.addSource(sourceId, { type: "geojson", data: scene.buildings });
+  for (const { layer, index } of specs) {
+    const before = style.layers[index + 1]?.id;
+    if (before && map.getLayer(before)) map.addLayer(layer as unknown as Parameters<MapLibreMap["addLayer"]>[0], before);
+    else map.addLayer(layer as unknown as Parameters<MapLibreMap["addLayer"]>[0]);
+  }
+  setMonumentYear(map, scene.name, year);
+  void streetsVisible;
+}
+
 export function removeSceneLayers(map: MapLibreMap, name: string) {
   if (name === "Roma") clearColosseum(map);
   chronologicalFilterVersions.get(map)?.delete(name);

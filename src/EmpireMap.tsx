@@ -921,17 +921,22 @@ export default function EmpireMap({
           // the mount resets the tile pipeline; the app puts the terrain back on
           // its own idle, and the next drop catches it again. Two seconds of
           // passes, then it stops whether or not the city has drawn.
-          const terrainDropUntil = performance.now() + 20000;
-          const citySource = "city3d-buildings:" + name;
-          const dropTerrain = () => {
-            if (!alive || !map || performance.now() > terrainDropUntil) return;
-            let hasTiles = false;
-            try { hasTiles = map.querySourceFeatures(citySource).length > 0; } catch { hasTiles = false; }
-            if (hasTiles) return;
-            if (map.getTerrain()) map.setTerrain(null);
-            window.setTimeout(dropTerrain, 1000);
-          };
-          window.setTimeout(dropTerrain, 1000);
+          if ((window as unknown as { __sourceReadd?: boolean }).__sourceReadd) {
+            // PROBE: recycle the city's building source once the mount has settled,
+            // instead of toggling the terrain.
+            window.setTimeout(() => {
+              if (!alive || !map) return;
+              try {
+                layers?.recycleCitySource(map, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+                console.log("[city3d] source recycled", name);
+              } catch (error) {
+                console.log("[city3d] source recycle failed", name, String(error));
+              }
+            }, 4000);
+          } else {
+            terrainDropPending = true;
+            terrainDropTries = 0;
+          }
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
@@ -988,6 +993,12 @@ export default function EmpireMap({
     // The massing sits on the terrain surface only if it is raised to it; keep the
     // shift in step with the DEM as tiles refine, and drop it when terrain goes off.
     let massingIdleBound = false;
+    // A city rebuilt after another city's teardown never gets its geojson sources
+    // served while the terrain surface is up, so the city draws nothing. Dropping
+    // the terrain for an idle pass resets the tile pipeline; the app restores it.
+    let terrainDropPending = false;
+    let terrainDropTries = 0;
+    let terrainRestoreSkip = false;
     const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
       const walk = (coordinates: unknown) => {
@@ -1039,6 +1050,7 @@ export default function EmpireMap({
     };
     const applyCityTerrain = () => {
       if (!alive || !sceneVisible.current) return;
+      if (terrainRestoreSkip) { terrainRestoreSkip = false; return; }
       const entry = nearestScene();
       if (!entry) return;
       const [name, scene] = entry;
@@ -1075,7 +1087,15 @@ export default function EmpireMap({
         if (use3D) {
           if (!massingIdleBound) {
             massingIdleBound = true;
-            map.on("idle", applyCityTerrain);
+            map.on("idle", () => {
+              if (terrainDropPending && map.getTerrain() && terrainDropTries < 6) {
+                terrainDropTries += 1;
+                terrainRestoreSkip = true;
+                map.setTerrain(null);
+                return;
+              }
+              applyCityTerrain();
+            });
             // The DEM reads 0 until its tiles arrive, so follow the terrain source.
             map.on("sourcedata", (event: { sourceId?: string }) => {
               if (event.sourceId === "city-terrain-elevation") applyCityTerrain();
