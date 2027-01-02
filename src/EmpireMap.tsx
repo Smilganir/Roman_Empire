@@ -15,6 +15,7 @@ import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
+import EventAnimation, { eventAnimationKind } from "./eventAnimations";
 
 // Load timings for the city scene, kept in memory so a slow city can be profiled
 // from the page itself: window.__cityTimings[name] = { select, load, mount, ready }.
@@ -2166,6 +2167,7 @@ export default function EmpireMap({
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
         </span>
       </div>
+      {eventFocus && !active3D && eventAnimationKind(eventFocus) && <EventAnimation kind={eventAnimationKind(eventFocus)!} />}
     </div>
   );
 }
