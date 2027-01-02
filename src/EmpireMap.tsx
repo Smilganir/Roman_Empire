@@ -696,6 +696,10 @@ export default function EmpireMap({
     // sources, camera) instead of guessing from screenshots while the
     // city-switch draw bug is open. Preview branch only - never production.
     (window as unknown as { __map?: unknown }).__map = map;
+    // TEMP PROBE A (switch-bug diagnosis): is the map still painting at all?
+    let probeRenderCount = 0;
+    map.on("render", () => { probeRenderCount += 1; });
+    (window as unknown as { __renders?: () => number }).__renders = () => probeRenderCount;
     // TEMP PROBE (switch-bug diagnosis): follow every city3d source from the
     // moment it is added to the moment it reports loaded, or errors.
     map.on("sourcedata", (e) => {

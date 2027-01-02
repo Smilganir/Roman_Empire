@@ -1156,6 +1156,20 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   setMonumentYear(map, scene.name, year);
+  // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
+  // scene is built, and whether anything about it changes over the next seconds.
+  const probeSuffix = `:${scene.name}`;
+  const probeB = (tag: string) => {
+    const style = map.getStyle();
+    const srcKeys = Object.keys(style.sources).filter((key) => key.endsWith(probeSuffix));
+    const layerCount = style.layers.filter((layer) => layer.id.endsWith(probeSuffix)).length;
+    console.log("[city3d] probeB", tag, "sources=" + srcKeys.length, "layers=" + layerCount,
+      "styleLoaded=" + String(map.isStyleLoaded()), "loaded=" + String(map.loaded()),
+      "keys=" + srcKeys.join("|"));
+  };
+  probeB("now");
+  window.setTimeout(() => probeB("t+2s"), 2000);
+  window.setTimeout(() => probeB("t+6s"), 6000);
 }
 /** Floating map controls on the phone sit over the canvas: clear them when
  * deciding whether a label still has room. */
