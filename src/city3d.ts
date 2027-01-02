@@ -731,7 +731,10 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
         .then(({ syncJerusalemModel }) => syncJerusalemModel(map, year))
         .catch(() => {
           if (attempt > 0) { window.setTimeout(() => load(attempt - 1), 1200); return; }
-          void import("./jerusalem/jerusalem3d").then(({ announceModelStatus }) => announceModelStatus("failed")).catch(() => {});
+          // The failed status has to come from here: when the chunk itself is
+          // what failed, importing it to announce the failure fails too, and the
+          // notice never reached the screen. Same event the layer announces.
+          window.dispatchEvent(new CustomEvent("jerusalem-model-status", { detail: "failed" }));
         });
     };
     load(1);
