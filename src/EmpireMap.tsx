@@ -921,13 +921,13 @@ export default function EmpireMap({
           // the mount resets the tile pipeline; the app puts the terrain back on
           // its own idle, and the next drop catches it again. Two seconds of
           // passes, then it stops whether or not the city has drawn.
-          const terrainDropUntil = performance.now() + 2000;
+          const terrainDropUntil = performance.now() + 5000;
           const dropTerrain = () => {
             if (!alive || performance.now() > terrainDropUntil) return;
             if (map && map.getTerrain()) map.setTerrain(null);
             window.setTimeout(dropTerrain, 400);
           };
-          window.setTimeout(dropTerrain, 200);
+          window.setTimeout(dropTerrain, 800);
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
