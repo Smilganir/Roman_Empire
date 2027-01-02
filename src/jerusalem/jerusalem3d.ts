@@ -190,7 +190,10 @@ function showBothFaces(scene: THREE.Scene) {
  * straight edge across the map. Fade its outer ring to nothing so the sand gives
  * way to the map instead of stopping at a line.
  */
-const FADE_METRES = 150;
+const FADE_METRES = 240;
+/** Terrain mesh name, and the map's own ground colour sampled under the city. */
+const TERRAIN_NAME = "Terrain";
+const MAP_GROUND = new THREE.Color(0xaa9778);
 
 function fadeTerrainEdge(scene: THREE.Scene) {
   scene.traverse((object: THREE.Object3D) => {
@@ -248,9 +251,16 @@ function tintToPalette(scene: THREE.Scene) {
     const attribute = geometry?.getAttribute?.("color") as THREE.BufferAttribute | undefined;
     if (attribute && !retintedAttributes.has(attribute)) {
       const color = new THREE.Color();
+      const terrain = mesh.name === TERRAIN_NAME;
       for (let i = 0; i < attribute.count; i++) {
         color.fromBufferAttribute(attribute as THREE.BufferAttribute, i);
-        retint(color, STONE_HUE);
+        if (terrain) {
+          // The stone retint washed the ground pale, which is what made the patch
+          // read as a lighter plateau inside the map. Keep the model's own ground
+          // variation, bring it down onto the map's colour and off the stone hue.
+          color.lerp(MAP_GROUND, 0.45);
+          color.multiplyScalar(0.74);
+        } else retint(color, STONE_HUE);
         attribute.setXYZ(i, color.r, color.g, color.b);
       }
       attribute.needsUpdate = true;
