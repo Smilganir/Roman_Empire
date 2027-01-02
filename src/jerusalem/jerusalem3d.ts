@@ -332,6 +332,8 @@ class JerusalemModelLayer implements CustomLayerInterface {
   private broken = false;
   private shadowFrames = 3;
   private announced = false;
+  private overlay: HTMLDivElement | null = null;
+  private labelNodes: { el: HTMLSpanElement; position: THREE.Vector3; from: number; until: number }[] = [];
 
   constructor(private readonly map: MapLibreMap, year: number) {
     this.year = year;
@@ -379,6 +381,78 @@ class JerusalemModelLayer implements CustomLayerInterface {
       .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
     this.startedAt = performance.now() / 1000;
+    this.buildLabels();
+  }
+
+  /**
+   * One element per label, positioned every frame from the model's camera. A
+   * label is placed at its structure's own ground point, lifted by the height of
+   * the thing it names, so it stays on the building through pitch and zoom.
+   */
+  private buildLabels() {
+    const model = this.model;
+    const parent = this.map.getCanvas().parentElement;
+    if (!model || !parent) return;
+    const overlay = document.createElement("div");
+    overlay.className = "jerusalem-model-labels";
+    overlay.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2";
+    parent.appendChild(overlay);
+    this.overlay = overlay;
+    for (const label of modelLabels.get(this.map) ?? []) {
+      // toMeters works in the map's own frame, north positive; the model's z
+      // runs south, so the label has to cross over with it.
+      const [x, north] = model.toMeters(label.lng, label.lat);
+      const z = -north;
+      const y = model.heightAt(x, z) + (label.h ?? 0);
+      const el = document.createElement("span");
+      el.textContent = label.name;
+      el.style.cssText = "position:absolute;left:0;top:0;display:none;white-space:nowrap;"
+        + "font:600 11px/1.25 'Source Sans 3',system-ui,sans-serif;color:#2b2118;"
+        + "text-shadow:0 0 3px rgba(255,255,255,.9),0 1px 2px rgba(255,255,255,.75);padding:0 2px";
+      overlay.appendChild(el);
+      this.labelNodes.push({ el, position: new THREE.Vector3(x, y, z), from: label.from ?? -Infinity, until: label.until ?? Infinity });
+    }
+  }
+
+  private placeLabels() {
+    const overlay = this.overlay;
+    if (!overlay) return;
+    const canvas = this.map.getCanvas();
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const point = new THREE.Vector3();
+    // Taller structures first: when two labels land on the same few pixels the
+    // one naming the bigger thing keeps the space, as a map would do.
+    const order = [...this.labelNodes].sort((a, b) => b.position.y - a.position.y);
+    const taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    for (const node of order) {
+      if (this.year < node.from || this.year > node.until) {
+        node.el.style.display = "none";
+        continue;
+      }
+      point.copy(node.position).project(this.camera);
+      if (point.z > 1 || point.x < -1.1 || point.x > 1.1 || point.y < -1.1 || point.y > 1.1) {
+        node.el.style.display = "none";
+        continue;
+      }
+      const x = (point.x * 0.5 + 0.5) * width;
+      const y = (-point.y * 0.5 + 0.5) * height;
+      const halfWidth = (node.el.textContent ?? "").length * 3.1 + 3;
+      // A label half off the canvas reads as a cut word; drop it instead.
+      if (x < halfWidth || x > width - halfWidth || y < 14 || y > height - 2) {
+        node.el.style.display = "none";
+        continue;
+      }
+      const box = { x0: x - halfWidth, x1: x + halfWidth, y0: y - 13, y1: y + 1 };
+      const clash = taken.some(other => box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0);
+      if (clash) {
+        node.el.style.display = "none";
+        continue;
+      }
+      taken.push(box);
+      node.el.style.display = "block";
+      node.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    }
   }
 
   render(_gl: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
@@ -404,6 +478,7 @@ class JerusalemModelLayer implements CustomLayerInterface {
       this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
       renderer.resetState();
       renderer.render(model.scene, this.camera);
+      this.placeLabels();
       // Visible to the preview checks: what the model actually costs per frame.
       const lights: Record<string, unknown>[] = [];
       model.scene.traverse((object: THREE.Object3D) => {
@@ -435,6 +510,9 @@ class JerusalemModelLayer implements CustomLayerInterface {
   }
 
   onRemove() {
+    this.overlay?.remove();
+    this.overlay = null;
+    this.labelNodes = [];
     const model = this.model;
     try {
       this.dispose(model);
@@ -468,6 +546,27 @@ const state = new WeakMap<MapLibreMap, { year: number; layer: JerusalemModelLaye
 
 /** Label layers whose type the model needs out of the way, and how much smaller. */
 const LABEL_BASES = ["city3d-labels", "city3d-labels-clamped", "city3d-gate-labels"];
+
+/**
+ * The city's labels, handed over by the scene that owns them. Over the model a
+ * label has to sit on the thing it names, not on the flat map under it, so each
+ * one is projected from the model's own camera at the height of its structure.
+ */
+export interface ModelLabel {
+  name: string;
+  lng: number;
+  lat: number;
+  /** The height the label names, in metres above the ground under it. */
+  h: number;
+  from?: number;
+  until?: number;
+}
+
+const modelLabels = new WeakMap<MapLibreMap, ModelLabel[]>();
+
+export function setModelLabels(map: MapLibreMap, labels: ModelLabel[]) {
+  modelLabels.set(map, labels);
+}
 const LABEL_SCALE = 0.62;
 const labelSizes = new WeakMap<MapLibreMap, globalThis.Map<string, unknown>>();
 
@@ -492,6 +591,7 @@ function scaleAppLabels(map: MapLibreMap, smaller: boolean) {
       map.setLayoutProperty(id, "text-size", saved.get(id) as never);
       saved.delete(id);
     }
+    map.setLayoutProperty(id, "visibility", smaller ? "none" : "visible");
   }
 }
 
