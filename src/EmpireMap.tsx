@@ -897,6 +897,24 @@ export default function EmpireMap({
           mounted.set(name, scene);
           syncMassing();
           setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
+          setTimeout(() => {
+            if (!alive || !map) return;
+            try {
+              const lid = `city3d-simulated:${name}`;
+              const src = map!.getSource(lid) as unknown as { serialize?: () => { data?: { features?: Array<{ geometry?: { coordinates?: unknown } }> } } };
+              const feats = src?.serialize?.().data?.features ?? [];
+              const geom = feats[0]?.geometry?.coordinates as unknown;
+              const firstPoint = (() => {
+                let g: unknown = geom;
+                while (Array.isArray(g) && Array.isArray(g[0])) g = g[0];
+                return g as [number, number] | undefined;
+              })();
+              const b = map!.getBounds();
+              console.log("GEO", JSON.stringify({ name, centre: scene.center, count: feats.length, first: firstPoint ?? null,
+                camCentre: [ +map!.getCenter().lng.toFixed(4), +map!.getCenter().lat.toFixed(4) ],
+                camBounds: [ +b.getWest().toFixed(3), +b.getSouth().toFixed(3), +b.getEast().toFixed(3), +b.getNorth().toFixed(3) ] }));
+            } catch (e) { console.log("GEO_FAIL", String(e)); }
+          }, 6000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
