@@ -2,19 +2,21 @@ import type { MapEvent } from "./types";
 
 // Short illustrative animations that play when an event pin is opened.
 // Keyed by the event's year so the event data needs no extra field.
-export type EventAnimationKind = "rubicon" | "vesuvius";
+export type EventAnimationKind = "rubicon" | "vesuvius" | "jerusalem";
 
 export function eventAnimationKind(event: MapEvent | null): EventAnimationKind | null {
   if (!event || event.eventYear == null) return null;
   const text = event.event.toLowerCase();
   if (event.eventYear === -49 && text.includes("rubicon")) return "rubicon";
   if (event.eventYear === 79 && (text.includes("vesuvius") || text.includes("pompeii"))) return "vesuvius";
+  if (event.eventYear === 70 && text.includes("jerusalem")) return "jerusalem";
   return null;
 }
 
 const STYLE = `
 .ev-anim { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 6; pointer-events: none;
-  width: min(340px, calc(100vw - 24px)); }
+  width: min(340px, calc(100vw - 24px)); padding: 8px 10px 6px; border-radius: 10px;
+  background: rgba(248,242,230,.96); border: 1px solid #ddcfb4; box-shadow: 0 6px 18px rgba(60,45,25,.12); }
 .ev-anim svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(40,28,18,.25)); }
 .ev-anim .ev-marcher { animation: ev-march 6s linear infinite; }
 .ev-anim .ev-marcher:nth-of-type(2) { animation-delay: -1.2s; }
@@ -32,6 +34,10 @@ const STYLE = `
 .ev-anim .ev-lava { stroke-dasharray: 60 140; animation: ev-lava 3.4s linear infinite; }
 @keyframes ev-lava { from { stroke-dashoffset: 200; } to { stroke-dashoffset: 0; } }
 .ev-anim .ev-glow { animation: ev-glow 1.8s ease-in-out infinite alternate; }
+.ev-anim .ev-flame { transform-origin: 50% 100%; animation: ev-flicker 1.1s ease-in-out infinite alternate; }
+.ev-anim .ev-flame.f2 { animation-delay: -.4s; }
+.ev-anim .ev-flame.f3 { animation-delay: -.8s; }
+@keyframes ev-flicker { from { transform: scaleY(.82) scaleX(.95); opacity: .8; } to { transform: scaleY(1.08) scaleX(1.05); opacity: 1; } }
 @keyframes ev-glow { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ev-anim * { animation: none !important; } }
 `;
@@ -61,16 +67,55 @@ export default function EventAnimation({ kind }: { kind: EventAnimationKind }) {
       </div>
     );
   }
+  if (kind === "jerusalem") {
+    return (
+      <div className="ev-anim" aria-hidden="true">
+        <style>{STYLE}</style>
+        <svg viewBox="0 0 340 180">
+          <rect x="10" y="120" width="320" height="56" rx="6" fill="#d8c9a8" />
+          <rect x="26" y="96" width="34" height="28" fill="#e9dfc7" />
+          <rect x="68" y="104" width="28" height="20" fill="#e2d6bb" />
+          <rect x="244" y="100" width="32" height="24" fill="#e2d6bb" />
+          <rect x="284" y="92" width="30" height="32" fill="#e9dfc7" />
+          <rect x="140" y="52" width="60" height="72" fill="#f2ead6" stroke="#c9b98e" strokeWidth="2" />
+          {[0, 1, 2, 3, 4].map(i => (
+            <rect key={i} x={145 + i * 12} y="62" width="4" height="60" fill="#ddcfae" />
+          ))}
+          <path d="M136 40 L204 40 L170 22 Z" fill="#e0c471" stroke="#c9a94f" strokeWidth="1.5" />
+          <rect x="136" y="40" width="68" height="8" fill="#e6cd86" />
+          <ellipse className="ev-flame" cx="170" cy="112" rx="22" ry="26" fill="#f08a2c" opacity=".85" />
+          <ellipse className="ev-flame f2" cx="86" cy="116" rx="14" ry="18" fill="#e2541c" opacity=".8" />
+          <ellipse className="ev-flame f3" cx="262" cy="114" rx="16" ry="20" fill="#f08a2c" opacity=".8" />
+          <ellipse className="ev-flame" cx="42" cy="118" rx="10" ry="14" fill="#e2541c" opacity=".75" />
+          {[0, 1, 2, 3, 4, 5].map(i => (
+            <circle key={i} className={`ev-smoke s${(i % 4) + 1}`} cx={50 + i * 48} cy="44" r="16" fill="#6f655c" />
+          ))}
+        </svg>
+      </div>
+    );
+  }
   return (
     <div className="ev-anim" aria-hidden="true">
       <style>{STYLE}</style>
-      <svg viewBox="0 0 340 220">
-        <path d="M20 210 L150 70 L230 70 L330 210 Z" fill="#8c7a63" />
-        <ellipse cx="190" cy="70" rx="44" ry="12" fill="#5c4a38" />
-        <ellipse className="ev-glow" cx="190" cy="68" rx="30" ry="9" fill="#f08a2c" />
-        <path className="ev-lava" d="M196 78 C 210 120, 230 140, 246 190" fill="none" stroke="#e2541c" strokeWidth="7" strokeLinecap="round" />
+      <svg viewBox="0 0 340 190">
+        <defs>
+          <linearGradient id="ev-cone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#c3b195" />
+            <stop offset="1" stopColor="#9d8a70" />
+          </linearGradient>
+          <linearGradient id="ev-cone-shade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#a08d72" />
+            <stop offset="1" stopColor="#7d6a52" />
+          </linearGradient>
+        </defs>
+        <path d="M24 178 L136 58 L204 58 L316 178 Z" fill="url(#ev-cone)" />
+        <path d="M170 58 L204 58 L316 178 L170 178 Z" fill="url(#ev-cone-shade)" />
+        <ellipse cx="170" cy="58" rx="34" ry="9" fill="#5a4835" />
+        <ellipse className="ev-glow" cx="170" cy="57" rx="22" ry="6" fill="#f6a24a" />
+        <path className="ev-lava" d="M176 64 C 186 96, 196 122, 206 168" fill="none" stroke="#e2541c" strokeWidth="6" strokeLinecap="round" />
+        <path className="ev-lava" d="M164 64 C 152 98, 146 126, 140 168" fill="none" stroke="#d24a18" strokeWidth="4" strokeLinecap="round" />
         {[0, 1, 2, 3].map(i => (
-          <circle key={i} className={`ev-smoke s${i + 1}`} cx={176 + (i % 2) * 26} cy="58" r="18" fill="#6f655c" />
+          <circle key={i} className={`ev-smoke s${i + 1}`} cx={158 + (i % 2) * 24} cy="48" r="17" fill="#8b8078" />
         ))}
       </svg>
     </div>
