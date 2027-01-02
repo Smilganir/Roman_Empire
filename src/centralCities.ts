@@ -13,6 +13,8 @@ type Venue = { id: string; alternate?: Venue; caption: string; text: string; zoo
 type Pilot = { venue?: Venue; center: [number, number]; zoom: number; bearing: number; compact?: { center?: [number, number]; zoom: number; bearing?: number }; stories: Story[] };
 const captions: Readonly<Record<string,string>> = {
   "alex-pharos":"The Ptolemaic lighthouse still guarded Roman Alexandria. This is a schematic tower on today’s shoreline.",
+  "alex-heptastadion":"The causeway joined Pharos to the mainland. Its line is approximate: the ancient mole has silted into the modern peninsula.",
+  "alex-serapeum":"The sanctuary on Rhakotis hill. The precinct here is schematic; the standing pillar is a late Roman addition and is not shown.",
   "antioch-porticoes":"The Roman street had narrow porticoes and shops. This short segment shows the corridor, not its exact footprint.",
   "carthage-byrsa":"Augustan fills supported a forum terrace. The later basilica is not shown.",
   "corinth-peirene":"Six openings fronted older Greek water chambers. The drawing omits later apses and columns.",
@@ -36,10 +38,10 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
     // The phone camera sits just south of the Acropolis so the hill fills the
     // frame and the Agora stays in the upper half.
     : name === "Athenae" ? {center:[23.7257,37.9708] as [number,number],zoom:15.60}
-    // Alexandria: the same fit shows a uniform block carpet with no label in
-    // frame, so the phone camera sits on the Serapeum site at the south-west of
-    // the drawn city, the one monument the sources place here.
-    : name === "Alexandria (Aegyptus)" ? {center:[29.8975,31.1840] as [number,number],zoom:14.60}
+    // Alexandria: a straight fit showed a block carpet with nothing in frame. The
+    // phone camera now holds the shore, so the Great Harbour, the Pharos and the
+    // Caesareum read together instead of inland blocks.
+    : name === "Alexandria (Aegyptus)" ? {center:[29.893,31.200] as [number,number],zoom:13.75,bearing:-16}
     // Capua and Pompeii: the outline fit leaves the drawn city as a small patch
     // in a pale field, so both get a camera on the city itself.
     : name === "Capua" ? {center:[14.2515,41.0848] as [number,number],zoom:14.60}
@@ -47,7 +49,7 @@ const extended = (name: string, center: [number, number], zoom: number, compactZ
     // Corinth: the outline fit ran the block carpet off every edge, so the phone
     // camera frames the whole drawn city, monuments included, with the
     // Acrocorinth ridge filling the foreground.
-    : name === "Corinthia" ? {center:[22.8752,37.8938] as [number,number],zoom:14.30}
+    : name === "Corinthia" ? {center:[22.8795,37.9058] as [number,number],zoom:14.95}
     : {zoom:compactZoom};
   return { center, zoom, bearing, compact,
     venue:{id:venueEntry.id,alternate,caption,text:captions[anchor] ?? venueEntry.dateNote,zoom:venueZoom,narrowZoom:venueZoom-.45,bearing:venueBearing},
@@ -70,7 +72,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   "Antiochia (Syria)":extended("Antiochia (Syria)",[36.1749,36.2060],15.23,14.66,27,
     "antioch-porticoes","See the street",17.54,intro("Antioch lay between the Orontes and the steep slopes of Mount Silpius. The later monumental boulevard and its exact ancient road alignment are not reconstructed.","https://topostext.org/place/362362PAnt"),46),
   Carthago:{...extended("Carthago",[10.32458,36.8491],15,14.50,-17,
-    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),compact:{center:[10.32458,36.8491] as [number,number],zoom:14.50}},
+    "carthage-byrsa","See Byrsa hill",17.1,intro("The Punic harbour basins survived below Byrsa hill. This view leaves the Roman housing off until the Augustan colony; the visible coastline is modern.","https://bollettinodiarcheologiaonline.beniculturali.it/wp-content/uploads/2019/01/6_Hurst_paper.pdf"),29),compact:{center:[10.3247,36.8465] as [number,number],zoom:14.35,bearing:-17}},
   Corinthia:extended("Corinthia",[22.8788,37.9039],15.39,14.95,11,
     "corinth-peirene","See the fountain",17.5,intro("Ancient Corinth occupied an inland terrace below Acrocorinth. The Lechaion Road led north toward the port. The Roman colony dates to 44 BC, not the start of the timeline.","https://ascsa.edu.gr/excavations/ancient-corinth/about-the-excavations-1/history-timeline"),-63),
   Rhodus:extended("Rhodus",[28.2150,36.4421],15.05,14.53,-28,
@@ -86,7 +88,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
   Syracusae:{...extended("Syracusae",[15.2830,37.0710],14.93,14.38,-34,
     "syracuse-theatre","See Neapolis theatre",17.08,intro("Ortygia sits between the bays. Inland, the Neapolis district’s Hellenistic theatre and long altar survived into the Roman city. The modern quays are not reconstructions.","https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.04.0006%3Aentry%3Dsyracuse"),4),compact:{center:[15.2845,37.0705] as [number,number],zoom:14.9}},
   Roma: {
-    center: [12.4891, 41.89245], zoom: 13.4, bearing: 38,
+    center: [12.4817, 41.8952], zoom: 14.15, bearing: 38,
     compact: { center: [12.48883, 41.89245], zoom: 14.15 },
     stories: [
       { from: -Infinity, text: "The Roman Forum was the center of public life. The imperial forums shown in later years had yet to be built.", source: romeForums },
@@ -115,7 +117,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     stories: [
       { from: -Infinity, text: "Part of Jerusalem’s First Wall survives in the Citadel excavations, where it is dated to the Hasmonean period.", source: "https://biblical-archaeology.org/en/locations/jerusalems-hasmonean-period-city-wall/" },
       { from: 17, text: "Herod began enlarging the Temple Mount. Coins beneath a section of the Western Wall show work continued after his death.", source: "https://bibleinterp.arizona.edu/articles/rep358016" },
-      { from: 70, text: "Roman forces destroyed the Second Temple in AD 70. The Western Wall of its platform is the part that survives.", source: templePlatform },
+      { from: 70, text: "Roman forces destroyed the Second Temple in AD 70. The lower courses of the platform's Herodian retaining wall survive on the west, the south and the east; the western stretch is the Western Wall.", source: templePlatform },
     ],
   },
   Ephesus: {

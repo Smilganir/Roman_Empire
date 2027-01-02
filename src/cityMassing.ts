@@ -87,8 +87,102 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
   };
   const pad = (rings: number[][][]) => add(rings, 0.7, 0, "open");
   const lepcis = monument.id.startsWith("lepcis-");
+  // A wall is a run of short boxes along a line, not one mass: it has to follow
+  // the modelled city edge instead of filling a rectangle. Each box is placed in
+  // its own local frame, so the run turns with the line.
+  if (form === "wall") {
+    const path = monument.mass.path ?? [];
+    const thickness = monument.mass.thickness ?? 2.5;
+    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    if (path.length < 2) return out;
+    // Each course is one ribbon along the whole path, not a chain of boxes. The
+    // boxes met at their ends, and at close range every join showed as a seam
+    // across the face, which read as a glitch on the platform wall: one ring per
+    // course has no joins at all. Offsets are mitred at the vertices, so the run
+    // turns with the line and keeps its thickness through a bend.
+    const ox = path[0][0], oy = path[0][1];
+    const pts = path.map(([x, y]) => [(x - ox) * kx, (y - oy) * ky] as [number, number]);
+    const normals: [number, number][] = pts.map((_, i) => {
+      const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = next[0] - prev[0], dy = next[1] - prev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [-dy / len, dx / len] as [number, number];
+    });
+    const back = ([x, y]: [number, number]) => [ox + x / kx, oy + y / ky];
+    // A wall is coursed, not a single slab: a footing course that steps out, the
+    // main face, and an upper course stepped back. Without the steps a thin
+    // extrusion reads as a flat apron with a hard top edge, and its top face
+    // catches the light so the run looks like it widens upward instead of
+    // tapering like a retaining wall.
+    const foot = Math.min(1.2, thickness * 0.28), batter = Math.min(1.4, thickness * 0.30);
+    const courses: Array<[number, number, number]> = [
+      [thickness + 2 * foot, 0, height * 0.16],
+      [thickness, height * 0.16, height * 0.8],
+      [Math.max(thickness * 0.55, thickness - 2 * batter), height * 0.8, height],
+    ];
+    // One stone tone for all three courses made the wall read as a smooth sheet
+    // at close range: the step where a course sets back showed only as a hairline
+    // stripe floating across the face. Each course now takes its own shade of the
+    // same stone, footing darkest, upper course lightest, so the courses read as
+    // courses and the set-back reads as a step.
+    const baseStone = monument.mass.stone ?? "#cdc2ac";
+    const shade = (hex: string, f: number) => {
+      const n = parseInt(hex.replace("#", ""), 16);
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f))));
+      return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+    };
+    const courseShades = [shade(baseStone, 0.86), shade(baseStone, 1), shade(baseStone, 1.07)];
+    for (let ci = 0; ci < courses.length; ci++) {
+      const [courseThickness, base, top] = courses[ci];
+      if (top <= base) continue;
+      const half = courseThickness / 2;
+      const left = pts.map((p, i) => back([p[0] + normals[i][0] * half, p[1] + normals[i][1] * half]));
+      const right = pts.map((p, i) => back([p[0] - normals[i][0] * half, p[1] - normals[i][1] * half])).reverse();
+      const ring = [...left, ...right, left[0]];
+      out.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
+        properties: { name: monument.title, monumentId: monument.id, from: monument.from, height: top - base, base,
+          kind: "landmark", stone: courseShades[ci], later: false, approximate: true } });
+    }
+    return out;
+  }
+  // A portico that follows a line, for a side of the platform that bends. It is
+  // drawn as one band along the path, its outer edge a margin inside the line, so
+  // it keeps its full length through the bend instead of being cut down to the
+  // longest straight chord that fits.
+  if (form === "colonnade-run") {
+    const path = monument.mass.path ?? [];
+    const runWidth = monument.mass.runWidth ?? Math.min(w, d);
+    const inset = monument.mass.inset ?? 3;
+    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    if (path.length < 2) return out;
+    const ox = path[0][0], oy = path[0][1];
+    const pts = path.map(([x, y]) => [(x - ox) * kx, (y - oy) * ky] as [number, number]);
+    const normals: [number, number][] = pts.map((_, i) => {
+      const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = next[0] - prev[0], dy = next[1] - prev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [-dy / len, dx / len] as [number, number];
+    });
+    // Which side is inside: the side the monument's centre lies on.
+    const mid = pts[Math.floor(pts.length / 2)];
+    const cx = (lon - ox) * kx, cy = (lat - oy) * ky;
+    const towards = normals.reduce((acc, n) => acc + ((cx - mid[0]) * n[0] + (cy - mid[1]) * n[1]), 0);
+    const sign = towards >= 0 ? 1 : -1;
+    const back = ([x, y]: [number, number]) => [ox + x / kx, oy + y / ky];
+    const outer = pts.map((p, i) => back([p[0] + normals[i][0] * sign * inset, p[1] + normals[i][1] * sign * inset]));
+    const inner = pts.map((p, i) => back([p[0] + normals[i][0] * sign * (inset + runWidth), p[1] + normals[i][1] * sign * (inset + runWidth)])).reverse();
+    const stone = monument.mass.stone ?? "#e4dfd1";
+    add([[...outer, ...inner, outer[0]]], height, 0, "landmark", stone);
+    // The roof edge, so the run reads as a portico and not a low wall.
+    const outer2 = pts.map((p, i) => back([p[0] + normals[i][0] * sign * (inset + runWidth * 0.12), p[1] + normals[i][1] * sign * (inset + runWidth * 0.12)]));
+    const inner2 = pts.map((p, i) => back([p[0] + normals[i][0] * sign * (inset + runWidth * 0.88), p[1] + normals[i][1] * sign * (inset + runWidth * 0.88)])).reverse();
+    add([[...outer2, ...inner2, outer2[0]]], height + 0.9, height, "landmark", "#efe9da");
+    return out;
+  }
   if (form === "lighthouse") {
-    const stone = "#e6dfcd", trim = "#c5b69d";
+    // Alexandria's limestone tower is drawn paler than the city's walls so it
+    // reads as a landmark from the water, not as another block.
+    const stone = "#f4efe2", trim = "#d3c6ab";
     add([rect(0,0,w*.59,d*.58)],2.5,0,"landmark",trim);
     add([rect(0,0,w*.49,d*.49)],height*.54,2.5,"landmark",stone);
     add([rect(0,0,w*.53,d*.53)],height*.565,height*.535,"landmark",trim);
@@ -125,9 +219,33 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     }
     pad([oval(0,-d*.177,w*.178,d*.115)]);
     add([rect(0,-d*.32,w*.35,d*.023)],2.4,0,"landmark","#dfcca8");
+  } else if (form === "stairs") {
+    // A flight is drawn as its treads, not as one ramp. Excavation found the
+    // western staircase to the Double Gate with alternating broad and narrow
+    // steps, roughly 0.9 m and 0.3 m, so the run is cut into a broad and a
+    // narrow tread in turn and the shade alternates with it: at city zoom the
+    // riser lines are what make the mass read as a stair rather than a block.
+    // Width and run come from the massing span, which is schematic.
+    const count = Math.max(6, monument.mass.steps ?? 16);
+    const runAxis = d <= w ? "y" : "x";
+    const runLen = Math.min(w, d), wide = Math.max(w, d);
+    const pairs = count / 2;
+    const broad = runLen / (pairs * 1.5), narrow = broad * 0.5;
+    let cursor = -runLen / 2;
+    for (let i = 0; i < count; i++) {
+      const tread = i % 2 === 0 ? broad : narrow;
+      const mid = cursor + tread / 2;
+      cursor += tread;
+      const top = height * ((i + 1) / count);
+      const ring = runAxis === "y"
+        ? rect(0, mid, wide * 0.50, tread / 2)
+        : rect(mid, 0, tread / 2, wide * 0.50);
+      add([ring], top, 0, "landmark", i % 2 === 0 ? "#ddcdac" : "#c9b692");
+    }
   } else if (form === "terrace") {
-    add([rect(0,0,w*.50,d*.50)],height*.50,0,"landmark","#b8a784");
-    add([rect(0,0,w*.48,d*.48)],height,height*.32,"landmark","#d9c8a6");
+    const base = monument.mass.stone ?? "#b8a784";
+    add([rect(0,0,w*.50,d*.50)],height*.50,0,"landmark",base);
+    add([rect(0,0,w*.48,d*.48)],height,height*.32,"landmark",monument.mass.stone ?? "#d9c8a6");
   } else if (form === "octagon") {
     const pale = "#ebe3d3";
     add([oval(0,0,w*.62,d*.62,8)],1.2,0,"landmark","#bdac96");
@@ -139,6 +257,13 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     for(const x of [-w*.43,w*.43]) for(let i=0;i<8;i++) add([oval(x,d*(i-3.5)*.115,.49,.49,8)],height*.37,1,"landmark","#ebddbf");
     for(const x of [-w*.4,w*.40]) add([rect(x,0,w*.09,d*.46)],height*.40,height*.36,"landmark","#ab6e50");
     for(let i=0;i<4;i++) add([rect(0,0,w*(.38-i*.092),d*.41)],height*(.76+i*.08),height*(.665+i*.08),"landmark","#ab6b4d");
+  } else if (form === "tower") {
+    // A plain masonry tower: plinth, shaft, parapet. No windows or courses are
+    // invented; the massing is the whole claim.
+    const stone = "#dcccaa", trim = "#c3ae87";
+    add([rect(0,0,w*.50,d*.50)],height*.10,0,"landmark",trim);
+    add([rect(0,0,w*.44,d*.44)],height*.88,height*.09,"landmark",stone);
+    add([rect(0,0,w*.47,d*.47)],height,height*.87,"landmark",trim);
   } else if (form === "court") {
     // Shaded colonnades surround an open, unpaved market court.
     add([rect(0,0,w*.48,d*.48)],0,0,"track");
@@ -221,24 +346,37 @@ export function monumentGeometry(monument: CityMonument & { mass: MonumentMassin
     add([rect(0,0,w*.447,d*.453)],height*.81,height*.73,"landmark",stone);
     for(let i=0;i<3;i++) add([rect(0,0,w*(.45-i*.135),d*.46)],height*(.865+i*.067),height*(.805+i*.06),"landmark",roof);
   } else if (form === "colonnade") {
-    const stone = lepcis ? "#e8e7dd" : "#eee0c2", lower = lepcis ? "#b8b8af" : "#ceb991";
+    const pale = monument.mass.stone;
+    const stone = pale ?? (lepcis ? "#e8e7dd" : "#eee0c2"), lower = pale ?? (lepcis ? "#b8b8af" : "#ceb991");
     add([rect(0,0,w*.49,d*.49)],.7,0,"landmark",lower);
     add([rect(-w*.35,0,w*.10,d*.45)],height*.8,.7,"landmark",lower);
     const posts=monument.mass.posts ?? 19;
-    const r=Math.min(.67,w*.044);
+    // The front row reads as columns only if the shafts are heavy enough to stand
+    // against the roof at this scale; the cornice band above them gives the roof
+    // a hard edge instead of letting a pale slab merge into the ground behind.
+    const r=Math.min(1.15,Math.max(.62,w*.005));
     for(let i=0;i<posts;i++) add([oval(w*.33,d*(i/(posts-1)-.5)*.9,r,r,6)],height*.82,.7,"landmark",stone);
     add([rect(0,0,w*.48,d*.48)],height*.91,height*.8,"landmark",stone);
-    add([rect(0,0,w*.32,d*.475)],height,height*.9,"landmark","#ae6849");
+    add([rect(0,0,w*.48,d*.48),rect(0,0,w*.45,d*.45).reverse()],height*.935,height*.9,"landmark",pale ? "#c2b8a4" : "#a05f42");
+    add([rect(0,0,w*.32,d*.475)],height,height*.9,"landmark",pale ? "#cfc7b4" : "#ae6849");
   } else if (form === "temple") {
-    add([rect(0,0,w/2,d/2)], 2.1);
-    add([rect(0,0,w*0.27,d*0.36)], height*0.78, 2.1);
+    // mass.stone lets a sanctuary read as its own masonry instead of the default fill.
+    const st = monument.mass.stone;
+    add([rect(0,0,w/2,d/2)], 2.1, 0, "landmark", st);
+    add([rect(0,0,w*0.27,d*0.36)], height*0.78, 2.1, "landmark", st);
     for (const x of [-w*0.39,w*0.39]) for (let i=0;i<9;i++) {
-      add([oval(x,d*(i-4)*0.105,w*0.025,w*0.025,8)],height*0.76,2.1);
+      add([oval(x,d*(i-4)*0.105,w*0.025,w*0.025,8)],height*0.76,2.1,"landmark",st);
     }
     for (const y of [-d*0.42,d*0.42]) for (let i=-2;i<=2;i++) {
-      add([oval(i*w*0.124,y,w*0.025,w*0.025,8)],height*0.76,2.1);
+      add([oval(i*w*0.124,y,w*0.025,w*0.025,8)],height*0.76,2.1,"landmark",st);
     }
-    add([rect(0,0,w*0.44,d*0.45)], height, height*0.76);
+    add([rect(0,0,w*0.44,d*0.45)], height, height*0.76, "landmark", st);
+    if (monument.id === "jerusalem-temple") {
+      // Josephus says the front of the sanctuary was covered with plates of gold
+      // (War V.5.4). Drawn as its own block on the top course, a hair proud of the
+      // facade: a ledge thinner than this vanishes at the zoom the city opens on.
+      add([rect(0,0,w*0.44+0.22,d*0.45+0.22)], height, height*0.952, "landmark", "#c2a25f");
+    }
   } else if (form === "market") {
     pad([rect(0,0,w/2,d/2)]);
     for (const y of [-0.21*d,0.21*d]) {

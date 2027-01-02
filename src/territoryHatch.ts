@@ -19,8 +19,9 @@ export function territoryHatch(p: ProvinceProps, year: number): HatchKind | null
   // The c. 60 BC Pityuses polygon here is Ibiza. Inscriptions establish Ebusus
   // as a Flavian municipality by the end of the dynasty, not a particular year.
   if (p.name === "Pityuses · by c. 60 BC" && year < 96) return "control";
-  // Date/ruler attribution gaps in the story data do not imply disputed control.
-  if (year === 117 && p.cleanYear === 117 && p.group === null && p.emperor === null && p.sourceScope) return "attribution";
+  // A remainder dated to its region's documented acquisition still carries an
+  // approximate year or inland limit. Hatching marks that, not a missing ruler.
+  if (p.dateApproximate && p.cleanYear != null && year >= p.cleanYear) return "attribution";
   return null;
 }
 

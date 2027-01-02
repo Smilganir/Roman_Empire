@@ -8,13 +8,22 @@ import { frameObliqueEmpire, setObliqueCityGroups, showObliqueRelief, styleObliq
 import { boundaryFocusCamera, cityFocusCamera } from "./cityFocus";
 import { CENTRAL_CITIES, CITY_PILOTS, centralCityStory } from "./centralCities";
 import type { CameraOptions, FilterSpecification } from "maplibre-gl";
-import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain } from "./cityMapStyle";
+import { styleCityLandscape, styleCityRoadHighlight, styleModernGeography, setCityTerrain, syncCityMassingTerrain, refreshCityMassing, CITY_TERRAIN_EXAGGERATION, CITY_TERRAIN_MAX_OFFSET } from "./cityMapStyle";
 import type { AqueductProperties, CityScene } from "./city3d";
 import { AQUEDUCT_COLOR, AQUEDUCT_FILE, aqueductDetails, addEmpireAqueducts, empireAqueductHits, loadEmpireAqueducts, updateEmpireAqueducts, type EmpireAqueducts } from "./empireAqueducts";
 import { EMPEROR_COLORS, EVENT_MARKER, GROUP_COLORS, MAP_BOUNDS, MAP_VIEW_BOUNDS, ROAD_BASE_OPACITY, ROAD_FLAT_WIDTH, ROAD_INK, ROAD_KERB, ROAD_STONE, asset, cityLabel, isDatedBy, isTerritoryVisible, provinceLabel, territoryDisplayGroup } from "./constants";
 import type { City, Highlight, MapEvent, ProvinceProps } from "./types";
 import { LATE_GAP_LAYER, territoryHatch, updateTerritoryHatches, type LateGap, type LateGapProperties } from "./territoryHatch";
 import { geometryArea, labelAnchor } from "./labelAnchors";
+
+// Load timings for the city scene, kept in memory so a slow city can be profiled
+// from the page itself: window.__cityTimings[name] = { select, load, mount, ready }.
+type CityTiming = { select?: number; load?: number; mount?: number; ready?: number; buildings?: number; bytes?: number };
+const cityTimings: Record<string, CityTiming> = {};
+if (typeof window !== "undefined") (window as unknown as { __cityTimings: Record<string, CityTiming> }).__cityTimings = cityTimings;
+function timing(name: string): CityTiming {
+  return (cityTimings[name] ??= {});
+}
 
 const MOBILE_MAP_QUERY = "(max-width: 900px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
 const LANDSCAPE_CAMERA_QUERY = "(max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
@@ -162,13 +171,13 @@ function cityPoint(city: MappedCity) {
 
 const MAJOR_CITY_COLOR = "#c9a13b";
 
-function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, event = false, disabled = false }: {
-  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; event?: boolean; disabled?: boolean;
+function LayerSwitch({ label, checked, onChange, aqueduct = false, gold = false, event = false, road = false, disabled = false }: {
+  label: string; checked: boolean; onChange: () => void; aqueduct?: boolean; gold?: boolean; event?: boolean; road?: boolean; disabled?: boolean;
 }) {
   // Each layer's switch takes the colour of what it draws, so the on state is
   // recognisable at a glance: aqueducts teal, major cities gold, events the
-  // same pink-red as the event pins on the map.
-  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? EVENT_MARKER.fill : undefined;
+  // same pink-red as the event pins on the map, roads the ink of a major road.
+  const tone = aqueduct ? AQUEDUCT_COLOR : gold ? MAJOR_CITY_COLOR : event ? EVENT_MARKER.fill : road ? ROAD_INK : undefined;
   return <button type="button" role="switch" aria-checked={checked} className="map-layer-switch" onClick={onChange} disabled={disabled}>
     <span className="map-layer-track" aria-hidden="true" style={tone && checked ? { backgroundColor: tone } : undefined} />
     <span className="map-layer-label">{label}</span>
@@ -187,6 +196,8 @@ interface Props {
   citySearchSelection: { city: City } | null;
   onDatedScene: (open: boolean) => void;
   onAqueductYears: (years: number[]) => void;
+  /** True while the map is showing a city scene, so the page can compact its chrome. */
+  onCityView?: (open: boolean) => void;
   onHoverEvent: (events: MapEvent[] | null, point?: MapTipPoint, trigger?: EventTipTrigger) => void;
   onHoverCity: (city: City | null, point?: MapTipPoint) => void;
   onDismissMapTip: () => void;
@@ -226,13 +237,30 @@ export default function EmpireMap({
   citySearchSelection,
   onDatedScene,
   onAqueductYears,
+  onCityView,
   onHoverEvent,
   onHoverCity,
   onDismissMapTip,
 }: Props) {
   const [scenes, setScenes] = useState<CityScene[]>([]);
   const [showReset, setShowReset] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
   const [active3D, setActive3D] = useState(false);
+  const [modelStatus, setModelStatus] = useState<"loading" | "ready" | "failed" | "">("");
+  useEffect(() => { onCityView?.(active3D); }, [active3D, onCityView]);
+  // The Jerusalem 3D model loads its own chunk when the city opens; say so while
+  // it arrives instead of leaving the map looking empty.
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const status = (event as CustomEvent<string>).detail as "loading" | "ready" | "failed";
+      setModelStatus(status);
+      // A loading line that outlives the load is worse than none: drop it anyway.
+      if (status === "loading") window.setTimeout(() => setModelStatus(current => (current === "loading" ? "" : current)), 9000);
+    };
+    window.addEventListener("jerusalem-model-status", listener);
+    return () => window.removeEventListener("jerusalem-model-status", listener);
+  }, []);
+  useEffect(() => { if (!active3D) setModelStatus(""); }, [active3D]);
   const [sceneStatus, setSceneStatus] = useState("");
   // Pompeii has no standing monument at AD 117, so nothing on the map carries a
   // label for the buried site. A small tag tracks the site on screen instead.
@@ -491,6 +519,7 @@ export default function EmpireMap({
     monumentPopup.current?.remove();
     map.stop();
     if (!obliqueView.current && !sceneVisible.current) lastFlat.current = readFlatCamera(map);
+    timing(city.ancient).select = Math.round(performance.now());
     const pilot = CITY_PILOTS[city.ancient];
     // Curated cameras need no geometry to start flying. Geometry only loads
     // once the camera is at its destination, via the normal city-scene queue.
@@ -512,7 +541,7 @@ export default function EmpireMap({
       fit = boundaryFocusCamera(map, boundary, compact?.bearing ?? pilot.bearing);
     }
     const camera = fit ?? (pilot ? { center: compact?.center ?? pilot.center, bearing: compact?.bearing ?? pilot.bearing,
-      zoom: (compact?.zoom ?? pilot.zoom) + (narrow ? 0.6 : 0),
+      zoom: compact?.zoom ?? (pilot.zoom - (narrow ? 0.6 : 0)),
       pitch: 52, padding: { top: 74, right: 0, bottom: 0, left: 0 }, duration: 850 }
       : cityFocusCamera(map, cityPoint(city), scene, city.ancient));
     if (camera.pitch > 60) {
@@ -607,6 +636,10 @@ export default function EmpireMap({
       maxPitch: 65,
     });
     mapRef.current = map;
+    // Preview-67 debug handle: lets the Jerusalem agent read the live style
+    // (layers, sources, camera) instead of guessing from screenshots. Preview
+    // branch only - never production.
+    (window as unknown as { __map?: unknown }).__map = map;
     const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
@@ -779,7 +812,11 @@ export default function EmpireMap({
         lastPublished = onScreen;
         setScenes(onScreen);
       }
-      if (focus.current && mounted.has(focus.current.name)) setCityLoading(false);
+      if (focus.current && mounted.has(focus.current.name)) {
+        const record = timing(focus.current.name);
+        if (record.ready == null && record.select != null) record.ready = Math.round(performance.now() - record.select);
+        setCityLoading(false);
+      }
       setSceneStatus(visible.some((name) => failed.has(name)) ? "Some city details could not load" : "");
     }
 
@@ -788,16 +825,33 @@ export default function EmpireMap({
       const mount = () => {
         mounting = undefined;
         if (!alive || !sceneVisible.current || !layers) return;
+        // One feature set per idle slice, and never mid-gesture: a mount during a
+        // wheel zoom is thrown away with the next teardown, so retry when the
+        // camera settles instead of dropping the scene for good.
+        if (map!.isMoving()) {
+          map!.once("moveend", () => { if (alive) scheduleMount(); });
+          return;
+        }
         const name = wanted.find((candidate) => prepared.has(candidate));
         if (!name) return;
         const scene = prepared.get(name)!;
         prepared.delete(name);
         try {
           const ready = filtered.get(name) ?? scene.buildings;
+          const mountStarted = performance.now();
           layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
-        } catch {
+          syncMassing();
+          setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
+          // The water mask may already be known from an earlier scene: apply it now
+          // rather than leaving this city's blocks on the sea until the next idle.
+          applyWaterMask();
+        } catch (error) {
+          // A scene that fails to mount used to fail silently: the city stayed
+          // bare and nothing said why.
+          console.warn("[city3d] scene mount failed", name, error);
           layers.removeSceneLayers(map!, name);
           failed.add(name);
         }
@@ -813,7 +867,10 @@ export default function EmpireMap({
       pending.add(name);
       try {
         layers ??= await import("./city3d");
+        const loadStarted = performance.now();
         const data = await layers.loadCityScene(name);
+        timing(name).load = Math.round(performance.now() - loadStarted);
+        timing(name).buildings = data?.buildings?.features.length ?? 0;
         if (!alive || !keep.has(name)) return;
         if (!data) throw new Error("City scene unavailable");
         prepared.set(name, data);
@@ -836,6 +893,79 @@ export default function EmpireMap({
       }
     }
 
+    // The massing sits on the terrain surface only if it is raised to it; keep the
+    // shift in step with the DEM as tiles refine, and drop it when terrain goes off.
+    let massingIdleBound = false;
+    const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
+      const walk = (coordinates: unknown) => {
+        if (!Array.isArray(coordinates)) return;
+        if (typeof coordinates[0] === "number") {
+          const [x, y] = coordinates as [number, number];
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          count++;
+          return;
+        }
+        for (const child of coordinates) walk(child);
+      };
+      for (const feature of collection?.features ?? []) {
+        const geometry = feature.geometry as GeoJSON.Geometry | null;
+        if (geometry && "coordinates" in geometry) walk(geometry.coordinates);
+      }
+      return count ? [(minX + maxX) / 2, (minY + maxY) / 2] : null;
+    };
+    const syncMassing = () => {
+      if (!alive) return;
+      const cities: { name: string; center: [number, number] }[] = [];
+      for (const [name, scene] of mounted) {
+        // The massing anchor is the city's own footprint, not the pilot camera, which
+        // can sit on higher ground away from it.
+        const center = boundaryCentre(scene.boundary) ?? scene.center ?? CITY_PILOTS[name]?.center;
+        if (center) cities.push({ name, center });
+      }
+      syncCityMassingTerrain(map, cities);
+    };
+    // A city on high ground cannot be lifted to the terrain surface: the surface rises
+    // about 1.7 km at Jerusalem, so an offset that clears the ground throws the massing
+    // out of frame. Those cities keep the flat view and the relief shading; low-lying
+    // cities keep the terrain and get the offset.
+    const cityHigh = new globalThis.Map<string, boolean>();
+    const nearestScene = () => {
+      const centre = map.getCenter();
+      let best: [string, CityScene] | null = null;
+      let bestDistance = Infinity;
+      for (const entry of mounted) {
+        const center = boundaryCentre(entry[1].boundary) ?? entry[1].center;
+        if (!center) continue;
+        const distance = (center[0] - centre.lng) ** 2 + (center[1] - centre.lat) ** 2;
+        if (distance < bestDistance) { bestDistance = distance; best = entry; }
+      }
+      return best;
+    };
+    const applyCityTerrain = () => {
+      if (!alive || !sceneVisible.current) return;
+      const entry = nearestScene();
+      if (!entry) return;
+      const [name, scene] = entry;
+      let high = cityHigh.get(name);
+      if (high === undefined) {
+        const center = boundaryCentre(scene.boundary) ?? scene.center;
+        const elevation = center ? map.queryTerrainElevation(center) : null;
+        // Keep the terrain on until the DEM answers; it only loads while terrain is on.
+        if (typeof elevation !== "number" || elevation <= 1) high = false;
+        else {
+          high = elevation * CITY_TERRAIN_EXAGGERATION > CITY_TERRAIN_MAX_OFFSET;
+          cityHigh.set(name, high);
+        }
+      }
+      if (high && map.getTerrain()) setCityTerrain(map, false);
+      if (!high && !map.getTerrain()) setCityTerrain(map, true);
+      syncMassing();
+    };
+
     const update = (finished = true) => {
       if (!alive || !map.getLayer("cities")) return;
       const zoom = map.getZoom();
@@ -850,7 +980,22 @@ export default function EmpireMap({
         setLandscape(use3D);
       }
       if (finished && !map.isMoving()) {
-        if (use3D && !map.getTerrain()) setCityTerrain(map, true);
+        if (use3D) {
+          if (!massingIdleBound) {
+            massingIdleBound = true;
+            map.on("idle", applyCityTerrain);
+            // The DEM reads 0 until its tiles arrive, so follow the terrain source.
+            map.on("sourcedata", (event: { sourceId?: string }) => {
+              if (event.sourceId === "city-terrain-elevation") applyCityTerrain();
+            });
+            // A camera move rebuilds the scene buckets, which drop the terrain shift.
+            map.on("moveend", () => {
+              if (map.getTerrain()?.source === "city-terrain-elevation") refreshCityMassing(map);
+            });
+          }
+          applyCityTerrain();
+        }
+        syncMassing();
         if (!use3D && !obliqueView.current && (map.getPitch() || map.getBearing())) {
           map.jumpTo({ pitch: 0, bearing: 0 });
           return;
@@ -894,7 +1039,11 @@ export default function EmpireMap({
         // at once. This used to exclude the curated cities entirely until zoom
         // 13.2, which left a band where the layout was on and the cities were bare.
         const pilotFloor = pinned === activePilot ? CITY3D_ZOOM - 0.1 : CITY_PILOT_FLOOR;
-        wanted = zoom >= pilotFloor && !map.isMoving()
+        // Keep the wanted set through a gesture. Emptied while moving, a finished
+        // update that lands while the map still reports itself in motion tears the
+        // scenes down and nothing brings them back: the layout stays on and the
+        // city is bare. Mounting itself waits for the camera to settle below.
+        wanted = zoom >= pilotFloor
           ? [...new Set([...(activePilot && CITY_PILOTS[activePilot] ? [activePilot] : []), ...visible, ...warm])]
           : [];
         const retained = nearest.filter((city) => mounted.has(city.name) && !city.inView).slice(0, MAX_BUFFER_SCENES * 2).map((city) => city.name);
@@ -919,6 +1068,7 @@ export default function EmpireMap({
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
       if (finished && layers) for (const name of mounted.keys()) layers.setMonumentYear(map, name, selectedYear.current);
+      syncMassing();
       for (const name of failed) if (!keep.has(name)) failed.delete(name);
       publishScenes();
       scheduleMount();
@@ -1007,12 +1157,39 @@ export default function EmpireMap({
       }
     };
     map.on("idle", applyWaterMask);
+    // The basemap's water polygons arrive with its own tiles. A city mounted before
+    // they load would keep its blocks over the sea until something else made the map
+    // idle again, so re-run the mask the moment the source reports itself loaded.
+    const handleSourceData = (event: { sourceId?: string; isSourceLoaded?: boolean }) => {
+      if (event.sourceId === "openmaptiles" && event.isSourceLoaded) applyWaterMask();
+    };
+    map.on("sourcedata", handleSourceData);
+    // Labels are re-clamped whenever the camera settles: MapLibre clips text at
+    // the canvas edge, so a phone view that pans puts a name half off-screen.
+    const clampLabels = () => {
+      if (!layers || !mounted.size || map.isMoving()) return;
+      for (const name of visible) layers.clampCityLabels(map, name);
+    };
+    map.on("idle", clampLabels);
+    // Safety net: if a city in the frame still has no layers once everything has
+    // settled, build it now. This is what recovers a scene that was dropped by a
+    // camera update that raced the end of a gesture.
+    const healScenes = () => {
+      if (!layers || !sceneVisible.current || map.isMoving()) return;
+      if (!wanted.some((name) => !installed.has(name))) return;
+      fillQueue();
+      scheduleMount();
+    };
+    map.on("idle", healScenes);
     refreshScene.current = update;
     map.on("move", handleMove);
     map.on("moveend", handleMoveEnd);
     return () => {
       alive = false;
       map.off("idle", applyWaterMask);
+      map.off("sourcedata", handleSourceData);
+      map.off("idle", clampLabels);
+      map.off("idle", healScenes);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
       if (mounting != null) {
@@ -1076,7 +1253,10 @@ export default function EmpireMap({
               territoryHatch: territoryHatch(f.properties, year) ?? "",
               selected,
               white,
-              color: white ? "#ffffff" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
+              // Unselected shapes fade to a soft grey rather than white: white
+              // erased them into the sea, and the faded grey keeps the map legible
+              // around whatever is selected.
+              color: white ? "#d8d3ca" : EMPEROR_COLORS[emperor ?? ""] ?? EMPEROR_COLORS.Rome,
               groupColor: GROUP_COLORS[displayGroup],
               label: f.properties.sourceScope && !emperor ? "" : provinceLabelForYear(f.properties, year),
               dim: isDimProvince(f.properties, highlight),
@@ -1128,7 +1308,7 @@ export default function EmpireMap({
           source: "provinces",
           paint: {
             "fill-color": ["get", "color"],
-            "fill-opacity": 0.81,
+            "fill-opacity": 1,
           },
         });
         map.addLayer({
@@ -1472,7 +1652,7 @@ export default function EmpireMap({
       map.setPaintProperty("province-fill", "fill-opacity", [
         "case", ["any", ["get", "selected"], ["get", "white"]], 1,
         ["get", "dim"], roadDim ? 0.09 : 0.28,
-        roadDim ? 0.15 : 0.81,
+        roadDim ? 0.15 : 1,
       ]);
       const focused = active3D || sceneVisible.current;
       if (focused || !eventsVisible || lastArrivalYear.current !== year) clearEventPulses();
@@ -1481,32 +1661,89 @@ export default function EmpireMap({
         if (eventsVisible && !focused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const seen = seenEvents.current ??= readSeenEvents();
           const arrivals = datedEvents.filter(event => event.eventYear === year);
-          let romePulse = false;
-          for (const event of arrivals) {
-            const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
-            if (seen.has(id)) continue;
-            seen.add(id);
-            const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
-            if (grouped && romePulse) continue;
-            if (grouped) romePulse = true;
-            const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
-            const node = document.createElement("span");
-            node.className = "map-event-arrival";
-            node.dataset.arrival = grouped ? "rome" : "pin";
-            node.setAttribute("aria-hidden", "true");
-            const ring = document.createElement("span");
-            node.append(ring);
-            const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
-              anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
-            const timeout = window.setTimeout(() => {
-              marker.remove();
-              eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
-            }, 1050);
-            eventPulses.current.push({ marker, timeout });
-          }
-          if (arrivals.length) {
-            try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
-          }
+          // A pulse only means something where the reader can see it. Leave an
+          // event unmarked until it has pulsed inside the visible map window, and
+          // wait for the camera to settle first, so an arrival the reader never
+          // saw still pulses the next time they reach that year.
+          const box = map.getContainer().getBoundingClientRect();
+          const left = Math.max(box.left, 0);
+          const right = Math.min(box.right, window.innerWidth);
+          const top = Math.max(box.top, 0);
+          const bottom = Math.min(box.bottom, window.innerHeight);
+          const onScreen = (lon: number, lat: number) => {
+            const point = map.project([lon, lat]);
+            const x = point.x + box.left;
+            const y = point.y + box.top;
+            return x >= left && x <= right && y >= top && y <= bottom;
+          };
+          let widened = false;
+          const pulseArrivals = (attempt: number) => {
+            if (lastArrivalYear.current !== year) return;
+            if (map.isMoving() && attempt < 14) {
+              window.setTimeout(() => pulseArrivals(attempt + 1), 220);
+              return;
+            }
+            const pulsed: string[] = [];
+            let romePulse = false;
+            const unseen = arrivals.filter(event => !seen.has(event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event])));
+            const outside = unseen.filter(event => {
+              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+              return !onScreen(point[0], point[1]);
+            });
+            // An arrival the reader cannot see is not an announcement. Widen the
+            // camera just enough to hold it, inside the empire bounds, and let the
+            // retry above pulse once the move has settled.
+            if (outside.length && !widened) {
+              widened = true;
+              const view = map.getBounds();
+              const bounds = new maplibregl.LngLatBounds(
+                [view.getWest(), view.getSouth()],
+                [view.getEast(), view.getNorth()],
+              );
+              for (const event of outside) {
+                const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+                const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+                bounds.extend(point);
+              }
+              const padded = new maplibregl.LngLatBounds(
+                [Math.max(bounds.getWest(), MAP_BOUNDS.minLon), Math.max(bounds.getSouth(), MAP_BOUNDS.minLat)],
+                [Math.min(bounds.getEast(), MAP_BOUNDS.maxLon), Math.min(bounds.getNorth(), MAP_BOUNDS.maxLat)],
+              );
+              const canvasSide = Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight);
+              map.fitBounds(padded, { padding: Math.max(48, Math.round(canvasSide * 0.09)), duration: 700, maxZoom: map.getZoom() });
+              window.setTimeout(() => pulseArrivals(attempt + 1), 260);
+              return;
+            }
+            for (const event of arrivals) {
+              const id = event.id ?? JSON.stringify([event.eventYear, event.lat, event.lon, event.event]);
+              if (seen.has(id)) continue;
+              const grouped = atRome(event) && !!roma && !!romaEventMarker.current;
+              const point: [number, number] = grouped ? [roma.lon, roma.lat] : [event.lon!, event.lat!];
+              if (!onScreen(point[0], point[1])) continue;
+              if (grouped && romePulse) continue;
+              if (grouped) romePulse = true;
+              seen.add(id);
+              pulsed.push(id);
+              const node = document.createElement("span");
+              node.className = "map-event-arrival";
+              node.dataset.arrival = grouped ? "rome" : "pin";
+              node.setAttribute("aria-hidden", "true");
+              const ring = document.createElement("span");
+              node.append(ring, ring.cloneNode() as HTMLSpanElement);
+              const marker = new maplibregl.Marker({ element: node, offset: grouped ? [-31, -26] : [0, -9],
+                anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat(point).addTo(map);
+              const timeout = window.setTimeout(() => {
+                marker.remove();
+                eventPulses.current = eventPulses.current.filter(pulse => pulse.marker !== marker);
+              }, 1900);
+              eventPulses.current.push({ marker, timeout });
+            }
+            if (pulsed.length) {
+              try { sessionStorage.setItem(EVENT_PULSE_SESSION, JSON.stringify([...seen])); } catch { /* In-memory fallback. */ }
+            }
+          };
+          pulseArrivals(0);
         }
       }
       updateTerritoryHatches(map, lateGap, highlight, focused || !polygonsVisible);
@@ -1837,7 +2074,7 @@ export default function EmpireMap({
           <div id="map-layer-switches" className="map-layer-stack" role="group" aria-label="Map layers" hidden={!layersExpanded}>
             <LayerSwitch label="3D" checked={oblique} onChange={toggleOblique} />
             <LayerSwitch label="Polygons" checked={polygonsVisible} onChange={() => { territoryPopup.current?.remove(); setPolygonsVisible(on => !on); }} />
-            <LayerSwitch label="Roads" checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
+            <LayerSwitch label="Roads" road checked={roadsVisible} onChange={() => setRoadsVisible(on => !on)} />
             <LayerSwitch label="Aqueducts" checked={!!empireAqueducts && aqueductOverview} aqueduct disabled={!empireAqueducts} onChange={() => { monumentPopup.current?.remove(); setAqueductOverview(on => !on); }} />
             <LayerSwitch label="Settlements" checked={settlementsVisible} onChange={() => {
               cityRequest.current++;
@@ -1858,6 +2095,12 @@ export default function EmpireMap({
           </div>
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
+        {active3D && identity === "Hierosolyma" && year < 70 && modelStatus === "loading" && (
+          <span className="map-model-status" role="status">Loading the 3D model…</span>
+        )}
+        {active3D && identity === "Hierosolyma" && year < 70 && modelStatus === "failed" && (
+          <span className="map-model-status" role="status">3D model unavailable — showing the map view</span>
+        )}
         {showReset && !active3D && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && cityIdentity && (cityCardOpen
@@ -1889,14 +2132,28 @@ export default function EmpireMap({
           {" "}<a href="https://pompeiisites.org/en/archaeological-park-of-pompeii/press-kit/" target="_blank" rel="noreferrer">Source</a>
         </div>
       )}
+      {active3D && identity === "Hierosolyma" && year >= 70 && (
+        <div className="city3d-note" role="note">
+          Jerusalem was taken and destroyed in AD 70, so the city is drawn as ruins here. The Legio X Fretensis camp is an approximate site: no remains of it are securely identified and its extent is still debated.
+          {" "}<a href="https://www.cambridge.org/core/books/rome-an-empire-of-many-nations/camp-of-the-legion-x-fretensis-and-the-starting-point-of-aelia-capitolina/AF8DA85224D4C1F7AC1A180A2CA7B3E3" target="_blank" rel="noreferrer">Source</a>
+        </div>
+      )}
       <div className={active3D && (aqueductsThisYear.length || (aqueductOverview && empireAqueducts)) ? "map-relief-credit aqueduct-relief-credit" : "map-relief-credit"}>
+        {/* On a phone this line runs across the bottom of the map. It folds behind
+            a small Credits button there and stays open on wider screens. */}
+        <button type="button" className="map-relief-credit-toggle" aria-expanded={creditOpen} onClick={() => setCreditOpen(open => !open)}>Credits</button>
+        <span className="map-relief-credit-body" data-open={creditOpen}>
         <a href="https://openmaptiles.org/schema/#landcover">Modern water and land cover: OSM / OpenMapTiles</a>
         {(mountainsVisible || active3D) && <> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen</a></>}
         {active3D && (aqueductsThisYear.length > 0 || (aqueductOverview && empireAqueducts)) && <> · Dashed aqueducts: approximate routes · <a href={asset(aqueductOverview ? AQUEDUCT_FILE : "data/city-aqueducts.v1.geojson")}>AWMC / OSM · ODbL</a></>}
         {active3D && scenes.some(scene => scene.name === "Roma" && scene.roads?.features.length) && <> · Paved consular roads: approximate courses</>}
         {active3D && scenes.some(scene => scene.trees?.features.length) && <> · Houses and trees: illustrative</>}
         {active3D && year >= 80 && scenes.some(scene => scene.name === "Roma") && <> · <a href="https://www.colosseum.how/3d-model">3D model: Colosseum.how</a></>}
+        {/* The Jerusalem model is an experiment: generated with Grok, and it states
+            no source for its reconstruction or its elevation grid. */}
+        {active3D && identity === "Hierosolyma" && year < 70 && <> · Jerusalem 3D model: generated with Grok</>}
         {active3D && scenes.some(scene => scene.name !== "Pompeii" || showMonumentAtYear("Pompeii", -Infinity, year)) && <> · Simulated blocks{datedScene ? ", landmark models" : ""} · <a href="https://www.openstreetmap.org/copyright">© OSM (ODbL)</a></>}
+        </span>
       </div>
     </div>
   );

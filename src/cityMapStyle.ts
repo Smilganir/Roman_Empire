@@ -24,6 +24,101 @@ export function setCityTerrain(map: MapLibreMap, show: boolean) {
   map.setTerrain({ source: TERRAIN, exaggeration: 1.55 });
 }
 
+
+// City massing is drawn at its own base and does not ride the terrain mesh, so an
+// enabled terrain surface (elevation x exaggeration) rises over it and hides the
+// city. Raise each city's extrusions to the ground it stands on: the DEM elevation
+// at the scene centre times the terrain exaggeration, re-read as the DEM refines.
+export const CITY_TERRAIN_EXAGGERATION = 1.55;
+// Metres of lift a city can carry and still sit where it belongs in frame.
+export const CITY_TERRAIN_MAX_OFFSET = 250;
+type MassingLift = { offset: number; base: unknown; height: unknown; originalBase: unknown; originalHeight: unknown; dirty: boolean };
+const massingLifts = new Map<string, MassingLift>();
+const paintKey = (value: unknown) => JSON.stringify(value ?? null);
+
+function cityTerrainOffset(map: MapLibreMap, center: [number, number]): number {
+  const elevation = map.queryTerrainElevation(center);
+  if (typeof elevation !== "number" || !Number.isFinite(elevation)) return 0;
+  return Math.round(elevation * CITY_TERRAIN_EXAGGERATION);
+}
+
+function shiftMassing(map: MapLibreMap, id: string, offset: number): boolean {
+  const height = map.getPaintProperty(id, "fill-extrusion-height") ?? 0;
+  const base = map.getPaintProperty(id, "fill-extrusion-base") ?? 0;
+  const previous = massingLifts.get(id);
+  // A rebuilt layer carries its own untouched paint, so treat that as a fresh start
+  // and always shift the original value rather than nesting offsets.
+  const fresh = !previous || paintKey(previous.base) !== paintKey(base) || paintKey(previous.height) !== paintKey(height);
+  const originalBase = fresh ? base : previous.originalBase;
+  const originalHeight = fresh ? height : previous.originalHeight;
+  const applied = fresh ? 0 : previous.offset;
+  if (offset === applied) {
+    if (!offset) { massingLifts.delete(id); return false; }
+    // The first set lands while the layer is still uploading and does not reach the
+    // built extrusion bucket, so repeat it once on a later pass.
+    if (!previous || !previous.dirty) return false;
+    map.setPaintProperty(id, "fill-extrusion-base", previous.base as never);
+    map.setPaintProperty(id, "fill-extrusion-height", previous.height as never);
+    massingLifts.set(id, { ...previous, dirty: false });
+    return false;
+  }
+  const nextBase = offset ? ["+", offset, originalBase] : originalBase;
+  const nextHeight = offset ? ["+", offset, originalHeight] : originalHeight;
+  map.setPaintProperty(id, "fill-extrusion-base", nextBase as never);
+  map.setPaintProperty(id, "fill-extrusion-height", nextHeight as never);
+  if (offset) massingLifts.set(id, { offset, base: nextBase, height: nextHeight, originalBase, originalHeight, dirty: true });
+  else massingLifts.delete(id);
+  return true;
+}
+
+// A paint change made while a scene is still uploading does not reach the built
+// extrusion bucket, so repeat the stored shift once the scene has settled.
+export function refreshCityMassing(map: MapLibreMap) {
+  for (const [id, lift] of massingLifts) {
+    map.setPaintProperty(id, "fill-extrusion-base", lift.base as never);
+    map.setPaintProperty(id, "fill-extrusion-height", lift.height as never);
+  }
+  map.triggerRepaint();
+}
+
+// Re-apply from a fresh scene rebuild too: a rebuilt layer no longer matches the
+// paint value recorded here, so the shift is recomputed from its own base.
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function syncCityMassingTerrain(map: MapLibreMap, cities: Iterable<{ name: string; center: [number, number] }>) {
+  const terrainOn = map.getTerrain()?.source === TERRAIN;
+  const seen = new Set<string>();
+  let changed = false;
+  if (terrainOn) {
+    for (const { name, center } of cities) {
+      const suffix = `:${name}`;
+      const offset = cityTerrainOffset(map, center);
+      for (const layer of map.getStyle().layers) {
+        if (layer.type !== "fill-extrusion" || !layer.id.endsWith(suffix)) continue;
+        seen.add(layer.id);
+        if (shiftMassing(map, layer.id, offset)) changed = true;
+      }
+    }
+  }
+  for (const id of [...massingLifts.keys()]) {
+    if (!seen.has(id) && shiftMassing(map, id, 0)) changed = true;
+  }
+  // The DEM settles a moment after the shift is applied; repeat it then, because a
+  // paint set made during upload does not reach the built extrusion bucket.
+  if (changed) {
+    clearTimeout(refreshTimer);
+    refreshTimer = undefined;
+    // Repeat the shift once the DEM has finished loading: until then the paint set
+    // does not reach the built extrusion bucket and the city stays hidden.
+    const settle = () => {
+      if (map.getTerrain()?.source !== TERRAIN) return;
+      if (!map.isSourceLoaded(TERRAIN)) { map.once("idle", settle); return; }
+      refreshCityMassing(map);
+    };
+    map.once("idle", settle);
+  }
+}
+
 export const MODERN_COVER = "city-modern-surface-cover";
 export const MODERN_RIVERS = "modern-geographic-rivers";
 

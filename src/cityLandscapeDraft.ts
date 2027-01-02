@@ -17,7 +17,8 @@ export async function loadPilotLandscape(name: string): Promise<PilotLandscape |
 /** A schematic street grid for a city whose streets are not traced from a
  * survey: two families of parallel streets across the drawn outline, turned to
  * the city's own street bearing. Illustrative, and the city's card says so. */
-export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing: number, spacing = 95): PilotLandscape {
+export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing: number, spacing = 95,
+  mains?: { mainEvery?: number; mainWidth?: number; avenue?: { name: string; width: number } }): PilotLandscape {
   const polygon = boundary.features.find(f => f.geometry.type === "Polygon");
   const ring = polygon && polygon.geometry.type === "Polygon" ? polygon.geometry.coordinates[0] as Point[] : undefined;
   if (!ring?.length) return { rotation: bearing, density: 3, streets: [] };
@@ -31,9 +32,16 @@ export function schematicLandscape(boundary: GeoJSON.FeatureCollection, bearing:
     const theta = bearing * Math.PI / 180 + family * Math.PI / 2;
     const ux = Math.sin(theta), uy = Math.cos(theta);
     const vx = Math.cos(theta), vy = -Math.sin(theta);
-    for (let offset = -radius; offset <= radius; offset += spacing) {
+    let index = 0;
+    for (let offset = -radius; offset <= radius; offset += spacing, index++) {
       const ox = cx + (vx * offset) / kx, oy = cy + (vy * offset) / ky;
-      streets.push({ name: "", way: "schematic-grid", width: 8, points: [
+      // A Hellenistic grid has an order to it: a wide avenue on the main axis and
+      // a wider street every few blocks, with the lanes between them narrow. The
+      // `way` stays "schematic-grid" so the water cut still treats them as one grid.
+      const avenue = mains?.avenue && family === 1 && Math.abs(offset) <= spacing * 0.5 ? mains.avenue : undefined;
+      const main = !avenue && mains?.mainEvery && index % mains.mainEvery === 0;
+      streets.push({ name: avenue?.name ?? "", way: "schematic-grid",
+        width: avenue ? avenue.width : main ? (mains?.mainWidth ?? 8) : 8, points: [
         [ox - (ux * radius) / kx, oy - (uy * radius) / ky],
         [ox + (ux * radius) / kx, oy + (uy * radius) / ky],
       ]});
@@ -92,12 +100,21 @@ export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureC
   const region=boundary.features.find(f=>f.geometry.type==="Polygon")?.geometry;
   if (region?.type !== "Polygon") return {type:"FeatureCollection",features:[]};
   const blockRings = reserved.features.flatMap(f=>f.geometry.type==="Polygon"?[f.geometry.coordinates[0]]:[]);
+  // Bounding box per block ring: the ring test is the hot loop of a city load
+  // (thousands of candidate trees against thousands of footprints), and a box
+  // rejects almost all of them in four comparisons. Same trees, same order.
+  const blockBoxes = blockRings.map(r => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of r) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return [x0, y0, x1, y1];
+  });
   const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
   let sequence=0;
   const add = ([x,y]: Point, size: number) => {
     const kx=111320*Math.cos(y*Math.PI/180), ky=110540;
     if (!pointInRing(x,y,region.coordinates[0]) || region.coordinates.slice(1).some(r=>pointInRing(x,y,r)) ||
-        blockRings.some(r=>pointInRing(x,y,r)) || features.some(f=>Math.hypot((f.geometry.coordinates[0]-x)*kx,(f.geometry.coordinates[1]-y)*ky)<12)) return;
+        blockRings.some((r,i)=>{ const b=blockBoxes[i]; return x>=b[0] && x<=b[2] && y>=b[1] && y<=b[3] && pointInRing(x,y,r); }) ||
+        features.some(f=>Math.hypot((f.geometry.coordinates[0]-x)*kx,(f.geometry.coordinates[1]-y)*ky)<12)) return;
     features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{size,tint:sequence%3}});
   };
   for(const road of pilot.streets) {
@@ -121,6 +138,34 @@ export function treeCollection(pilot: PilotLandscape, boundary: GeoJSON.FeatureC
 // crown and trunk art is uploaded once and batched by MapLibre's symbol layer.
 // A cluster of overlapping blobs rather than one ellipse, so a tree does not
 // read as a lollipop at city zoom.
+const cypressSprite = "city-cypress";
+/**
+ * A cypress for the Levant: a narrow dark column of foliage instead of the round
+ * crown used for Italian and Greek planting, so a Judean street does not read as
+ * a suburb of Rome.
+ */
+export function ensureCypressSprite(map: Map) {
+  if (map.hasImage(cypressSprite)) return cypressSprite;
+  const surface=document.createElement("canvas"); surface.width=32; surface.height=56;
+  const ctx=surface.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.fillStyle="rgba(52,46,34,0.20)";
+  ctx.beginPath();ctx.ellipse(16,53.5,7.4,2.2,0,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle="#4a3a29";
+  ctx.fillRect(15,47,2,6);
+  // A cypress is a narrow flame: broad at the base, tapering to a spire, with the
+  // crown about half the sprite's width so it still reads as a tree at city zoom.
+  const bands:[number,number,number,number,string][]=[
+    [16,40,11.0,8.0,"#39492f"],[16,33.5,10.0,8.2,"#3f5034"],[16,27,8.8,7.8,"#45573a"],
+    [16,21,7.2,7.0,"#4b5e3f"],[16,16,5.4,6.0,"#526646"],[16,11.5,3.6,5.0,"#586d4a"],
+    [16,8,1.9,3.4,"#5e744f"]];
+  for(const [cx,cy,rx,ry,fill] of bands){ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,2*Math.PI);ctx.fill();}
+  ctx.fillStyle="rgba(150,164,120,0.30)";
+  ctx.beginPath();ctx.ellipse(19.6,29,3.0,11,-0.05,0,2*Math.PI);ctx.fill();
+  map.addImage(cypressSprite,ctx.getImageData(0,0,32,56),{pixelRatio:2});
+  return cypressSprite;
+}
+
 export function ensureTreeSprite(map: Map) {
   if (map.hasImage(treeSprite)) return treeSprite;
   const surface=document.createElement("canvas"); surface.width=40; surface.height=48;

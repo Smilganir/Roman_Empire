@@ -28,6 +28,8 @@ export interface ProvinceProps {
   nameSwitchYear?: number | null;
   labelPoint?: [number, number];
   sourceScope?: string;
+  /** Shown from its province's documented year, but the year or inland limit is approximate. */
+  dateApproximate?: boolean;
 }
 
 export interface City {
