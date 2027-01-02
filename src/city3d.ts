@@ -1156,17 +1156,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   setMonumentYear(map, scene.name, year);
-  // A city rebuilt after another city's teardown cannot get its geojson sources
-  // served while the terrain surface is up: the sources are added with their
-  // data and no tile is ever produced, so the city draws nothing. Dropping the
-  // terrain once, after the scene is in place, lets the map render a frame
-  // without it; the app puts the terrain back itself on its next idle.
-  for (const delay of [4000, 6000, 9000]) {
-    window.setTimeout(() => {
-      if (!map.getTerrain()) return;
-      map.setTerrain(null);
-    }, delay);
-  }
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
   // scene is built, and whether anything about it changes over the next seconds.
   const probeSuffix = `:${scene.name}`;

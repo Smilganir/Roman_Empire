@@ -914,6 +914,7 @@ export default function EmpireMap({
           const ready = filtered.get(name) ?? scene.buildings;
           const mountStarted = performance.now();
           layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
+          terrainDropPending = true;
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
@@ -970,6 +971,12 @@ export default function EmpireMap({
     // The massing sits on the terrain surface only if it is raised to it; keep the
     // shift in step with the DEM as tiles refine, and drop it when terrain goes off.
     let massingIdleBound = false;
+    // A city rebuilt after another city's teardown never gets its geojson sources
+    // served while the terrain surface is up, so the city draws nothing. One idle
+    // pass with the terrain down after a mount resets the tile pipeline; the next
+    // idle puts the terrain back.
+    let terrainDropPending = false;
+    let terrainRestoreSkip = false;
     const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
       const walk = (coordinates: unknown) => {
@@ -1021,6 +1028,7 @@ export default function EmpireMap({
     };
     const applyCityTerrain = () => {
       if (!alive || !sceneVisible.current) return;
+      if (terrainRestoreSkip) { terrainRestoreSkip = false; return; }
       const entry = nearestScene();
       if (!entry) return;
       const [name, scene] = entry;
@@ -1057,7 +1065,17 @@ export default function EmpireMap({
         if (use3D) {
           if (!massingIdleBound) {
             massingIdleBound = true;
-            map.on("idle", applyCityTerrain);
+            map.on("idle", () => {
+              if (terrainDropPending) {
+                terrainDropPending = false;
+                if (map.getTerrain()) {
+                  terrainRestoreSkip = true;
+                  map.setTerrain(null);
+                  return;
+                }
+              }
+              applyCityTerrain();
+            });
             // The DEM reads 0 until its tiles arrive, so follow the terrain source.
             map.on("sourcedata", (event: { sourceId?: string }) => {
               if (event.sourceId === "city-terrain-elevation") applyCityTerrain();
