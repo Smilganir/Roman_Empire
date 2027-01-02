@@ -1204,10 +1204,33 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     console.log("[city3d] probeD readded", simId, "before=" + String(before));
     const buildingKey = "city3d-buildings" + probeSuffix;
     window.setTimeout(() => {
-      const afterCaches = (map as unknown as { style?: { sourceCaches?: Record<string, { _tiles?: Record<string, unknown> }> } }).style?.sourceCaches ?? {};
-      const tiles = afterCaches[buildingKey] ? Object.keys(afterCaches[buildingKey]._tiles ?? {}).length : -1;
       const rendered = map.queryRenderedFeatures({ layers: [simId] }).length;
-      console.log("[city3d] probeD after", "tiles=" + tiles, "srcLoaded=" + String(map.isSourceLoaded(buildingKey)), "rendered=" + rendered);
+      const source = map.getSource(buildingKey) as unknown as { _data?: { features?: Array<{ geometry?: { coordinates?: unknown }; properties?: Record<string, unknown> }> } } | undefined;
+      const features = source?._data?.features ?? [];
+      const first = features[0];
+      let coord: [number, number] | null = null;
+      const geometry = first?.geometry as unknown as { type?: string; coordinates?: unknown } | undefined;
+      if (geometry?.type === "Point") coord = geometry.coordinates as [number, number];
+      else if (Array.isArray(geometry?.coordinates)) {
+        const ring = (geometry?.coordinates as unknown[])[0];
+        if (Array.isArray(ring) && Array.isArray(ring[0])) coord = ring[0] as [number, number];
+      }
+      const point = coord ? map.project(coord) : null;
+      const at = point ? { x: Math.round(point.x), y: Math.round(point.y) } : null;
+      const hitAtPoint = point ? map.queryRenderedFeatures([point.x, point.y], { layers: [simId] }).length : -1;
+      const centre = map.project(map.getCenter());
+      console.log("[city3d] probeD after", "srcLoaded=" + String(map.isSourceLoaded(buildingKey)),
+        "rendered=" + rendered, "features=" + features.length,
+        "coord=" + (coord ? coord.join(",") : "none"),
+        "px=" + (at ? at.x + "," + at.y : "none"),
+        "canvas=" + map.getCanvas().clientWidth + "x" + map.getCanvas().clientHeight,
+        "centrePx=" + Math.round(centre.x) + "," + Math.round(centre.y),
+        "hitAtPx=" + hitAtPoint,
+        "color=" + String(map.getPaintProperty(simId, "fill-extrusion-color")),
+        "opacity=" + String(map.getPaintProperty(simId, "fill-extrusion-opacity")),
+        "height=" + String(map.getPaintProperty(simId, "fill-extrusion-height")),
+        "base=" + String(map.getPaintProperty(simId, "fill-extrusion-base")),
+        "visibility=" + String(map.getLayoutProperty(simId, "visibility")));
     }, 3500);
   };
   probeB("now");
