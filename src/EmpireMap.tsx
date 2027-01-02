@@ -900,37 +900,20 @@ export default function EmpireMap({
           setTimeout(() => {
             if (!alive || !map) return;
             try {
-              const bases = ["city3d-simulated", "city3d-buildings", "city3d-trees", "city3d-labels"];
-              const info = bases.map((base) => {
-                const lid = `${base}:${name}`;
-                const layer = map!.getLayer(lid);
-                return { base, layer: !!layer, vis: layer ? (map!.getLayoutProperty(lid, "visibility") ?? "visible") : null,
-                  h: layer ? map!.getPaintProperty(lid, "fill-extrusion-height") : null,
-                  b: layer ? map!.getPaintProperty(lid, "fill-extrusion-base") : null,
-                  feats: (() => { const src = map!.getSource(lid) as unknown as { serialize?: () => { data?: { features?: unknown[] } } }; const d = src?.serialize?.().data; return Array.isArray(d?.features) ? d!.features!.length : null; })() };
+              const suffix = `:${name}`;
+              const style = map!.getStyle();
+              const rows = style.layers.filter((layer) => layer.id.endsWith(suffix)).map((layer) => {
+                const paint = (layer as unknown as { paint?: Record<string, unknown> }).paint ?? {};
+                const layout = (layer as unknown as { layout?: Record<string, unknown> }).layout ?? {};
+                const source = (layer as unknown as { source?: string }).source;
+                const src = source ? (style.sources as Record<string, { data?: { features?: unknown[] } }>)[source] : undefined;
+                const features = src?.data && Array.isArray(src.data.features) ? src.data.features.length : null;
+                return { id: layer.id, type: layer.type, vis: layout.visibility ?? "visible",
+                  h: paint["fill-extrusion-height"] ?? null, b: paint["fill-extrusion-base"] ?? null, features };
               });
-              console.log("DIAG", JSON.stringify({ name, terrain: map!.getTerrain()?.source ?? null, elev: map!.queryTerrainElevation(scene.center), info }));
+              console.log("DIAG", JSON.stringify({ name, terrain: map!.getTerrain()?.source ?? null, zoom: +map!.getZoom().toFixed(2), rows }));
             } catch (diagError) { console.log("DIAG_FAIL", String(diagError)); }
           }, 7000);
-          setTimeout(() => {
-            if (!alive || !map) return;
-            try {
-              const lid = `city3d-buildings:${name}`;
-              const src = map.getSource(lid) as unknown as { serialize?: () => { data?: { features?: unknown[] } } };
-              const data = src?.serialize?.().data;
-              console.log("DIAG", JSON.stringify({
-                name,
-                hasLayer: !!map.getLayer(lid),
-                vis: map.getLayer(lid) ? map.getLayoutProperty(lid, "visibility") ?? "visible" : null,
-                base: map.getLayer(lid) ? map.getPaintProperty(lid, "fill-extrusion-base") : null,
-                height: map.getLayer(lid) ? map.getPaintProperty(lid, "fill-extrusion-height") : null,
-                terrain: map.getTerrain()?.source ?? null,
-                elev: map.queryTerrainElevation(scene.center),
-                feats: Array.isArray(data?.features) ? data!.features!.length : null,
-                cityLayers: map.getStyle().layers.filter((l) => l.id.endsWith(`:${name}`)).map((l) => l.id),
-              }));
-            } catch (diagError) { console.log("DIAG_FAIL", String(diagError)); }
-          }, 6000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
