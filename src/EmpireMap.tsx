@@ -900,13 +900,14 @@ export default function EmpireMap({
           setTimeout(() => {
             if (!alive || !map) return;
             try {
-              const lid = `city3d-simulated:${name}`;
-              const before = map!.getStyle().layers.findIndex((l) => l.id === lid);
-              if (before >= 0) map!.moveLayer(lid);
-              const after = map!.getStyle().layers.findIndex((l) => l.id === lid);
-              console.log("PROBE", JSON.stringify({ name, before, after, total: map!.getStyle().layers.length }));
-            } catch (probeError) { console.log("PROBE_FAIL", String(probeError)); }
-          }, 4000);
+              const bases = ["city3d-simulated", "city3d-landmarks", "city3d-trees"];
+              const rows = bases.map((base) => {
+                const lid = `${base}:${name}`;
+                return { base, filter: map!.getFilter(lid) ?? null, vis: map!.getLayer(lid) ? map!.getLayoutProperty(lid, "visibility") ?? "visible" : "MISSING" };
+              });
+              console.log("FPROBE", JSON.stringify({ name, year: selectedYear.current, rows }));
+            } catch (e) { console.log("FPROBE_FAIL", String(e)); }
+          }, 6000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
