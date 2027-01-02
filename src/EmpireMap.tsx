@@ -636,6 +636,10 @@ export default function EmpireMap({
       maxPitch: 65,
     });
     mapRef.current = map;
+    // Preview-67 debug handle: lets the Jerusalem agent read the live style
+    // (layers, sources, camera) instead of guessing from screenshots. Preview
+    // branch only - never production.
+    (window as unknown as { __map?: unknown }).__map = map;
     const portraitCamera = window.matchMedia(PORTRAIT_CAMERA_QUERY);
     const landscapeCamera = window.matchMedia(LANDSCAPE_CAMERA_QUERY);
     const atOverview = () => {
