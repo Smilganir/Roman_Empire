@@ -943,7 +943,7 @@ export default function EmpireMap({
             // this fires once.
             const dropTerrainOnce = (tries = 0) => {
               if (!alive || !map) return;
-              if (map.getTerrain()) { map.setTerrain(null); return; }
+              if (map.getTerrain()) { terrainRestoreSkip = true; map.setTerrain(null); return; }
               if (tries < 20) window.setTimeout(() => dropTerrainOnce(tries + 1), 500);
             };
             window.setTimeout(dropTerrainOnce, 9000);
@@ -1004,6 +1004,7 @@ export default function EmpireMap({
     // The massing sits on the terrain surface only if it is raised to it; keep the
     // shift in step with the DEM as tiles refine, and drop it when terrain goes off.
     let massingIdleBound = false;
+    let terrainRestoreSkip = false;
     const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
       const walk = (coordinates: unknown) => {
@@ -1055,6 +1056,7 @@ export default function EmpireMap({
     };
     const applyCityTerrain = () => {
       if (!alive || !sceneVisible.current) return;
+      if (terrainRestoreSkip) { terrainRestoreSkip = false; return; }
       const entry = nearestScene();
       if (!entry) return;
       const [name, scene] = entry;
