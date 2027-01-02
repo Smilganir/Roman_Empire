@@ -86,6 +86,7 @@ export function showObliqueRelief(map: Map, show: boolean, globe = false) {
     },
   }, below);
   styleReliefAcrossTerritory(map);
+  repaintSeaAboveRelief(map);
 }
 
 export function styleReliefAcrossTerritory(map: Map) {
@@ -170,4 +171,21 @@ export function styleOverviewRoads(map: Map, show: boolean, selected?: string | 
     map.setPaintProperty(id, "line-opacity", selected === "all" ? (kind === "Major Road" ? 0.94 : 0.79)
       : selected && selected !== kind ? dim : ROAD_BASE_OPACITY[kind]);
   }
+}
+
+// The territory hillshade sits above the water layer, so the elevation tiles' sea-floor
+// depth is shaded as if it were land and the open sea carries pale diagonal bands.
+// Repaint the sea flat over that hillshade, keeping the wave tile above the repaint so
+// close city views still show waves.
+function repaintSeaAboveRelief(map: Map) {
+  if (map.getLayer("water-flat")) return;
+  const water = map.getStyle().layers.find(layer => layer.id === "water");
+  if (!water || water.type !== "fill") return;
+  const before = map.getLayer("minor-roads") ? "minor-roads" : undefined;
+  map.addLayer({
+    id: "water-flat", type: "fill", source: water.source,
+    "source-layer": water["source-layer"], filter: water.filter,
+    paint: { "fill-color": "#dce5e4" },
+  }, before);
+  if (map.getLayer("water-waves")) map.moveLayer("water-waves", before);
 }

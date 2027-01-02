@@ -111,14 +111,25 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
   // Rome is a patchwork of stone, plaster and tile rather than one terracotta
   // field: pale travertine fronts, washed plaster, and roofs that range from new
   // tile to weathered grey-brown.
-  const walls = scene.name === "Carthago"
+  const judean = scene.name === "Hierosolyma";
+  const walls = judean
+    ? ["#e9e1cc", "#efe8d6", "#ded5bd", "#e4dac4", "#d7ccb2", "#f1ead9", "#eae1c9", "#dbd0b7"]
+    : scene.name === "Alexandria (Aegyptus)"
+    ? ["#fdfaf1", "#f9f4e7", "#fffdf7", "#f4eddb", "#fbf7ec", "#efe7d5", "#fefbf3", "#f6efdf", "#fcf8ee", "#f2ead8"]
+    : scene.name === "Carthago"
     ? ["#efe7d4", "#f2ead9", "#e6dcc6", "#eadfc9", "#dfd2b8", "#f0e4cd", "#e3d3b6", "#d8c8ad", "#f4ecdc", "#e8d8bd"]
     : scene.name === "Lepcis Magna"
     ? ["#e9e0cc", "#d8d2c1", "#eee8da", "#bdb5a4", "#e2cfb4", "#d1c2a6", "#daccb4", "#c5b69f"]
     : scene.name === "Roma"
     ? ["#efe3c6", "#e8d5b0", "#e0d4bd", "#f2e6c9", "#d9cdb6", "#d3b18c", "#cfc0a6", "#e6c39b", "#c8b9a2", "#dbcbaa"]
     : ["#e8d5b0", "#e0d4bd", "#f0dfba", "#d3b18c", "#e6c39b", "#dbcbaa", "#ecd0a8", "#c1a284"];
-  const roofTones = scene.name === "Roma"
+  const roofTones = judean
+    // A Judean roof is flat stone, not tile: the flat cap keeps the town pale from
+    // above instead of turning it into another Italian town of terracotta hips.
+    ? ["#d3c7ac", "#dbd0b6", "#c9bca1", "#dfd5bd", "#cec2a6"]
+    : scene.name === "Alexandria (Aegyptus)"
+    ? ["#9c4726", "#a95732", "#b46844", "#8a4527", "#a95f38", "#7f3f24", "#a2502c", "#8d4b2b"]
+    : scene.name === "Roma"
     ? ["#a5533e", "#b36346", "#c98d6a", "#c8b9a2", "#9d8b78", "#b7a58e", "#c9734d", "#d0a682", "#8f6a55", "#b46a4a"]
     : ["#a5533e", "#b36346", "#c37a56", "#995844", "#c08d64", "#9a795f", "#b8573c", "#c9734d"];
 
@@ -167,8 +178,12 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       // so the timeline can add and drop blocks by attribute instead of rebuilding
       // the city: the core stands from 79 BC, the edges fill in toward AD 117.
       const reach = Math.hypot(x - meta.cx, y - meta.cy) / meta.radius;
+      // The growth starts before the timeline opens, not at 79 BC: Rome was a
+      // built city long before that, and leaving 105-80 BC empty showed monuments
+      // standing in a field. The core is present at the first selectable year and
+      // the edges still fill in toward AD 117, so earlier years stay sparse.
       const built = packed
-        ? Math.round(-79 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 196 + ((variant >>> 3) % 11) - 5)
+        ? Math.round(-200 + Math.pow(Math.max(0, reach - 0.35) / 0.65, 1.3) * 317 + ((variant >>> 3) % 11) - 5)
         : undefined;
       const houseHeight = styled ? Math.round(height * (0.66+(variant&3)*0.09)*10)/10 : height;
       const properties = { ...(scene.destroyedFrom != null ? { until: scene.destroyedFrom } : {}), height: houseHeight, ...(styled ? {tone: walls[(variant >>> 7) % walls.length]} : {}), ...(built === undefined ? {} : { built }), kind: "simulated", name: "Illustrative building block" };
@@ -179,7 +194,9 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       // A roof here is a stepped hip: three shrinking tiers above the walls read as
       // pitched tile from above and in oblique view, on the existing extrusion layer.
       const pitched = (ox: number, oy: number, hx: number, hy: number, base: number, rise: number, props: Record<string, unknown>) => {
-        const steps: [number, number, number, number][] = [[0.985, 0.985, 0, 0.30], [0.84, 0.70, 0.30, 0.68], [0.62, 0.38, 0.68, 1]];
+        const steps: [number, number, number, number][] = judean
+          ? [[0.99, 0.99, 0, 1]]
+          : [[0.985, 0.985, 0, 0.30], [0.84, 0.70, 0.30, 0.68], [0.62, 0.38, 0.68, 1]];
         for (const [fx, fy, from, to] of steps) {
           roofs.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[ox-hx*fx,oy-hy*fy],[ox+hx*fx,oy-hy*fy],[ox+hx*fx,oy+hy*fy],[ox-hx*fx,oy+hy*fy],[ox-hx*fx,oy-hy*fy]].map(([dx, dy]) => toLngLat(x+dx, y+dy))] },
             properties: { ...props, roof: true, tone: roofTone, height: Math.round((base + rise*to)*10)/10, base: Math.round((base + rise*from)*10)/10 } });
@@ -187,7 +204,7 @@ export function buildIllustrativeBlocks(scene: CityScene, pilot?: { rotation: nu
       };
       const slab = (x0: number, y0: number, x1: number, y1: number, props: Record<string, unknown>): GeoJSON.Feature<GeoJSON.Polygon> =>
         ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[x+x0,y+y0],[x+x1,y+y0],[x+x1,y+y1],[x+x0,y+y1],[x+x0,y+y0]].map(([px, py]) => toLngLat(px, py))] }, properties: props });
-      const roofShare = scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 8 : textured ? 2 : 4;
+      const roofShare = judean ? 8 : scene.name === "Roma" ? 5 : scene.name === "Carthago" ? 8 : textured ? 2 : 4;
       const roofed = styled && (variant >>> 13) % 10 < roofShare;
       // Some houses wrap a small court: four wings around an open garden, which
       // reads as the peristyle courtyard of a Roman town house.

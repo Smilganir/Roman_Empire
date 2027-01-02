@@ -6,13 +6,15 @@ export function isDatedBy(date: number | null | undefined, year: number): date i
 export const EVENT_MARKER = { fill: "#e89a97", edge: "#813d3a" } as const;
 
 export const YEAR_VALUES = [
-  -79, -66, -65, -63, -62, -59, -58, -57, -50, -49, -48, -47, -44, -42, -31, -30,
+  -105, -88, -79, -66, -65, -63, -62, -59, -58, -57, -50, -49, -48, -47, -44, -42, -31, -30,
   -29, -28, -27, -26, -25, -22, -20, -17, -16, -15, -14, -11, -10, -8, 9, 10, 14,
   37, 40, 41, 42, 43, 44, 45, 54, 64, 69, 70, 73, 79, 80, 81, 96, 98, 101, 102,
   103, 104, 105, 106, 116, 117,
 ] as const;
 
 export const YEAR_ALIASES: Record<number, string> = {
+  [-105]: "105 BC",
+  [-88]: "88 BC",
   [-79]: "79 BC",
   [-66]: "66 BC",
   [-65]: "65 BC",
@@ -75,18 +77,20 @@ export const YEAR_ALIASES: Record<number, string> = {
 
 export const EMPEROR_COLORS: Record<string, string> = {
   Nerva: "#3896c4",
-  Vespasian: "#466f9d",
-  Rome: "#7c979d",
+  Vespasian: "#d5ada2",
+  Rome: "#8fa6aa",
   Caligula: "#91b3d7",
-  "Julius Caesar": "#9c6f6a",
-  Augustus: "#a0a18f",
-  Trajan: "#b3957b",
-  "Pompey the Great": "#b4a1a3",
-  Domitian: "#777077",
+  "Julius Caesar": "#9199a8",
+  Augustus: "#b1a284",
+  Trajan: "#a58181",
+  "Pompey the Great": "#a3bcb1",
+  "Gaius Marius": "#a4907c",
+  "Sulla": "#8d7a6a",
+  Domitian: "#c09c77",
   Titus: "#c8133b",
-  Nero: "#A96753",
-  Claudius: "#d7c1a2",
-  Tiberius: "#e9b87f",
+  Nero: "#8c7880",
+  Claudius: "#ab8879",
+  Tiberius: "#d1c2ad",
   Galba: "#c4b7a6",
   Otho: "#b7a99a",
   Vitellius: "#a89888",
@@ -100,8 +104,8 @@ export function territoryDisplayGroup(group: TerritoryGroup | null): TerritoryGr
 export const REPUBLIC_DISPLAY_LABEL = "Roman Republic";
 
 export const GROUP_COLORS = {
-  Republic: "#809a9e",
-  Empire: "#854747",
+  Republic: "#8fa6aa",
+  Empire: "#88644e",
 };
 
 export const ROAD_INK = "#473C36";
@@ -140,12 +144,23 @@ export const MAP_VIEW_BOUNDS: [[number, number], [number, number]] = [
 ];
 
 export const DYNASTY_MARKERS = [
-  { year: -79, label: "79 BC" },
+  { year: -105, label: "105 BC" },
   { year: -30, label: "30 BC" },
   { year: 14, label: "14 AD" },
   { year: 69, label: "69 AD" },
   { year: 96, label: "96 AD" },
 ];
+
+/**
+ * The span the story covers, printed under the title. The fall story passes its
+ * own span, so the label is always built from data rather than baked artwork.
+ */
+export const STORY_SPAN = { from: YEAR_VALUES[0], to: YEAR_VALUES[YEAR_VALUES.length - 1] };
+
+export function establishmentLabel(from: number, to: number): string {
+  const edge = (year: number) => `${Math.abs(Math.trunc(year))}${year > 0 ? "AD" : "BC"}`;
+  return `${edge(from)}-${edge(to)}`;
+}
 
 export function yearDisplay(year: number): string {
   return year > 0 ? `${year} AD` : `${-Math.trunc(year)} BC`;

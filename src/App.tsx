@@ -5,7 +5,7 @@ import CitySearch from "./CitySearch";
 import Timeline from "./Timeline";
 import { territoryDisplayGroup } from "./constants";
 import { AreaPie, EmperorsArea, RoadsPie, SizeLegend } from "./Charts";
-import { asset, isTerritoryVisible, yearDisplay, YEAR_VALUES } from "./constants";
+import { asset, establishmentLabel, isTerritoryVisible, STORY_SPAN, yearDisplay, YEAR_VALUES } from "./constants";
 import { loadData, type AppData } from "./loadData";
 import type { City, Highlight, MapEvent } from "./types";
 import comparisonManifest from "../public/data/territory-snapshots.v1.json";
@@ -17,6 +17,47 @@ import { territoryHatch, useLateGap, type HatchAreas } from "./territoryHatch";
 
 const LAST_YEAR = YEAR_VALUES[YEAR_VALUES.length - 1];
 
+/**
+ * The laurel sprig that ends each engraved rule beside the subtitle: four leaves
+ * and a tip on a thin stem, curving slightly up. Fills and shadows follow the
+ * Figma frame (leaf #C8C6C0, carved with a dark inner shadow and a light one, a
+ * soft white drop below). The right-hand sprig is the same drawing mirrored.
+ */
+function LaurelSprig({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="182.68 69.85 48.32 25" width="48" height="25" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="laurel-carve" x="-25%" y="-35%" width="150%" height="175%" colorInterpolationFilters="sRGB">
+          <feOffset in="SourceAlpha" dx="1" dy="1.3" result="in1Offset" />
+          <feGaussianBlur in="in1Offset" stdDeviation="1.3" result="in1Blur" />
+          <feComposite in="SourceAlpha" in2="in1Blur" operator="out" result="in1Mask" />
+          <feFlood floodColor="#2e2b26" floodOpacity="0.55" result="in1Color" />
+          <feComposite in="in1Color" in2="in1Mask" operator="in" result="inner1" />
+          <feOffset in="SourceAlpha" dx="-0.8" dy="-0.8" result="in2Offset" />
+          <feGaussianBlur in="in2Offset" stdDeviation="0.8" result="in2Blur" />
+          <feComposite in="SourceAlpha" in2="in2Blur" operator="out" result="in2Mask" />
+          <feFlood floodColor="#ffffff" floodOpacity="0.5" result="in2Color" />
+          <feComposite in="in2Color" in2="in2Mask" operator="in" result="inner2" />
+          <feOffset in="SourceAlpha" dx="0.7" dy="0.9" result="dropOffset" />
+          <feGaussianBlur in="dropOffset" stdDeviation="0.3" result="dropBlur" />
+          <feFlood floodColor="#ffffff" floodOpacity="0.85" result="dropColor" />
+          <feComposite in="dropColor" in2="dropBlur" operator="in" result="drop" />
+          <feMerge>
+            <feMergeNode in="drop" />
+            <feMergeNode in="SourceGraphic" />
+            <feMergeNode in="inner1" />
+            <feMergeNode in="inner2" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g filter="url(#laurel-carve)">
+        <path d="M231 86.5L229.33 86.93L227.67 87.29L226 87.57L224.33 87.78L222.67 87.92L221 87.99L219.33 87.98L217.67 87.9L216 87.75L214.33 87.52L212.67 87.22L211 86.85L209.33 86.41L207.67 85.89L206 85.3L204.33 84.63L202.67 83.9L201 83.09L199.33 82.21L197.67 81.25L196 80.22L194.33 79.12L192.67 77.95L191 76.7" fill="none" stroke="#B5B2AA" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M227.8 87.26C225.86 82.38 220.4 80.7 216.33 82.05C217.99 86 222.85 89.01 227.8 87.26ZM216.6 87.81C211.69 86.59 207.29 89.92 206.06 93.88C210.1 94.8 215.19 92.67 216.6 87.81ZM205.4 85.07C206.32 80.27 202.87 76.22 199.01 75.25C198.33 79.18 200.64 83.97 205.4 85.07ZM194.2 79.03C190.76 75.84 185.69 76.58 182.92 79.24C185.79 81.79 190.88 82.35 194.2 79.03ZM191 76.7C190.47 72.23 186.33 69.85 182.68 70.29C183.19 73.94 186.54 77.33 191 76.7Z" fill="#C8C6C0" fillRule="evenodd" />
+      </g>
+    </svg>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,12 +68,19 @@ export default function App() {
   const lateGap = useLateGap(year);
   const [citySearchSelection, setCitySearchSelection] = useState<{ city: City } | null>(null);
   const [datedScene, setDatedScene] = useState(false);
+  const [cityView, setCityView] = useState(false);
   const [aqueductYears, setAqueductYears] = useState<number[]>([]);
   const stepperYears = useMemo(() => {
     if (!data) return [];
     if (!datedScene && !aqueductYears.length && data.stepperYears.includes(year)) return data.stepperYears;
     const milestones = datedScene ? CITY_MONUMENT_YEARS : [];
-    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])].sort((a, b) => a - b);
+    // The arrows stop at the first year on the axis. Aqueducts and monuments
+    // built before it are still drawn from that year on, they just do not get
+    // a stepping stop of their own.
+    const firstYear = data.stepperYears[0];
+    return [...new Set([...data.stepperYears, ...milestones, ...aqueductYears, year])]
+      .filter((value) => value >= firstYear)
+      .sort((a, b) => a - b);
   }, [data, datedScene, aqueductYears, year]);
   const [panel, setPanel] = useState<"info" | "video" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -125,14 +173,16 @@ export default function App() {
     if (!data || !visibleRoads) return null;
     const conquestAreasKm2: Record<string, number> = {};
     const territoryKm2 = { Empire: 0, Republic: 0 };
-    const territoryHatchKm2: HatchAreas = { attribution: 0, control: 0 };
+    const territoryHatchKm2: Record<"Empire" | "Republic", HatchAreas> = {
+      Empire: { attribution: 0, control: 0 }, Republic: { attribution: 0, control: 0 },
+    };
     for (const { properties } of data.provinces.features) {
       const { cleanYear, territoryVisibleUntil, areaKm2, emperor, group } = properties;
       if (!isTerritoryVisible(cleanYear, territoryVisibleUntil, year)) continue;
       const displayGroup = territoryDisplayGroup(group);
       territoryKm2[displayGroup] += areaKm2;
       const hatch = territoryHatch(properties, year);
-      if (displayGroup === "Republic" && hatch) territoryHatchKm2[hatch] += areaKm2;
+      if (hatch) territoryHatchKm2[displayGroup][hatch] += areaKm2;
       if (emperor) conquestAreasKm2[emperor] = (conquestAreasKm2[emperor] ?? 0) + areaKm2;
     }
     const roadKm = { "Major Road": 0, "Minor Road": 0 };
@@ -164,11 +214,95 @@ export default function App() {
   </>;
 
   return (
-    <div className="app-shell">
+    <div className={cityView ? "app-shell city-view" : "app-shell"}>
       <div className="dash-fit">
       <div className="dash">
         <img className="dash-bg" src={asset("images/frame-background.png")} alt="" />
         <div className="dash-inner">
+          <header className="site-header">
+            <h1 className="site-title">Roman Empire</h1>
+            {/* Desktop/tablet wordmark: live SVG text carved into the stone with
+                a real filter (three inner shadows, two thin outer edges, light
+                grain), so it stays text and scales with the viewport. The phone
+                keeps the plain h1 above, exactly as approved. */}
+            <svg className="site-title-svg" viewBox="0 0 1000 88" role="img" aria-label="Roman Empire" focusable="false">
+              <defs>
+                <linearGradient id="title-stone" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#938b7d" />
+                  <stop offset="1" stopColor="#b6ac9a" />
+                </linearGradient>
+                <filter id="title-carved" x="-12%" y="-25%" width="124%" height="155%" colorInterpolationFilters="sRGB">
+                  {/* thin outer edges: light lip below-right, dark hairline above-left */}
+                  <feOffset in="SourceAlpha" dx="1" dy="1.5" result="outWhiteOffset" />
+                  <feGaussianBlur in="outWhiteOffset" stdDeviation="0.5" result="outWhiteBlur" />
+                  <feFlood floodColor="#ffffff" floodOpacity="0.9" result="outWhiteColor" />
+                  <feComposite in="outWhiteColor" in2="outWhiteBlur" operator="in" result="outerWhite" />
+
+                  <feOffset in="SourceAlpha" dx="-0.5" dy="-1" result="outDarkOffset" />
+                  <feGaussianBlur in="outDarkOffset" stdDeviation="0.5" result="outDarkBlur" />
+                  <feFlood floodColor="#3a372f" floodOpacity="0.25" result="outDarkColor" />
+                  <feComposite in="outDarkColor" in2="outDarkBlur" operator="in" result="outerDark" />
+
+                  {/* inner shadow 1: the deep carve along the top-left of every stroke */}
+                  <feOffset in="SourceAlpha" dx="2" dy="2.5" result="in1Offset" />
+                  <feGaussianBlur in="in1Offset" stdDeviation="1.9" result="in1Blur" />
+                  <feComposite in="SourceAlpha" in2="in1Blur" operator="out" result="in1Mask" />
+                  <feFlood floodColor="#26231f" floodOpacity="0.74" result="in1Color" />
+                  <feComposite in="in1Color" in2="in1Mask" operator="in" result="inner1" />
+
+                  {/* inner shadow 2: tight contact line under the top edge */}
+                  <feOffset in="SourceAlpha" dx="0" dy="1" result="in2Offset" />
+                  <feGaussianBlur in="in2Offset" stdDeviation="0.7" result="in2Blur" />
+                  <feComposite in="SourceAlpha" in2="in2Blur" operator="out" result="in2Mask" />
+                  <feFlood floodColor="#4a463f" floodOpacity="0.5" result="in2Color" />
+                  <feComposite in="in2Color" in2="in2Mask" operator="in" result="inner2" />
+
+                  {/* inner highlight: the lit wall on the bottom-right inside edge */}
+                  <feOffset in="SourceAlpha" dx="-1.5" dy="-1.5" result="in3Offset" />
+                  <feGaussianBlur in="in3Offset" stdDeviation="1.5" result="in3Blur" />
+                  <feComposite in="SourceAlpha" in2="in3Blur" operator="out" result="in3Mask" />
+                  <feFlood floodColor="#ffffff" floodOpacity="0.66" result="in3Color" />
+                  <feComposite in="in3Color" in2="in3Mask" operator="in" result="inner3" />
+
+                  {/* light grain, clipped to the letters */}
+                  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+                  <feColorMatrix
+                    in="noise"
+                    type="matrix"
+                    values="0 0 0 0 0.42  0 0 0 0 0.40  0 0 0 0 0.36  0 0 0 0.06 0"
+                    result="grain"
+                  />
+                  <feComposite in="grain" in2="SourceAlpha" operator="in" result="grainClipped" />
+
+                  <feMerge>
+                    <feMergeNode in="outerWhite" />
+                    <feMergeNode in="outerDark" />
+                    <feMergeNode in="SourceGraphic" />
+                    <feMergeNode in="grainClipped" />
+                    <feMergeNode in="inner1" />
+                    <feMergeNode in="inner2" />
+                    <feMergeNode in="inner3" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <text x="500" y="76" textAnchor="middle" className="site-title-text" filter="url(#title-carved)">
+                ROMAN EMPIRE
+              </text>
+            </svg>
+            {/* Header option B: engraved rules either side of the subtitle with a
+                laurel sprig at each outer end. Desktop and tablet only; the phone
+                keeps the plain subtitle it was approved with. */}
+            <div className="site-subtitle-row">
+              <LaurelSprig className="laurel-sprig laurel-sprig-left" />
+              <span className="engraved-rule engraved-rule-left" aria-hidden="true" />
+              <p className="site-subtitle">
+                <span className="site-subtitle-lead">Establishment</span>{' '}
+                <span className="site-subtitle-date">{establishmentLabel(STORY_SPAN.from, STORY_SPAN.to)}</span>
+              </p>
+              <span className="engraved-rule engraved-rule-right" aria-hidden="true" />
+              <LaurelSprig className="laurel-sprig laurel-sprig-right" />
+            </div>
+          </header>
           <div className="top-bar">
             <button type="button" className="icon-btn" aria-label="About this map" aria-haspopup="dialog" onClick={() => setPanel("info")}>
               <img src={asset("images/i-button.png")} alt="" />
@@ -245,6 +379,7 @@ export default function App() {
                 empGroup={empGroup}
                 citySearchSelection={citySearchSelection}
                 onDatedScene={setDatedScene}
+                onCityView={setCityView}
                 onAqueductYears={setAqueductYears}
                 onHoverEvent={mapTip.onHoverEvent}
                 onHoverCity={mapTip.onHoverCity}
@@ -359,7 +494,7 @@ export default function App() {
               <iframe title="Explanatory video" src="https://www.youtube.com/embed/AY7hQaWZIUU?autoplay=1&showinfo=0&fs=0&modestbranding=1" allow="autoplay; encrypted-media" />
               <p><a href="https://www.youtube.com/watch?v=AY7hQaWZIUU" target="_blank" rel="noreferrer">Open the original video on YouTube</a></p>
             </> : <>
-              <p>Follow Rome from the late Republic in 79 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
+              <p>Follow Rome from the late Republic in 105 BC to the empire at Trajan’s death in AD 117. Choose a date on the timeline or use the year arrows. Select a ruler or a chart segment to highlight it, switch map layers on or off, and select places or event pins for details.</p>
               <h3>Event image credits</h3>
               <ul>
                 {data.events.filter(event => event.imageAsset && event.imageUrl).map(event => (
@@ -371,8 +506,8 @@ export default function App() {
                 ))}
               </ul>
               <h3>Borders and area</h3>
-              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks missing date or ruler attribution; close hatching marks uncertainty about direct administration.</p>
-              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals. A blank area does not prove Rome had no control there.</p>
+              <p>The colored shapes are approximate reconstructions, not surveyed ancient borders. The area ring sums the story polygons shown; ruler bars count only shapes attributed to that ruler. The teal Roman Republic category also contains some land without an assigned ruler. Wide hatching marks a province shown from its documented year but with an approximate date or inland limit; close hatching marks uncertainty about direct administration.</p>
+              <p>With Polygons off, light grey shows the same dated story footprint without ruler colors. The Ancient World Mapping Center (AWMC) outlines for about 60 BC and AD 117 are separate reference datasets. At AD 117, the additional comparison extent shown with Polygons on is excluded from area and road totals; it carries the land whose acquisition date is not established. A blank area does not prove Rome had no control there.</p>
               <p><a href={asset("data/story-border-method.html")}>Regional border notes and sources</a> · <a href="https://awmc.unc.edu/gis-data/">AWMC GIS data</a> · <a href={comparisonManifest.licenseUrl}>ODbL license</a> · <a href={asset("data/territory-snapshots.v1.json")}>Snapshot data and credits</a>{comparisonManifest.snapshots.map(snapshot => <span key={snapshot.id}> · <a href={asset(`data/${snapshot.outline}`)} download>{snapshot.label} outline data</a></span>)}</p>
               <h3>Roads and aqueducts</h3>
               <p>Roads are an undated composite clipped to the story borders for the chosen date, not the road network in that year. White on the rings shows the difference from the AD 117 total.</p>

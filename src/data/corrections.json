@@ -12292,9 +12292,8 @@
       "id": "city.Aelia Capitolina.startDate",
       "dataset": "cities",
       "match": {
-        "ancient": "Aelia Capitolina",
-        "lon": 35.235357,
-        "lat": 31.777766
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
       },
       "field": "startDate",
       "oldValue": -40,
@@ -12673,8 +12672,7 @@
       "dataset": "cities",
       "match": {
         "ancient": "Adranum",
-        "lon": 13.13773,
-        "lat": 37.663228
+        "lat": 37.667
       },
       "field": "province",
       "oldValue": "Silicia",
@@ -13190,9 +13188,8 @@
       "id": "city.Aelia Capitolina.35.235357.startDateLabel",
       "dataset": "cities",
       "match": {
-        "ancient": "Aelia Capitolina",
-        "lon": 35.235357,
-        "lat": 31.777766
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
       },
       "field": "startDateLabel",
       "oldValue": null,
@@ -13815,6 +13812,47 @@
       "newValue": "Start date (earliest documented)",
       "source": "https://fr.wikipedia.org/wiki/Clermont-Ferrand",
       "note": "This record's start date is the earliest documented origin from the source, not the Oxford catalogue's date, so the card labels it accordingly."
+    },
+    {
+      "id": "city.Hierosolyma.ruinFrom",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Hierosolyma",
+        "modern": "Jerusalem"
+      },
+      "field": "ruinFrom",
+      "oldValue": null,
+      "newValue": 70,
+      "source": "https://www.cambridge.org/core/books/rome-an-empire-of-many-nations/camp-of-the-legion-x-fretensis-and-the-starting-point-of-aelia-capitolina/AF8DA85224D4C1F7AC1A180A2CA7B3E3",
+      "note": "Jerusalem was taken and destroyed in AD 70; the site stays on the map as ruins, since the colony of Aelia Capitolina came only in AD 130, outside this timeline. Nir, 2026-12-30: the city card carries the destruction date."
+    },
+    {
+      "id": "city.Apamea (Syria) (2).ancient.rename",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Apamea (Syria) (2)",
+        "lon": 37.872411,
+        "lat": 37.078446
+      },
+      "field": "ancient",
+      "oldValue": "Apamea (Syria) (2)",
+      "newValue": "Apamea (Euphrates)",
+      "source": "https://en.wikipedia.org/wiki/Apamea_(Euphrates)",
+      "note": "This is the Apamea on the Euphrates by Zeugma, not Apamea on the Orontes. Labelled by name so the two are told apart."
+    },
+    {
+      "id": "city.Apamea (Syria) (2).displayName",
+      "dataset": "cities",
+      "match": {
+        "ancient": "Apamea (Euphrates)",
+        "lon": 37.872411,
+        "lat": 37.078446
+      },
+      "field": "displayName",
+      "oldValue": "Apamea (Syria)",
+      "newValue": "Apamea (Euphrates)",
+      "source": "https://en.wikipedia.org/wiki/Apamea_(Euphrates)",
+      "note": "The label shown on the map, the card and the search list comes from displayName, so the rename needs it too."
     }
   ]
 }

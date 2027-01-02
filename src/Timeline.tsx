@@ -3,11 +3,11 @@ import { EMPEROR_COLORS, EVENT_MARKER, YEAR_VALUES, asset } from "./constants";
 import type { Emperor, Highlight, MapEvent, TimelineRow } from "./types";
 import { TipRows, VizTooltip } from "./VizTooltip";
 
-const RULE_MIN = -79;
+const RULE_MIN = -105;
 const RULE_MAX = 117;
 
 const NO_MAPPED_CONQUEST = "#a8a8a8";
-const REPUBLICANS = new Set(["Pompey the Great", "Julius Caesar"]);
+const REPUBLICANS = new Set(["Gaius Marius", "Sulla", "Pompey the Great", "Julius Caesar"]);
 const SUCCESSION_NAMES = new Set(["Galba", "Otho", "Vitellius"]);
 const SUCCESSION_START = 68.43;
 const SUCCESSION_END = 70;
@@ -23,6 +23,8 @@ function successionPct(year: number) {
 }
 
 const BUST_FILES: Record<string, string> = {
+  "Gaius Marius": "marius",
+  "Sulla": "sulla",
   "Pompey the Great": "pompey",
   "Julius Caesar": "caesar",
   Augustus: "augustus",
@@ -65,41 +67,44 @@ function placeBusts(emperors: Emperor[]) {
 const DYNASTIES = [
   {
     order: "a",
-    year: -79,
+    year: -105,
+    end: -27,
     roman: "Ⅰ",
     lines: ["Transition from", "Republic to Empire"],
   },
   {
     order: "b",
     year: -27,
+    end: 14,
     roman: "Ⅱ",
     lines: ["Augustus and the Establishment", "of the Roman Empire"],
   },
   {
     order: "c",
     year: 14,
+    end: 69,
     roman: "Ⅲ",
     lines: ["Julio-Claudian Dynasty", "and Turmoil"],
   },
   {
     order: "d",
     year: 69,
+    end: 96,
     roman: "Ⅳ",
     lines: ["Flavian Dynasty", "and the Jewish War"],
   },
   {
     order: "e",
     year: 96,
+    end: 117,
     roman: "Ⅴ",
     lines: ['The "Five', 'Good Emperors"'],
   },
 ];
 
-/** Workbook scroll marks sit 0.025 past the dynasty start on the 0–1 axis. */
-const MEDAL_OFFSET = 2.5;
 
 const AXIS_MARKS = [
-  { year: -79, label: "79 BC" },
+  { year: -105, label: "105 BC" },
   { year: -30, label: "30 BC" },
   { year: 14, label: "14 AD" },
   { year: 69, label: "69 AD" },
@@ -149,12 +154,76 @@ export default function Timeline({
   const boardRef = useRef<HTMLDivElement>(null);
   const axisRef = useRef<HTMLDivElement>(null);
   const [canFollow, setCanFollow] = useState(false);
+  // The ruler is measured, not assumed: the first centring pass can run before the
+  // axis has its width, scroll to nothing and mark itself done. Feeding the
+  // measured width into the effect lets it centre again once the ruler is real.
+  const [axisWidth, setAxisWidth] = useState(0);
   const [tip, setTip] = useState<TipState | null>(null);
   const [showSuccession, setShowSuccession] = useState(false);
-  const noMappedConquest = (name: string) => !REPUBLICANS.has(name) && !mappedConquerors.has(name);
+  // A ruler with no territory attributed on the map reads as grey with a white
+  // seam, republican or not: Marius and Sulla hold no mapped province, so their
+  // old republican hatch was claiming ground the map does not show.
+  const noMappedConquest = (name: string) => !mappedConquerors.has(name);
+  // Bust images are not all exposed alike: measured over their own pixels,
+  // Marius sits at 136 and Sulla at 151 against about 180 for the rest, so each
+  // lifts by the factor that brings it to that mean.
+  const BUST_BRIGHTNESS: Record<string, number> = { "Gaius Marius": 1.32, Sulla: 1.19 };
+  const bustFilter = (name: string) => {
+    const factor = BUST_BRIGHTNESS[name];
+    return factor ? `brightness(${factor})` : undefined;
+  };
   // Ruler colors use the same palette as the map and ruler-area bars.
   const reignColor = (name: string) => noMappedConquest(name) ? NO_MAPPED_CONQUEST : EMPEROR_COLORS[name] ?? NO_MAPPED_CONQUEST;
   const busts = useMemo(() => placeBusts(emperors), [emperors]);
+
+  // Gold connectors: each era medal runs back to its own start marker on the
+  // axis, the way the reference draws them. The run ends where the medal begins,
+  // so it never crosses the era's own label, and its width is measured from the
+  // medal rather than guessed from the chip's text.
+  const markRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [elbowWidths, setElbowWidths] = useState<number[]>([]);
+  useEffect(() => {
+    const measure = () => {
+      const track = axisRef.current;
+      if (!track) return;
+      const trackRect = track.getBoundingClientRect();
+      setElbowWidths(DYNASTIES.map((d, i) => {
+        const el = markRefs.current[i];
+        if (!el) return 0;
+        const startX = trackRect.width * pct(d.year) / 100;
+        return Math.max(0, el.getBoundingClientRect().left - trackRect.left - startX);
+      }));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [emperors, axisWidth]);
+
+  // Ruler labels: a two- or three-year reign has a bar a few pixels wide, so its
+  // centred label ran into its neighbour's ("TituDomitian"). Each label is placed
+  // on the track in order and pushed clear of the one before it, so the names stay
+  // in their sequence and keep their own bar's centre wherever there is room.
+  const rulerLabelOffsets = useMemo(() => {
+    const TRACK = 1200, PER_CHAR = 6.9, GAP = 6;
+    const placed: Array<{ name: string; centre: number; half: number }> = [];
+    const out = new Map<string, number>();
+    for (const e of emperors) {
+      if (e.ruleStart == null || e.ruleEnd == null) continue;
+      if (e.ruleEnd - e.ruleStart < 2) continue;
+      const centre = (pct(e.ruleStart) + pct(e.ruleEnd)) / 2 / 100 * TRACK;
+      const half = (e.name.length * PER_CHAR) / 2;
+      placed.push({ name: e.name, centre, half });
+    }
+    let lastRight = -Infinity;
+    for (const item of placed) {
+      const wanted = item.centre;
+      const left = Math.max(wanted - item.half, lastRight + GAP);
+      const centre = left + item.half;
+      out.set(item.name, centre - item.centre);
+      lastRight = left + item.half * 2;
+    }
+    return out;
+  }, [emperors]);
 
   const tickInfo = useMemo(() => {
     const map = new Map<number, { date: string; titles: Set<string> }>();
@@ -249,6 +318,7 @@ export default function Timeline({
       // Use the unpadded axis footprint, not scrollWidth: the following rail
       // adds its own padding, which would otherwise manufacture overflow.
       setCanFollow(mobile.matches && axis.offsetLeft + axis.offsetWidth > scroll.clientWidth + 1);
+      setAxisWidth(Math.round(axis.offsetWidth));
     };
     const size = new ResizeObserver(measure);
     size.observe(scroll);
@@ -257,14 +327,46 @@ export default function Timeline({
     measure();
     return () => { size.disconnect(); mobile.removeEventListener("change", measure); };
   }, []);
-  useLayoutEffect(() => {
+  // Keep the selected year in the middle of the strip on phones. The ruler is
+  // wider than the screen, so a step or a tap that leaves the marker off-screen
+  // reads as if the selection was lost. This follows the year itself, not just
+  // the arrows, so a tap on an event or on the ruler centres the same way.
+  const centredOn = useRef<number | null>(null);
+  const ownScroll = useRef(false);
+  const centre = () => {
     const scroll = scrollRef.current;
     const board = boardRef.current;
-    if (!canFollow || !arrowFocus || !scroll || !board) return;
-    const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(arrowFocus.year) / 100;
+    if (!canFollow || !scroll || !board) return;
+    const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ownScroll.current = true;
     scroll.scrollTo({ left: board.offsetLeft + x - scroll.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
-  }, [arrowFocus, canFollow]);
+    window.setTimeout(() => { ownScroll.current = false; }, reduced ? 60 : 700);
+  };
+  const centredWidth = useRef(0);
+  useLayoutEffect(() => {
+    if (centredOn.current === year && centredWidth.current === axisWidth) return;
+    if (axisWidth < 40) return;
+    centredOn.current = year;
+    centredWidth.current = axisWidth;
+    centre();
+  }, [year, canFollow, axisWidth]);
+  // Opening a city panel re-lays out the strip and can drop the scroll position
+  // back to the start, which leaves the selected year off-screen even though the
+  // centring above already ran. Any scroll that is not ours and lands at the
+  // start re-centres once.
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!canFollow || !scroll) return;
+    const onScroll = () => {
+      if (ownScroll.current || scroll.scrollLeft > 4) return;
+      const x = TRACK_INSET + REIGN_TRACK_WIDTH * pct(year) / 100;
+      if (x - scroll.clientWidth / 2 < 8) return;
+      centre();
+    };
+    scroll.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroll.removeEventListener("scroll", onScroll);
+  }, [year, canFollow]);
   const quarterCut = Math.max(0, Math.min(100, successionPct(year)));
   const successionStyle = year < SUCCESSION_END
     ? { "--timeline-cut": `${quarterCut}%` } as CSSProperties : undefined;
@@ -284,6 +386,14 @@ export default function Timeline({
               onYear(nearestYear(RULE_MIN + t * (RULE_MAX - RULE_MIN), stepperYears));
             }}
           >
+            {DYNASTIES.map((d, i) => (
+              <span
+                key={`elbow-${d.order}`}
+                className="dynasty-elbow"
+                style={{ left: `${pct(d.year)}%`, width: `${elbowWidths[i] ?? 0}px` }}
+                aria-hidden="true"
+              />
+            ))}
             <div className="axis-line" />
             {axisYears.map((y) => {
               const info = tickInfo.get(y);
@@ -353,8 +463,9 @@ export default function Timeline({
                 <button
                   key={d.order}
                   type="button"
-                  className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}`}
-                  style={{ left: `${pct(d.year) + MEDAL_OFFSET}%` }}
+                  ref={(el) => { markRefs.current[DYNASTIES.indexOf(d)] = el; }}
+                  className={`dynasty-mark${dim ? " dim" : ""}${activeEra?.order === d.order ? " active" : ""}${d === DYNASTIES[DYNASTIES.length - 1] ? " dynasty-mark-last" : ""}`}
+                  style={{ "--chip-mid": `${pct((d.year + (d.end ?? RULE_MAX)) / 2)}%`, "--chip-start": `${pct(d.year) + 2.5}%` } as React.CSSProperties}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     const next = highlight.dynastyOrder === d.order ? null : d.order;
@@ -414,7 +525,7 @@ export default function Timeline({
                   onClick={() => onEmperor(e.name)}
                   {...hoverProps(bustTip, true, true)}
                 >
-                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" />
+                  <img className="reign-bust" src={asset(`images/busts/${file}.png`)} alt="" style={bustFilter(e.name) ? { filter: bustFilter(e.name) } : undefined} />
                 </button>
               );
             })}
@@ -457,14 +568,14 @@ export default function Timeline({
                   onClick={() => onEmperor(e.name)}
                 >
                   <span
-                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${!republican && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}`}
+                    className={`reign-bar${noMappedConquest(e.name) ? " no-mapped-conquest" : ""}${(!republican || noMappedConquest(e.name)) && e.ruleEnd < RULE_MAX ? " has-reign-seam" : ""}${e.name === "Julius Caesar" ? " has-republican-seam" : ""}${emperors.indexOf(e) > 0 ? " bar-seam" : ""}`}
                     style={{ background: reignColor(e.name) }}
                     {...hoverProps(reignTip)}
                   />
                   {e.ruleEnd - e.ruleStart >= 2 && (
                     <span className="reign-name" aria-hidden="true" style={{
                       top: 20,
-                      marginLeft: e.name === "Vespasian" ? -8 : e.name === "Titus" ? 10 : undefined,
+                      marginLeft: rulerLabelOffsets.get(e.name) ?? undefined,
                       pointerEvents: "none",
                     }}>
                       {e.name}

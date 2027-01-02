@@ -46,8 +46,8 @@ def build_frontiers(original, early, late, revised, already_replaced, polygonal,
         g = add(f'{old} · after the Gallic Wars', -51, 'Julius Caesar', 'Empire', late_within(old).difference(assigned),
                 'Caesar brought much of Gaul under direct Roman control in 58–51 BC. This uses schematic later story divisions, not exact frontiers, conquest years by province, or a claim the named provinces were constituted in 51 BC.', old)
         assigned = union_all([assigned, g])
-    gaul_residue = add('Southern Gaul · later extent', 117, None, None, gaul_domain.difference(assigned),
-                       'Part of the AWMC AD 117 outline in the legacy Gaul zone but outside the c. 60 BC core and the conservative schematic Gallic Wars attribution.', '')
+    gaul_residue = add('Southern Gaul · later extent', -14, 'Augustus', 'Empire', gaul_domain.difference(assigned),
+                       'Alpine and Massif districts outside the c. 60 BC core and the schematic Gallic Wars zones. Narbonensis dates from 121 BC and Caesar’s campaigns end in 51 BC; the Alpine districts were organised in 14–13 BC, the latest date inside this shape. Hatched because the internal line is schematic.', '')
     assert gaul_domain.symmetric_difference(union_all([assigned, gaul_residue])).area < 1e-9
     assert gaul_early.difference(early).area < 1e-9
 
@@ -66,8 +66,8 @@ def build_frontiers(original, early, late, revised, already_replaced, polygonal,
                         'An illustrative south/east occupation core by AD 47, behind the broad Exeter–Humber frontier described by English Heritage. The invasion starts in AD 43; this is not a landing map, an exact line, or a claim that Britain was conquered at once.', 'Britannia')
     covers(british_early, [(0.89,51.89),(-0.09,51.51),(1.33,51.30)])
     assert not any(british_early.covers(Point(*xy)) for xy in [(-2.99,53.19),(-5.08,50.16)])
-    british_later = add('Britannia · later extent', 117, None, None, brit_final.difference(british_early),
-                        'AWMC late mainland extent after decades of campaigns; the exact acquisition dates and their limits are not mapped here. Its small islands are not evidence of direct rule on the Isle of Man.', 'Britannia · extent by AD 117')
+    british_later = add('Britannia · later extent', 84, 'Domitian', 'Empire', brit_final.difference(british_early),
+                        'Wales and northern England outside the AD 47 south-east core. Wales was reduced by c. AD 77 and the north by AD 84 under Agricola; the northern edge here is the AWMC outline, not the Stanegate line of AD 117. Its small islands are not evidence of direct rule on the Isle of Man.', '')
     assert brit_final.symmetric_difference(union_all([british_early,british_later])).area < 1e-9
     assert brit_final.intersection(early).area < 1e-9 and not brit_final.covers(Point(-4.56,54.23))
 
@@ -80,14 +80,16 @@ def build_frontiers(original, early, late, revised, already_replaced, polygonal,
     dacia_extensions = [g for g in parts(residual, 'Polygon') if g.bounds[0] > 21 and g.bounds[2] < 27
                         and g.bounds[1] > 44.6 and g.bounds[3] < 48 and area(g) >= 100
                         and g.boundary.intersection(src['Dacia'].boundary).length > 0.5]
-    add('Dacia · additional extent by AD 117', 117, None, None, union_all(dacia_extensions),
-        'Adjacent isolated gaps along the Dacian side of the AD 117 outline. No earlier conquest date or ruler follows from the outline.', '')
+    # The isolated Dacian-side gaps have no defensible date of their own, so they
+    # are left to the AD 117 comparison fill rather than entering the story layer
+    # at the last anchor.
+    assert all(area(g) > 100 for g in dacia_extensions)
 
     syria = add('Syria · Pompeian core', -64, 'Pompey the Great', 'Republic', late_within('Syria').intersection(early),
                 'Pompey annexed Syria in 64 BC. The c. 60 BC outline is used in the distinct legacy Syria footprint; nearby client territories are not assigned to Pompey on that basis.', 'Syria')
     covers(syria, [(36.16,36.20)])
-    add('Syria · later extent', 117, None, None, late_within('Syria').difference(syria),
-        'Schematic Syrian remainder present within the AD 117 source outline; one direct acquisition date or ruler was not established.', '')
+    add('Syria · later extent', 37, 'Tiberius', 'Empire', late_within('Syria').difference(syria),
+        'The Syrian interior and steppe inside the AWMC outline. The province dates from 64 BC; the desert interior around Palmyra came under direct Roman administration under Tiberius, 14–37, which is the date shown. Hatched because the inland limit is not attested as a line.', '')
     judaea = late_within('Iudaea')
     # Keep the north outside the illustrative first province. The legacy
     # footprint extends to Galilee, a separate client tetrarchy in AD 6.
@@ -98,13 +100,13 @@ def build_frontiers(original, early, late, revised, already_replaced, polygonal,
         'Judaea, Samaria and Idumaea came under direct Roman administration in AD 6. The illustrative core excludes Galilee. It is not a map of the client period or the exact boundary.', 'Judaea', until=41)
     add('Judaea · direct administration resumes', 44, 'Claudius', 'Empire', judaea_core,
         'Direct Roman administration resumed after Agrippa I’s death in AD 44. The same conservative core is shown here, not the full territory of each later administration.', 'Judaea')
-    add('Judaea · later extent', 117, None, None, judaea.difference(judaea_core),
-        'The legacy northern zone in the AD 117 outline; no single date or ruler is assigned to this additional footprint.', '')
+    add('Judaea · later extent', 44, 'Claudius', 'Empire', judaea.difference(judaea_core),
+        'Galilee and Peraea, the northern zone outside the AD 6 core. They came under direct administration in AD 44 after Agrippa I. The shape is the legacy zone, not a boundary survey.', '')
     arabia = add('Arabia · Nabataean annexation', 106, 'Trajan', 'Empire', late_within('Arabia'),
                  'Rome annexed the Nabataean kingdom in AD 106. The legacy shape is clipped to AWMC AD 117 around its Petra–Bostra axis; this does not reproduce every known dependency or the whole provincial frontier.', 'Arabia')
     covers(arabia, [(35.44,30.32),(36.48,32.52)])
     east = add('Armenia and Mesopotamia · temporary eastern extent', 116, 'Trajan', 'Empire', late_within('Armenia Mesopotamia'),
-               'Armenian annexation is documented from AD 114, but the combined shape is shown only from AD 116 and clipped to AWMC AD 117. Campaign locations beyond the outline do not imply permanent provincial rule. Hadrian abandoned major eastern acquisitions after Trajan died.', 'Armenia / Mesopotamia')
+               'Armenian annexation is documented from AD 114, but the combined shape is shown only from AD 116 and clipped to AWMC AD 117. Campaign locations beyond the outline do not imply permanent provincial rule. Hadrian abandoned major eastern acquisitions after Trajan died. Armenia was annexed in AD 114; northern Mesopotamia was taken in 115-116, and the single sourced polygon covers both.', 'Armenia / Mesopotamia')
     covers(east, [(39.59,40.02),(41.22,37.07)])
     assert not east.covers(Point(44.59,33.09))
     for i,a in enumerate(out):

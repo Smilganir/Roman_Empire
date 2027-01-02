@@ -40,18 +40,25 @@ def build_north_africa(original, early, late, polygonal, parts, area, feature):
     first = feature('Cyrenaica · Republican coast', -67, 'Rome', 'Republic', coastal,
                     'Roman administration attested by 67 BC; coastal footprint from c. 60 BC AWMC. The 96 BC bequest is not the same as provincial occupation. The shape stops before the disputed transfer period, without inferring a territorial loss.', 'Cyrenaica')
     first['properties']['territoryVisibleUntil'] = -37
+    # The interior and desert follow the province's documented dates, not the
+    # AD 117 anchor. It shares the coastal core's gap in the disputed 37-28 BC
+    # interval, so it is split the same way.
+    late_note = 'The plateau interior and southern desert inside the AWMC outline. Cyrenaica was annexed in 74 BC and joined with Crete in the province of 67 BC; the desert was administered from the coast rather than occupied. Hatched because the inland limit is not attested as a line.'
+    late_first = feature('Cyrenaica · later extent', -67, 'Rome', 'Republic', late_cyrene, late_note, '')
+    late_first['properties']['territoryVisibleUntil'] = -37
     result = [
         first,
+        late_first,
+        feature('Cyrenaica · later extent · Augustan restoration', -27, 'Augustus', 'Empire', late_cyrene,
+                'The same interior and desert footprint returns with the coastal core when Augustus restored the combined province in 27 BC. No exact 27 BC inland line is claimed.', ''),
         feature('Cyrenaica · Augustan restoration', -27, 'Augustus', 'Empire', coastal,
                 'The coastal shape returns when Augustus restored the combined province in 27 BC. Earlier AWMC coastal footprint retained as a conservative core; no exact 27 BC line claimed.', 'Cyrenaica'),
-        feature('Cyrenaica · extent by AD 117', 117, None, None, late_cyrene,
-                'Later footprint within AWMC and the former Cyrenaica story region, without an assigned acquisition date or ruler.'),
         feature('Crete', -67, 'Rome', 'Republic', old_crete,
                 'Legacy Crete geometry and date are preserved as the island portion of the old combined feature. The transfer note and exclusions in this pass apply only to Cyrenaica.'),
         feature('Aegyptus', -30, 'Augustus', 'Empire', egypt,
                 'Egypt is annexed in 30 BC. The conservative main province is clipped to the AWMC AD 117 footprint, excluding Cyrenaica and the disputed southern sector below the First Cataract.'),
-        feature('Aegyptus · southern extent by AD 117', 117, None, None, egypt_south,
-                'The southern frontier sector is shown only at the AWMC late anchor, without claiming a precise annexation date, ruler, or complete reconstruction of the Dodekaschoinos.'),
+        feature('Aegyptus · southern extent', -22, 'Augustus', 'Empire', egypt_south,
+                'The Dodekaschoinos, from the First Cataract to Hiera Sykaminos (Maharraqa). Held after Petronius’s campaign of 25–22 BC and kept until AD 298; Egypt itself is dated from the 30 BC annexation. Hatched because the exact frontier line is not attested.', ''),
     ]
     for name, geometry in zip(REPLACED[2:], maur):
         result.append(feature(name, 42, 'Claudius', 'Empire', geometry,

@@ -27,6 +27,19 @@ DATA = ROOT / "public/data"
 OUTPUT = DATA / "story-border-patch.v1.json"
 TO_AREA = Transformer.from_crs(4326, 6933, always_xy=True).transform
 TOLERANCE_DEG2 = 1e-10
+LEGACY_OVERRIDES = {
+    "Germania Superior · schematic extent": {"cleanYear": -11, "emperor": "Augustus",
+                                             "eventTitle": "Augustus holds the Rhine frontier"},
+    "Britannia · southern and eastern core": {"cleanYear": 43},
+    "Armenia and Mesopotamia · temporary eastern extent": {"cleanYear": 114},
+}
+# Story remainders shown from their region's documented acquisition, not from the
+# AD 117 anchor. They stay hatched: the year or the inland limit is approximate.
+APPROXIMATE_DATES = {
+    "Cyrenaica · later extent", "Aegyptus · southern extent", "Hispania · later extent",
+    "Southern Gaul · later extent", "Britannia · later extent", "Syria · later extent",
+    "Judaea · later extent", "Inland Anatolia · remainder",
+}
 
 
 def read(path):
@@ -92,12 +105,16 @@ def build():
     assert vetus.difference(early).area < TOLERANCE_DEG2
     assert union_all([vetus, nova, later]).symmetric_difference(reconcile).area < TOLERANCE_DEG2
     assert all(a.intersection(b).area < TOLERANCE_DEG2 for a, b in [(vetus, nova), (vetus, later), (nova, later)])
-    # These dates drive visibility only. A neutral residue added at a verified
-    # snapshot is not a claim that the land was conquered in that year.
+    # These dates drive visibility only, and every one is a documented
+    # acquisition: no story polygon enters the map at the AD 117 anchor.
+    # The unreconciled interior (later) has no defensible acquisition year: the
+    # steppe came under military control from the Trajanic-Hadrianic advance and
+    # the pre-Saharan band was never occupied. It is left to the AD 117
+    # comparison fill (build_territory_117_unassigned.py) instead of entering the
+    # story layer at the last anchor.
     africa = [
         feature("Africa Vetus", -146, "Rome", "Republic", vetus, "Schematic coastal core east of alternative Fossa Regia alignments; does not map every early holding."),
         feature("Africa Nova (schematic)", -46, "Julius Caesar", "Empire", nova, "Caesar's 46 BC annexation is documented. Internal geometry is the schematic eastern Numidian story shape, clipped to AWMC's AD 117 footprint and kept outside the older coastal core.", "Africa Nova"),
-        feature("Africa Proconsularis (later extent)", 117, None, None, later, "Attested in AWMC's AD 117 extent, without an assigned acquisition year or ruler. The blank interval represents a gap in this reconstruction, not absence of Roman control.", "Africa · extent by AD 117"),
     ]
     iberia = build_iberia(read(DATA / "story-iberia-ign.v1.json"), original, early, late, polygonal, parts, area, feature)
     africa_wide = build_north_africa(original, early, late, polygonal, parts, area, feature)
@@ -123,14 +140,36 @@ def build():
         44: "Direct Roman administration resumes in Judaea after Agrippa I’s death",
         47: "Britain: early Roman control in the south and east",
     }
+    # The shipped data dates the British core to AD 43 (LEGACY_OVERRIDES), so its
+    # caption names Britain at 43 and there is no separate 47 caption.
+    checkpoints[43] = "Britain: early Roman control in the south and east"
+    checkpoints.pop(47, None)
+    features = africa + iberia + africa_wide + frontiers + central + inland
+    # The committed patch carries three values the geometry modules do not
+    # reproduce: an Augustan date and Rhine event title on Germania Superior, an
+    # AD 43 start for the British core, and AD 114 for the combined eastern
+    # shape. Preserve them here so a rebuild changes only what this revision
+    # intends, and so --check stays honest about the shipped file.
+    for name, values in LEGACY_OVERRIDES.items():
+        match = [f for f in features if f["properties"]["name"] == name]
+        assert len(match) == 1, name
+        match[0]["properties"].update(values)
+    # A dated remainder keeps its province's ruler and year, hatched because the
+    # exact date or inland limit is approximate. Hatching no longer means
+    # "unattributed at the last anchor".
+    found = {f["properties"]["name"] for f in features} & APPROXIMATE_DATES
+    assert found == APPROXIMATE_DATES, APPROXIMATE_DATES - found
+    for f in features:
+        if f["properties"]["name"] in APPROXIMATE_DATES:
+            f["properties"]["dateApproximate"] = True
     return {"version": 1, "region": "Iberia, North Africa, Gaul, Britain, Dacia, eastern frontier and selected central provinces",
             "replace": replace + IBERIAN_REPLACED + AFRICAN_REPLACED + FRONTIER_REPLACED + CENTRAL_REPLACED + INLAND_REPLACED,
-            "selectableYears": [*checkpoints, -37, -28], "checkpoints": checkpoints,
+            "selectableYears": [*checkpoints, 47, -37, -28], "checkpoints": checkpoints,
             "captionOverrides": {41: "Claudius Conquers Mauretania Caesariensis", 42: "Claudius Conquers Mauretania Tingitana",
                                  44: "Claudius Conquers Lycia et Pamphylia"},
             "statusNotes": [{"from": -37, "until": -27, "text": "Cyrenaica: control is disputed in 37–28 BC. The footprint is not mapped or counted in this interval."},
                             {"from": 41, "until": 44, "text": "Judaea is shown without province fill under Agrippa I, a client king of Rome, until direct rule resumes in AD 44."}],
-            "features": africa + iberia + africa_wide + frontiers + central + inland}
+            "features": features}
 
 
 def main():

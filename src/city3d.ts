@@ -1,13 +1,75 @@
 import { CENTRAL_MONUMENTS, COLONIAL_HOUSING_FROM } from "./centralMonuments";
 import { CITY_PILOTS } from "./centralCities";
-import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap, SymbolLayerSpecification } from "maplibre-gl";
 import { asset } from "./constants";
 import { buildIllustrativeBlocks } from "./cityBlocks";
+import { HISTORIC_WATER, historicWaterFeatures } from "./cityHistoricWater";
 import { cityWaterMask, cityWaterLineMask, cityWaterCrossings, cityWaterPoints } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
-import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
+import { clipStreetsToBoundary, ensureCypressSprite, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
 import { aqueductArcade, aqueductSubstructure, romeTreeCollection } from "./romeLandscape";
+
+/** The longest undocumented run that is bridged into town as a marked inferred link. */
+const INFERRED_APPROACH_MAX = 1200;
+
+/**
+ * The last stretch of a course into the town, where the sources stop short. It
+ * leaves on the bearing of the final surveyed segment and curves in to the edge of
+ * the built area, so it reads as a channel following the ground rather than a ruler
+ * line drawn between two points. Marked `inferred`, and the map draws it that way.
+ */
+function inferredApproach(
+  candidate: { route: GeoJSON.Feature<GeoJSON.LineString>; path: [number, number][]; arrival: [number, number]; gap: number },
+  city: number[],
+  scale: { kx: number; ky: number },
+): GeoJSON.Feature<GeoJSON.LineString> | undefined {
+  const { arrival, path, gap, route } = candidate;
+  const [kx, ky] = [scale.kx, scale.ky];
+  const target = (metresFromCity: number): [number, number] => {
+    const dx = city[0] - arrival[0], dy = city[1] - arrival[1];
+    const span = Math.hypot(dx * kx, dy * ky) * 1000;
+    const t = span > 0 ? Math.max(0, Math.min(1, 1 - metresFromCity / span)) : 1;
+    return [arrival[0] + dx * t, arrival[1] + dy * t];
+  };
+  const end = target(200);
+  // Start a few metres inside the documented end so the link overlaps the masonry
+  // instead of butting against it with a visible seam.
+  const origin = target(Math.max(0, gap - 45));
+  // The bearing the channel had when the survey ends.
+  const before = path[path.length - 2] ?? path[0];
+  const bx = (arrival[0] - before[0]) * kx, by = (arrival[1] - before[1]) * ky;
+  const bl = Math.hypot(bx, by);
+  const turn = Math.min(gap * 0.45, 380);
+  const corner: [number, number] = bl > 1
+    ? [origin[0] + (bx / bl) * turn / kx, origin[1] + (by / bl) * turn / ky]
+    : target(gap * 0.55);
+  // A quadratic curve through that corner: it starts on the surveyed bearing and
+  // settles onto the run into town.
+  const coordinates: [number, number][] = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    coordinates.push([a * origin[0] + b * corner[0] + c * end[0], a * origin[1] + b * corner[1] + c * end[1]]);
+  }
+  return {
+    type: "Feature",
+    geometry: { type: "LineString", coordinates },
+    properties: { ...route.properties, inferred: true, label: false } as GeoJSON.GeoJsonProperties,
+  } as GeoJSON.Feature<GeoJSON.LineString>;
+}
+
+/**
+ * Where a city's own courses are documented to end, so a run that already reaches
+ * its terminus is left exactly as surveyed instead of being bridged further in.
+ * The surveyed end is compared with the terminus; a course that ends at it, or
+ * past it toward the town, needs no link and gets none.
+ */
+const CITY_AQUEDUCT_TERMINI: Record<string, { at: [number, number]; name: string; source: string }> = {
+  "Aqua Claudia": { at: [12.5152419, 41.8914573], name: "Porta Maggiore", source: "https://en.wikipedia.org/wiki/Porta_Maggiore" },
+  "Aqua Marcia": { at: [12.5152419, 41.8914573], name: "Porta Maggiore", source: "https://en.wikipedia.org/wiki/Porta_Maggiore" },
+  "Aqua Traiana": { at: [12.4663, 41.8894], name: "the Janiculum", source: "https://en.wikipedia.org/wiki/Aqua_Traiana" },
+};
 
 export interface CityScene {
   name: string;
@@ -107,7 +169,8 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   // A city with no traced street network still gets the same treatment as the
   // ones that have one: a grid of streets, paving and street trees, with the
   // blocks hugging them. The grid is schematic, and the card says so.
-  const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0) : undefined);
+  const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0, 95,
+    name === "Alexandria (Aegyptus)" ? { mainEvery: 3, mainWidth: 21, laneWidth: 6, avenue: { name: "Canopic Way", width: 33 } } : undefined) : undefined);
   // Rome's curated streets are loaded before the blocks: the block grid is drawn
   // against them, so building it twice would only throw the first grid away.
   let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;
@@ -151,6 +214,26 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
         trees.features.push({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cx, cy] }, properties: { size: 0.5, tint: 1 } });
       }
+      // A Judean hillside is not a street avenue: the planting is scattered and
+      // thinner than the regular rows the other cities carry, so the cypresses do
+      // not read as a plantation. The jitter is hashed off the position, so the
+      // same tree lands in the same place on every load.
+      if (name === "Hierosolyma") {
+        const kept = trees.features.filter((feature, i) => {
+          const [x, y] = feature.geometry.coordinates as [number, number];
+          const h = Math.abs(Math.sin(x * 12981.7 + y * 7831.3 + i * 1.7));
+          return h > 0.42;
+        });
+        trees.features = kept.map((feature, i) => {
+          const [x, y] = feature.geometry.coordinates as [number, number];
+          const jx = Math.sin(i * 12.9898) * 0.000075, jy = Math.cos(i * 78.233) * 0.00006;
+          // After the city fell the planting thins: a little over half the trees
+          // carry an end year, and the layer filter drops them from AD 70 on.
+          const thins = i % 9 < 5;
+          return { ...feature, geometry: { type: "Point" as const, coordinates: [x + jx, y + jy] },
+            properties: { ...feature.properties, size: Number((0.8 + Math.abs(Math.sin(i * 3.7)) * 0.45).toFixed(2)), ...(thins ? { until: 70 } : {}) } };
+        });
+      }
       scene.trees = trees;
     }
   }
@@ -158,8 +241,37 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   if (aqueductFile) {
     const routes = await fetch(asset(aqueductFile)).then(res => res.ok ? res.json() : undefined).catch(() => undefined);
     if (routes?.type === "FeatureCollection") {
-      scene.aqueducts = routes;
-      scene.aqueductArches = aqueductArcade(routes, { center: scene.center, radiusM: 2500 });
+      // A city with its own sourced course still needs each course to reach the
+      // built area: a run that stops short is bridged on the same terms as the
+      // shared file below, marked inferred, and only when the gap is short enough
+      // that the link follows the ground rather than inventing open country.
+      const [cx, cy] = scene.center;
+      const kx = 111.32 * Math.cos(cy * Math.PI / 180), ky = 110.57;
+      const metres = (p: number[], q: number[]) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) * 1000;
+      const city: number[] = [cx, cy];
+      const clip = { center: scene.center, radiusM: 2500 };
+      const drawn: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      const inferredWalls: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+      for (const route of routes.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
+        drawn.push(route);
+        const path = route.geometry.coordinates as [number, number][];
+        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best) as [number, number];
+        const gap = metres(arrival, city);
+        if (gap <= 200 || gap > INFERRED_APPROACH_MAX) continue;
+        const terminus = CITY_AQUEDUCT_TERMINI[String(route.properties?.name ?? "")];
+        if (terminus && (metres(arrival, terminus.at) <= 300 || metres(arrival, city) <= metres(terminus.at, city))) continue;
+        const approach = inferredApproach({ route, path, arrival, gap }, city, { kx, ky });
+        if (!approach) continue;
+        // Start the link on the surveyed end itself: the arcade is drawn along the
+        // route, so anything less leaves a visible break where the two meet.
+        approach.geometry.coordinates[0] = arrival;
+        drawn.push(approach);
+        inferredWalls.push(...aqueductSubstructure({ type: "FeatureCollection",
+          features: [{ ...approach, properties: { ...(approach.properties as object), stone: "#e7dab8" } } as unknown as GeoJSON.Feature<GeoJSON.LineString, { name: string; from: number }>] }, clip).features);
+      }
+      scene.aqueducts = { ...routes, features: drawn };
+      scene.aqueductArches = { type: "FeatureCollection",
+        features: [...aqueductArcade(routes, clip).features, ...inferredWalls] };
     }
   } else {
     // A city without its own aqueduct file still draws every route the sources
@@ -174,7 +286,6 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       const metres = (p: number[], q: number[]) => Math.hypot((p[0] - q[0]) * kx, (p[1] - q[1]) * ky) * 1000;
       const city: number[] = [cx, cy];
       const routes: GeoJSON.Feature<GeoJSON.LineString>[] = [];
-      const approaches: GeoJSON.Feature<GeoJSON.LineString>[] = [];
       // Masonry follows only the stretch a source documents as standing on arches.
       // The line into town is extended below for the drawn course, but that
       // extension is not documented as elevated, so it is kept out of this set.
@@ -182,26 +293,40 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
       // A stretch a source puts on a solid substruction wall is built as a low
       // wall, not as an arcade.
       const substructure: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+      type Candidate = { route: GeoJSON.Feature<GeoJSON.LineString>; path: [number, number][]; arrival: [number, number]; gap: number };
+      const candidates: Candidate[] = [];
       for (const route of empire.features as GeoJSON.Feature<GeoJSON.LineString>[]) {
         const path = route.geometry.coordinates as [number, number][];
-        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best);
+        const arrival = path.reduce((best, p) => metres(p, city) < metres(best, city) ? p : best) as [number, number];
         const gap = metres(arrival, city);
         if (gap > 2500) continue;
         if (route.properties?.arches === true) elevated.push(route);
         if (route.properties?.substructure === true) substructure.push(route);
-        if (gap <= 200) { routes.push(route); continue; }
-        // The line always runs all the way in, stopping at the edge of the built
-        // area rather than in the forum; the masonry carries the last stretch of
-        // it above ground and the rest keeps the course's own dashed line.
-        const dx = city[0] - arrival[0], dy = city[1] - arrival[1];
-        const span = Math.hypot(dx * kx, dy * ky) * 1000;
-        const toCity = (metresFromCity: number): [number, number] => {
-          const t = span > 0 ? Math.max(0, Math.min(1, 1 - metresFromCity / span)) : 1;
-          return [arrival[0] + dx * t, arrival[1] + dy * t];
-        };
-        const target = toCity(200);
-        routes.push({ ...route, geometry: { type: "LineString", coordinates: [...path, target] } });
-        approaches.push({ ...route, geometry: { type: "LineString", coordinates: [toCity(1400), target] } });
+        // The documented course is drawn exactly as surveyed.
+        routes.push(route);
+        candidates.push({ route, path, arrival, gap });
+      }
+      // Reconnect the course to the town. Only the segment that already comes
+      // closest gets an approach: extending every segment stacked invented lines on
+      // top of each other, and a straight one read as a ruler drawn across the
+      // fields and the blocks. The approach leaves on the last surveyed bearing,
+      // bends in to the edge of the built area, and is marked inferred so the map
+      // says what it is. A course that stops kilometres out is left where it is:
+      // bridging that much open country would be a guess, not a link.
+      const nearest = candidates.reduce<Candidate | undefined>((best, c) => (!best || c.gap < best.gap ? c : best), undefined);
+      const clip = { center: scene.center, radiusM: 2500 };
+      // The link into town is built as a low wall too, in a paler stone, so the
+      // aqueduct runs into the city as one continuous structure and the inferred
+      // part is told apart by its stone and its dotted centre line rather than by
+      // being a thread of dots with nothing under it.
+      let inferredWalls: GeoJSON.FeatureCollection<GeoJSON.Polygon> | undefined;
+      if (nearest && nearest.gap > 200 && nearest.gap <= INFERRED_APPROACH_MAX) {
+        const approach = inferredApproach(nearest, city, { kx, ky });
+        if (approach) {
+          routes.push(approach);
+          inferredWalls = aqueductSubstructure({ type: "FeatureCollection",
+            features: [{ ...approach, properties: { ...(approach.properties as object), stone: "#e7dab8" } } as unknown as GeoJSON.Feature<GeoJSON.LineString, { name: string; from: number }>] }, clip);
+        }
       }
       if (routes.length) {
         scene.aqueducts = { ...empire, features: routes };
@@ -209,11 +334,10 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         // part of one) the sources describe as standing on arches is drawn as
         // masonry along its whole documented course. A covered or unsourced
         // stretch keeps the dashed line, and every route still runs into the town.
-        const clip = { center: scene.center, radiusM: 2500 };
         const arches = elevated.length ? aqueductArcade({ ...empire, features: elevated }, clip) : undefined;
         const walls = substructure.length ? aqueductSubstructure({ ...empire, features: substructure }, clip) : undefined;
-        if (arches || walls) scene.aqueductArches = { type: "FeatureCollection",
-          features: [...(arches?.features ?? []), ...(walls?.features ?? [])] };
+        if (arches || walls || inferredWalls) scene.aqueductArches = { type: "FeatureCollection",
+          features: [...(arches?.features ?? []), ...(walls?.features ?? []), ...(inferredWalls?.features ?? [])] };
       }
     }
   }
@@ -383,7 +507,7 @@ function addTimelineData(scene: CityScene) {
     if (feature.properties?.later === true) return [];
     const entry = byName.get(feature.properties?.name);
     if (!entry || entry.mass) return []; // Undated or replaced by a dated form below.
-    const annotated = { ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false } };
+    const annotated = { ...feature, properties: { ...feature.properties, name: entry.title, monumentId: entry.id, from: entry.from, later: false, ...(entry.labelSide ? { landmarkSide: entry.labelSide } : {}) } };
     if (entry.court && feature.geometry.type === "Polygon") {
       return courtGeometry(annotated as GeoJSON.Feature<GeoJSON.Polygon>, entry.court.roofHeight, entry.court.depth);
     }
@@ -414,8 +538,13 @@ function addTimelineData(scene: CityScene) {
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
     scene.landmarks.features.push(...features);
-    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
+    if (entry.noLabel) continue;
+    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,rank:entry.labelRank ?? entry.mass.height,later:false,...(entry.labelSide ? {labelSide: entry.labelSide} : {})}});
   }
+  // On the Temple Mount the dated block carries the name on the map; the
+  // precinct label printed across the block, so the dashed outline goes without
+  // its own label and the card explains the precinct.
+  scene.labels.features = scene.labels.features.filter(feature => String(feature.properties?.monumentId) !== "jerusalem-precinct");
   // Leave space around the sources' footprints even before the monuments'
   // timeline dates, so simulated structures cannot stand in for future sites.
   const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
@@ -431,11 +560,57 @@ function addTimelineData(scene: CityScene) {
   };
   const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
   const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
-  const reserves = [...scene.landmarks.features, ...contextReserves, ...siteReserves].map(bounds);
-  scene.buildings.features = scene.buildings.features.filter(feature => {
+  const reserveFeatures = [...scene.landmarks.features, ...contextReserves, ...siteReserves];
+  const cityBoxes = scene.boundary.features.map(bounds).filter(box => Number.isFinite(box[0]));
+  const cityArea = cityBoxes.length
+    ? (Math.max(...cityBoxes.map(box => box[2])) - Math.min(...cityBoxes.map(box => box[0])))
+      * (Math.max(...cityBoxes.map(box => box[3])) - Math.min(...cityBoxes.map(box => box[1])))
+    : 0;
+  const reserves = reserveFeatures.map(feature => ({
+    id: String(feature.properties?.monumentId ?? ""),
+    box: bounds(feature),
+    // The year the reserving monument appears: before it, the space it will
+    // occupy is still ordinary city.
+    from: (CITY_MONUMENTS[scene.name] ?? []).find(entry => entry.id === String(feature.properties?.monumentId ?? ""))?.from ?? Infinity,
+  }))
+    // A landmark whose box spans most of the city is its outline, not a building
+    // site: Jerusalem's approximate city wall is one, and reserving against it
+    // emptied the whole city of houses at every year.
+    .filter(reserve => {
+      const [w, s, e, n] = reserve.box;
+      if (![w, s, e, n].every(Number.isFinite)) return true;
+      return !(cityArea > 0 && (e - w) * (n - s) > cityArea * 0.5);
+    });
+  scene.buildings.features = scene.buildings.features.flatMap(feature => {
     const [w,s,e,n] = bounds(feature);
-    return !reserves.some(([x0,y0,x1,y1]) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+    const hits = reserves.filter(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+    if (!hits.length) return [feature];
+    // Jerusalem before AD 70: the platform precinct was not an empty field, so
+    // its blocks stay until the platform itself appears (now 79 BC) instead of
+    // leaving a hole in the middle of the city. A block on the platform edge
+    // overlaps several monuments - the precinct, the Western Wall, a gate - so
+    // the earliest of them dates it; taking only the first match left houses
+    // standing inside the precinct until the AD 17 Herodian monuments.
+    if (scene.name === "Hierosolyma") {
+      const from = Math.min(...hits.map(hit => hit.from));
+      if (!Number.isFinite(from)) return [];
+      const until = Math.min(Number(feature.properties?.until ?? Infinity), from);
+      // The platform's own ground is paved, not built on: those blocks leave no
+      // ruin behind, while every other block does once the city falls.
+      const onPlatform = hits.some(hit => hit.id === "jerusalem-precinct");
+      return [{ ...feature, properties: { ...feature.properties, until, precinct: true, ...(onPlatform ? { platform: true } : {}) } }];
+    }
+    return [];
   });
+  // The platform was paved, not planted: no street trees on it at any date.
+  const platform = scene.landmarks.features.find(feature => String(feature.properties?.monumentId) === "jerusalem-precinct");
+  if (scene.name === "Hierosolyma" && scene.trees && platform) {
+    const [x0, y0, x1, y1] = bounds(platform);
+    scene.trees.features = scene.trees.features.filter(({ geometry }) => {
+      const [x, y] = geometry.coordinates as [number, number];
+      return x < x0 || x > x1 || y < y0 || y > y1;
+    });
+  }
 }
 
 function filtersForYear(name: string, year: number, modelReady = false) {
@@ -451,7 +626,9 @@ function filtersForYear(name: string, year: number, modelReady = false) {
     outline: ["all", ["==", ["get", "kind"], "outline"], allowed] as FilterSpecification,
     labels: allowed,
     gates: ["all", allowed, ["has", "labelSide"]] as FilterSpecification,
-    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]]] as FilterSpecification,
+    regularLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "landmarkSide"]], ["!", ["has", "clampAnchor"]], ["!", ["has", "clampHidden"]]] as FilterSpecification,
+    clampedLabels: ["all", allowed, ["!", ["has", "labelSide"]], ["!", ["has", "landmarkSide"]], ["has", "clampAnchor"]] as FilterSpecification,
+    sidedLabels: ["all", allowed, ["has", "landmarkSide"], ["!", ["has", "clampHidden"]]] as FilterSpecification,
     activeKey: active.join("|"),
   };
 }
@@ -459,10 +636,21 @@ function filtersForYear(name: string, year: number, modelReady = false) {
 const modelLayer = "city3d-colosseum-model";
 const modelState = new WeakMap<MapLibreMap, { year: number; ready: boolean }>();
 const chronologicalFilterVersions = new WeakMap<MapLibreMap, Map<string, string>>();
+/** The label features as generated, before the edge clamp rewrites their anchors. */
+const labelBases = new WeakMap<MapLibreMap, globalThis.Map<string, GeoJSON.FeatureCollection>>();
+const labelSignatures = new WeakMap<MapLibreMap, globalThis.Map<string, string>>();
 export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
   for (const base of aqueductLayerIds) {
     const id = sceneId(base, name);
-    if (map.getLayer(id)) map.setFilter(id, aqueductFilter(year));
+    if (map.getLayer(id)) map.setFilter(id, (base === "city3d-aqueduct-line" ? aqueductRouteFilter(year)
+      : base === "city3d-aqueduct-inferred" ? aqueductInferredFilter(year)
+      : aqueductFilter(year)) as Parameters<MapLibreMap["setFilter"]>[1]);
+  }
+  // Jerusalem's planting thins after the city fell: the trees marked with an end
+  // year drop out from AD 70 on, so the hillside reads emptier over the ruins.
+  const treeLayer = sceneId("city3d-trees", name);
+  if (name === "Hierosolyma" && map.getLayer(treeLayer)) {
+    map.setFilter(treeLayer, (year >= 70 ? ["!=", ["get", "until"], 70] : null) as Parameters<MapLibreMap["setFilter"]>[1]);
   }
   if (name === "Roma") {
     const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
@@ -496,7 +684,7 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   for (const [layer, filter] of Object.entries({
     "city3d-outline-fill": filters.outline, "city3d-outline": filters.outline,
     "city3d-track": filters.track, "city3d-open": filters.open, "city3d-landmarks": filters.landmarks,
-    "city3d-labels": filters.regularLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
+    "city3d-labels": filters.regularLabels, "city3d-labels-clamped": filters.clampedLabels, "city3d-gate-labels": filters.gates, "city3d-landmark-points": filters.labels,
   })) if (map.getLayer(sceneId(layer, name))) map.setFilter(sceneId(layer, name), filter);
   const blocks = sceneId("city3d-simulated", name);
   if (map.getLayer(blocks)) {
@@ -508,6 +696,25 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
       ["any", ["!", ["has", "until"]], [">", ["get", "until"], year]],
     ]);
   }
+  const ruinFeet = sceneId("city3d-ruin-footprints", name);
+  if (map.getLayer(ruinFeet)) {
+    // The footprints of the houses that ended: shown only once the site is in ruins.
+    // Driven by the scene's own destruction year, not by `standing`, which only
+    // tracks Pompeii's eruption.
+    const ruined = year >= (ruinedFrom.get(name) ?? Infinity);
+    map.setLayoutProperty(ruinFeet, "visibility", ruined ? "visible" : "none");
+    // Blocks that give way to a precinct (Jerusalem before AD 17) leave nothing
+    // behind: their ground is the platform, not a ruin field.
+    // Only the houses that ended with the city leave a footprint: blocks that
+    // gave way to a monument earlier (Jerusalem's platform, the AD 17 works)
+    // carry an earlier `until` and their ground is the monument, not a ruin.
+    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year], ["!", ["has", "platform"]]]);
+  }
+  // The legion's camp belongs to the ruined state for the same reason.
+  for (const layer of ["city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label"]) {
+    const legionLayer = sceneId(layer, name);
+    if (map.getLayer(legionLayer)) map.setLayoutProperty(legionLayer, "visibility", year >= (ruinedFrom.get(name) ?? Infinity) ? "visible" : "none");
+  }
   const buried = sceneId("city3d-buried-site", name);
   if (map.getLayer(buried)) map.setLayoutProperty(buried, "visibility", standing ? "none" : "visible");
   // Pompeii after the eruption: the excavated footprints stand in for the town.
@@ -515,13 +722,64 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
   if (map.getLayer(ruins)) map.setLayoutProperty(ruins, "visibility", standing ? "none" : "visible");
 }
 
-const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
+const aqueductLayerIds = ["city3d-aqueduct-line", "city3d-aqueduct-inferred", "city3d-aqueduct-label", "city3d-aqueduct-arcade"];
 const aqueductFilter = (year: number): FilterSpecification => ["<=", ["get", "from"], year];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-simulated", "city3d-buried-site", "city3d-ruins", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-gate-labels", "city3d-bridge"];
-const sceneSourceIds = ["city3d-aqueducts", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
+/**
+ * The dashed course line marks where the route is documented but its structure is
+ * not: covered channels, tunnels, the straight links between surveyed ways. Where
+ * a source puts the channel on arches or on a substruction wall the masonry is
+ * drawn, and the line drawn over it turned the arcade into a string of beads at
+ * every zoom below the city's own. Those segments keep the masonry only.
+ */
+const aqueductRouteFilter = (year: number): FilterSpecification => ["all",
+  ["<=", ["get", "from"], year], ["!", ["get", "arches"]], ["!", ["get", "substructure"]], ["!", ["get", "inferred"]]];
+/** The undocumented link into town, drawn as a lighter dotted run. */
+const aqueductInferredFilter = (year: number): FilterSpecification => ["all",
+  ["<=", ["get", "from"], year], ["get", "inferred"]];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-fill", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-landmark-side-labels", "city3d-bridge"];
+const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
   return `${base}:${name}`;
+}
+
+/** Year each scene's houses end; drives the ruin-footprint and legion layers. */
+const ruinedFrom = new Map<string, number>();
+
+/** The legionary camp drawn south-west of the Temple Mount after AD 70. */
+const LEGION_CAMP = { center: [35.2295, 31.7740] as [number, number], width: 240, depth: 190, bearing: -18 };
+
+function legionCamp(): GeoJSON.FeatureCollection {
+  const { center, width, depth, bearing } = LEGION_CAMP;
+  const rad = (bearing * Math.PI) / 180;
+  const toLngLat = (x: number, y: number): [number, number] => {
+    const dx = x * Math.cos(rad) - y * Math.sin(rad);
+    const dy = x * Math.sin(rad) + y * Math.cos(rad);
+    return [center[0] + dx / (111320 * Math.cos((center[1] * Math.PI) / 180)), center[1] + dy / 111320];
+  };
+  const ring = (cx: number, cy: number, hx: number, hy: number): [number, number][] => [
+    toLngLat(cx - hx, cy - hy), toLngLat(cx + hx, cy - hy), toLngLat(cx + hx, cy + hy), toLngLat(cx - hx, cy + hy), toLngLat(cx - hx, cy - hy),
+  ];
+  const features: GeoJSON.Feature[] = [
+    { type: "Feature", properties: { kind: "precinct" }, geometry: { type: "LineString", coordinates: ring(0, 0, width / 2, depth / 2) } },
+  ];
+  const rows = 4, cols = 5;
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = (col - (cols - 1) / 2) * (width / (cols + 1.4));
+        const y = side * (20 + row * (depth / (rows * 2 + 0.8)));
+        features.push({ type: "Feature", properties: { kind: "tent", height: 3.4, tone: row % 2 ? "#cdb894" : "#c3ad86" },
+          geometry: { type: "Polygon", coordinates: [ring(x, y, 9, 7)] } });
+      }
+    }
+  }
+  for (const [x, y] of [[-width / 2 + 18, -depth / 2 + 18], [width / 2 - 18, -depth / 2 + 18], [-width / 2 + 18, depth / 2 - 18], [width / 2 - 18, depth / 2 - 18], [0, 0]] as [number, number][]) {
+    features.push({ type: "Feature", properties: { kind: "banner", height: 9 }, geometry: { type: "Polygon", coordinates: [ring(x, y, 1.8, 0.7)] } });
+  }
+  features.push({ type: "Feature", properties: { kind: "label", name: "Legio X Fretensis camp (approximate site)" },
+    geometry: { type: "Point", coordinates: toLngLat(0, -depth / 2 - 26) } });
+  return { type: "FeatureCollection", features };
 }
 
 function clearColosseum(map: MapLibreMap) {
@@ -532,13 +790,26 @@ function clearColosseum(map: MapLibreMap) {
 export function removeSceneLayers(map: MapLibreMap, name: string) {
   if (name === "Roma") clearColosseum(map);
   chronologicalFilterVersions.get(map)?.delete(name);
+  labelSignatures.get(map)?.delete(name);
   for (const base of sceneLayerIds) {
     const id = sceneId(base, name);
     if (map.getLayer(id)) map.removeLayer(id);
   }
+  // The lists above are the layers this file adds today. A layer added by a
+  // later change and left off them outlives its own teardown, and its source
+  // then refuses to be removed (a source in use throws), which aborts the rest
+  // of the teardown and leaves the city half built. Sweeping by the scene's own
+  // suffix makes the teardown complete whatever the lists say.
+  const suffix = `:${name}`;
+  for (const layer of map.getStyle().layers) {
+    if (layer.id.endsWith(suffix) && map.getLayer(layer.id)) map.removeLayer(layer.id);
+  }
   for (const base of sceneSourceIds) {
     const id = sceneId(base, name);
     if (map.getSource(id)) map.removeSource(id);
+  }
+  for (const id of Object.keys(map.getStyle().sources)) {
+    if (id.endsWith(suffix) && map.getSource(id)) map.removeSource(id);
   }
 }
 
@@ -549,6 +820,44 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   };
   // Keep city markers above monuments, and monuments distinct from the fill.
   const addLayer = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => map.addLayer(layer, "cities");
+  // A basin whose edge has moved since antiquity: a dashed approximate outline
+  // and a name. The block mask treats the same ring as water, so nothing is
+  // built where the drawing says the sea was.
+  const basins = HISTORIC_WATER[scene.name];
+  if (basins?.length) {
+    map.addSource(id("city3d-historic-water"), { type: "geojson", data: {
+      type: "FeatureCollection",
+      features: basins.flatMap(basin => {
+        const rings = basin.ring;
+        const at = basin.labelAt ?? [
+          rings.reduce((sum, p) => sum + p[0], 0) / rings.length,
+          rings.reduce((sum, p) => sum + p[1], 0) / rings.length,
+        ];
+        const polygon = { type: "Feature" as const,
+          geometry: { type: "Polygon" as const, coordinates: [rings] }, properties: { label: "" } };
+        return basin.label
+          ? [polygon, { type: "Feature" as const, geometry: { type: "Point" as const, coordinates: at },
+              properties: { label: basin.label } }]
+          : [polygon];
+      }),
+    } });
+    // Painted as water, not just outlined: the basin is drawn in the same tone as
+    // the mapped sea so it reads as a harbour the city sits around, while the
+    // dashed edge keeps the outline's approximation visible.
+    addLayer({ id: id("city3d-historic-water-fill"), type: "fill", source: id("city3d-historic-water"),
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": "#b5cdca", "fill-opacity": 1 } });
+    addLayer({ id: id("city3d-historic-water-edge"), type: "line", source: id("city3d-historic-water"),
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#5f8785", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.4, 16, 2.4],
+        "line-dasharray": [2.2, 1.6], "line-opacity": 0.85 } });
+    addLayer({ id: id("city3d-historic-water-label"), type: "symbol", source: id("city3d-historic-water"),
+      filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "label"], ""]],
+      layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12.2, 9.5, 16, 11.5],
+        "text-max-width": 8, "text-allow-overlap": true, "text-ignore-placement": true },
+      paint: { "text-color": "#2f504d", "text-halo-color": "#eef4f2", "text-halo-width": 1.4 } });
+  }
   if (scene.streets?.features.length) {
     add("city3d-streets", scene.streets);
     const layout = { "line-join": "round" as const, "line-cap": "round" as const,
@@ -577,6 +886,37 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "fill-extrusion-opacity": 0.88,
     },
   });
+  if (scene.destroyedFrom != null) {
+    // Mirror of the Pompeii convention: after the destruction the same footprints
+    // stay on the map as flat excavated masses, in the ruin tone and at the same
+    // 1.8 m the excavated Pompeii outlines use, instead of vanishing outright.
+    ruinedFrom.set(scene.name, scene.destroyedFrom);
+    addLayer({
+      id: id("city3d-ruin-footprints"), type: "fill-extrusion", source: id("city3d-buildings"), minzoom: 10.3,
+      layout: { visibility: "none" },
+      paint: { "fill-extrusion-color": "#c0ab90", "fill-extrusion-height": 1.8, "fill-extrusion-opacity": 0.9 },
+      filter: ["all", ["has", "until"], ["<=", ["get", "until"], 117]],
+    });
+  }
+  if (scene.name === "Hierosolyma" && scene.destroyedFrom != null) {
+    // The legion's camp after AD 70. Its site is debated, so it is drawn as an
+    // explicit illustration - a dashed precinct, rows of tents and Roman standards -
+    // and the city card says the location is approximate.
+    add("city3d-legion-camp", legionCamp());
+    addLayer({ id: id("city3d-legion-precinct"), type: "line", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "precinct"], layout: { visibility: "none" },
+      paint: { "line-color": "#8d5c36", "line-width": 2.2, "line-dasharray": [2, 1.5] } });
+    addLayer({ id: id("city3d-legion-tents"), type: "fill-extrusion", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "tent"], layout: { visibility: "none" },
+      paint: { "fill-extrusion-color": ["get", "tone"], "fill-extrusion-height": ["get", "height"], "fill-extrusion-opacity": 0.92 } });
+    addLayer({ id: id("city3d-legion-banners"), type: "fill-extrusion", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "banner"], layout: { visibility: "none" },
+      paint: { "fill-extrusion-color": "#9d3b31", "fill-extrusion-height": ["get", "height"], "fill-extrusion-opacity": 0.95 } });
+    addLayer({ id: id("city3d-legion-label"), type: "symbol", source: id("city3d-legion-camp"),
+      filter: ["==", ["get", "kind"], "label"], layout: { visibility: "none", "text-field": ["get", "name"],
+        "text-size": 11, "text-font": ["Noto Sans Bold"], "text-offset": [0, -0.7], "text-padding": 3 },
+      paint: { "text-color": "#6e5137", "text-halo-color": "#fbedd7", "text-halo-width": 1.3 } });
+  }
   if (scene.roads?.features.length) {
     // Paved consular roads. A dark kerb, a pale limestone surface and a jointed
     // slab band on top read as Roman stone paving; screen-space widths keep the
@@ -593,12 +933,17 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       paint: { "line-color": "#9c8f79", "line-opacity": 0.7, "line-dasharray": [1.2, 0.5], "line-width": roadWidth(1) } });
   }
   if (scene.trees?.features.length) {
-    const sprite = ensureTreeSprite(map);
+    // Judea is planted with cypress: a tall dark column, not the round Italian crown.
+    const sprite = (scene.name === "Hierosolyma" ? ensureCypressSprite(map) : undefined) ?? ensureTreeSprite(map);
     if (sprite) {
       add("city3d-trees", scene.trees);
+      // Pompeii's street planting read too large against its houses at close zoom.
+      const treeScale = scene.name === "Pompeii" ? 0.62 : 1;
       addLayer({ id:id("city3d-trees"), type:"symbol", source:id("city3d-trees"),minzoom:14.2,
         layout:{"icon-image":sprite,"icon-anchor":"bottom","icon-pitch-alignment":"viewport","icon-allow-overlap":true,
-          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
+          // The cypress art is a tall narrow column, so it takes a smaller icon-size
+          // than the round crown to stand at the same height on the street.
+          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",treeScale * (scene.name === "Hierosolyma" ? 0.17 : 0.25),["get","size"]],16,["*",treeScale * (scene.name === "Hierosolyma" ? 0.44 : 0.66),["get","size"]],17.5,["*",treeScale * (scene.name === "Hierosolyma" ? 0.70 : 1.05),["get","size"]]]} });
     }
   }
   // Aqueducts are drawn whether or not the city has monument massing: a route that
@@ -641,8 +986,12 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       });
     }
     addLayer({
-      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductFilter(year),
+      id: id("city3d-aqueduct-line"), type: "line", source: id("city3d-aqueducts"), filter: aqueductRouteFilter(year),
       paint: { "line-color": "#286d70", "line-dasharray": [2, 1.6], "line-width": 3.4, "line-opacity": 0.96 },
+    });
+    addLayer({
+      id: id("city3d-aqueduct-inferred"), type: "line", source: id("city3d-aqueducts"), filter: aqueductInferredFilter(year),
+      paint: { "line-color": "#286d70", "line-dasharray": [1.7, 1.5], "line-width": 3.2, "line-opacity": 0.95 },
     });
     addLayer({
       id: id("city3d-aqueduct-label"), type: "symbol", source: id("city3d-aqueduct-anchors"), filter: aqueductFilter(year),
@@ -709,6 +1058,9 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   add("city3d-labels", scene.labels);
+  const bases = labelBases.get(map) ?? new globalThis.Map<string, GeoJSON.FeatureCollection>();
+  bases.set(scene.name, scene.labels);
+  labelBases.set(map, bases);
   addLayer({
     id: id("city3d-landmark-points"), type: "circle", source: id("city3d-labels"), minzoom: 10.3,
     filter: byYear.labels,
@@ -717,16 +1069,6 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "circle-color": "#773f27",
       "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
     },
-  });
-  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
-    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
-    layout: {
-      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
-      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
-      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
-      "text-max-width": 8, "text-padding": 1,
-    },
-    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
   });
   addLayer({
     id: id("city3d-labels"),
@@ -744,7 +1086,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], ["get", "h"], 0]],
     },
     paint: {
       "text-color": "#3b2d1c",
@@ -752,14 +1094,137 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-halo-width": 1.6,
     },
   });
+  // The gate and stair labels go in after the general labels, so a minor gate
+  // yields its text to a monument that was already labelled on the map.
+  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
+    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
+    layout: {
+      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
+      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
+      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
+      "text-max-width": 8, "text-padding": 1,
+    },
+    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
+  });
+  const labelLayout = {
+    "text-field": ["get", "name"],
+    "text-font": ["Noto Sans Bold"],
+    "text-size": ["interpolate", ["linear"], ["zoom"], 12.2, 10, 16, 12],
+    "text-max-width": 7,
+    "text-padding": scene.name === "Hierosolyma" ? 3 : scene.streets ? 4 : 10,
+    "text-allow-overlap": false,
+    "text-ignore-placement": false,
+    "text-optional": true,
+    "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], ["get", "h"], 0]],
+  } as Record<string, unknown>;
+  // Same label, same style: this copy differs only in taking an explicit anchor,
+  // used for the labels clampCityLabels moves back inside the canvas edge.
+  addLayer({
+    id: id("city3d-labels-clamped"),
+    type: "symbol",
+    source: id("city3d-labels"),
+    filter: byYear.clampedLabels,
+    layout: {
+      ...labelLayout,
+      "text-anchor": ["get", "clampAnchor"],
+      "text-offset": ["get", "clampOffset"],
+    } as unknown as SymbolLayerSpecification["layout"],
+    paint: {
+      "text-color": "#3b2d1c",
+      "text-halo-color": "#fffaf0",
+      "text-halo-width": 1.6,
+    },
+  });
+  // A landmark whose name sits too close to a bigger neighbour gets an explicit
+  // side instead of the collision-aware variable anchor, which would drop it.
+  addLayer({
+    id: id("city3d-landmark-side-labels"),
+    type: "symbol",
+    source: id("city3d-labels"),
+    filter: byYear.sidedLabels,
+    layout: {
+      ...labelLayout,
+      "text-anchor": ["case", ["==", ["get", "landmarkSide"], "left"], "top-right", "bottom-left"],
+      "text-offset": ["case", ["==", ["get", "landmarkSide"], "left"], ["literal", [-0.35, 0.15]], ["literal", [0.35, -0.15]]],
+    } as unknown as SymbolLayerSpecification["layout"],
+    paint: {
+      "text-color": "#3b2d1c",
+      "text-halo-color": "#fffaf0",
+      "text-halo-width": 1.6,
+    },
+  });
   setMonumentYear(map, scene.name, year);
+
 }
+/** Floating map controls on the phone sit over the canvas: clear them when
+ * deciding whether a label still has room. */
+const INSET = { left: 6, right: 54, top: 6, bottom: 40 };
+
+/** MapLibre clips symbol text at the canvas edge instead of moving it, so a label
+ * whose anchor point sits close to a phone-sized edge loses its first or last
+ * letters. Labels that close to an edge take an explicit anchor that points the
+ * text back into the map; the rest keep the collision-aware variable anchor. */
+export function clampCityLabels(map: MapLibreMap, name: string) {
+  const source = map.getSource(sceneId("city3d-labels", name)) as import("maplibre-gl").GeoJSONSource | undefined;
+  const base = labelBases.get(map)?.get(name);
+  if (!source || !base) return;
+  const canvas = map.getCanvas();
+  const width = canvas.clientWidth || canvas.width;
+  const height = canvas.clientHeight || canvas.height;
+  const edges: string[] = [];
+  const features = base.features.map(feature => {
+    const properties: Record<string, unknown> = { ...(feature.properties ?? {}) };
+    delete properties.clampAnchor;
+    delete properties.clampOffset;
+    const geometry = feature.geometry;
+    if (!properties.labelSide && !properties.landmarkSide && geometry.type === "Point") {
+      const point = map.project(geometry.coordinates as [number, number]);
+      // City labels run 10-12px, wrap at 7em, and sit 0.6em off the marker.
+      const size = 11;
+      const half = Math.min(7 * size, String(properties.name ?? "").length * size * 0.62) / 2 + size * 1.6;
+      // The phone view keeps floating controls over the map (back, info, credits),
+      // so the usable box is inset from the canvas: a name that runs under them is
+      // as lost as one that runs off the edge. A marker just outside the box pulls
+      // its own text back in, so the name still shows next to where the site is.
+      const clamp = (ems: number) => Math.min(9, Math.max(0.6, ems));
+      let anchor: string | null = null;
+      let offset: [number, number] | null = null;
+      // A marker outside the canvas keeps no label at all: a name pinned to the
+      // edge reads as if the site were there. It returns when panned into view.
+      if (point.x < 0 || point.x > width || point.y < 0 || point.y > height) {
+        properties.clampHidden = true;
+        edges.push(`${properties.monumentId}:hidden`);
+      } else if (point.x < INSET.left + half) {
+        anchor = "left"; offset = [clamp((INSET.left + 4 - point.x) / size), 0];
+      } else if (point.x > width - INSET.right - half) {
+        anchor = "right"; offset = [-clamp((point.x - width + INSET.right + 4) / size), 0];
+      } else if (point.y < INSET.top + 26) {
+        anchor = "top"; offset = [0, clamp((INSET.top + 4 - point.y) / size)];
+      } else if (point.y > height - INSET.bottom - 26) {
+        anchor = "bottom"; offset = [0, -clamp((point.y - height + INSET.bottom + 4) / size)];
+      }
+      if (anchor && offset) {
+        properties.clampAnchor = anchor;
+        properties.clampOffset = offset;
+        edges.push(`${properties.monumentId}:${anchor}:${offset[0]},${offset[1]}`);
+      }
+    }
+    return { ...feature, properties };
+  });
+  const signature = `${Math.round(width)}x${Math.round(height)}|${edges.join(",")}`;
+  const signatures = labelSignatures.get(map) ?? new globalThis.Map<string, string>();
+  labelSignatures.set(map, signatures);
+  if (signatures.get(name) === signature) return;
+  signatures.set(name, signature);
+  source.setData({ type: "FeatureCollection", features });
+}
+
 // Reuse the basemap's mapped modern water for every reconstruction. This is an
 // illustration mask, not a claim about ancient shorelines or river courses.
 export function visibleCityWaterMask(map: MapLibreMap) {
   const source = "openmaptiles";
   if (!map.getSource(source) || !map.isSourceLoaded(source)) return null;
-  const water = map.querySourceFeatures(source, { sourceLayer: "water" });
+  const water = [...map.querySourceFeatures(source, { sourceLayer: "water" }), ...historicWaterFeatures()];
   const waterways = map.querySourceFeatures(source, { sourceLayer: "waterway" })
     .filter(f => ["river", "stream", "canal"].includes(f.properties.class));
   return { buildings: cityWaterMask(water, waterways), lines: cityWaterLineMask(water, waterways),
@@ -781,34 +1246,52 @@ export function setCityBridges(map: MapLibreMap, name: string, spans: GeoJSON.Fe
   const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
   for (const span of spans.features) {
     const path = span.geometry.coordinates as [number, number][];
+    if (path.length < 2) continue;
+    const kx = 111320 * Math.cos((path[0][1] * Math.PI) / 180), ky = 110540;
+    // One polygon for the whole crossing, not one per 14m piece: a piece-per-
+    // feature deck leaves a hairline seam at every joint, and at phone scale
+    // those seams turn the bridge into a row of loose blocks.
+    const normals: [number, number][] = [];
+    for (let i = 0; i < path.length; i++) {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      const dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky;
+      const len = Math.hypot(dx, dy) || 1;
+      normals.push([-dy / len, dx / len]);
+    }
+    const at = (i: number, across: number): [number, number] =>
+      [path[i][0] + (normals[i][0] * across) / kx, path[i][1] + (normals[i][1] * across) / ky];
+    const ribbon = (from: number, to: number): [number, number][] => {
+      const left = path.map((_, i) => at(i, from));
+      const right = path.map((_, i) => at(i, to)).reverse();
+      return [...left, ...right, left[0]];
+    };
+    const props = { illustrative: true, bridge: true };
+    // The deck, a little wider than the road it carries.
+    features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ribbon(-4.6, 4.6)] },
+      properties: { ...props, base: 4.2, height: 3.2 } });
+    // A parapet along each edge, not a slab across the top.
+    for (const side of [-1, 1]) {
+      const a = side * 4.6, b = side * 5.4;
+      features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ribbon(Math.min(a, b), Math.max(a, b))] },
+        properties: { ...props, base: 7.4, height: 1.6 } });
+    }
+    // A pier roughly every 9m, running down below the water: close enough that the
+    // spans read as arches rather than as a row of separate blocks at phone scale.
     for (let i = 1; i < path.length; i++) {
       const [ax, ay] = path[i - 1], [bx, by] = path[i];
-      const kx = 111320 * Math.cos((ay * Math.PI) / 180), ky = 110540;
       const dx = (bx - ax) * kx, dy = (by - ay) * ky;
       const length = Math.hypot(dx, dy);
       if (!length) continue;
-      const angle = Math.atan2(dx, dy), cos = Math.cos(angle), sin = Math.sin(angle);
-      const steps = Math.max(1, Math.round(length / 14));
-      const piece = length / steps;
+      const ux = dx / length, uy = dy / length, nx = -uy, ny = ux;
+      const steps = Math.max(1, Math.round(length / 9));
       for (let s = 0; s < steps; s++) {
         const t = (s + 0.5) / steps;
         const lon = ax + (bx - ax) * t, lat = ay + (by - ay) * t;
-        const at = (u: number, v: number): [number, number] => [lon + (u * sin + v * cos) / kx, lat + (u * cos - v * sin) / ky];
-        const strip = (u0: number, u1: number, half: number): [number, number][] =>
-          [at(u0, -half), at(u1, -half), at(u1, half), at(u0, half), at(u0, -half)];
-        const props = { illustrative: true, bridge: true };
-        const deck = (u0: number, u1: number, v0: number, v1: number): [number, number][] =>
-          [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), at(u0, v0)];
-        // The deck, a little wider than the road it carries.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2, piece / 2, 4.6)] },
-          properties: { ...props, base: 4.2, height: 1.4 } });
-        // A parapet along each edge, not a slab across the top.
-        for (const side of [-1, 1]) {
-          features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [deck(-piece / 2, piece / 2, side * 4.6, side * 5.4)] },
-            properties: { ...props, base: 5.6, height: 1.5 } });
-        }
-        // A pier under every joint, running down below the water.
-        features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [strip(-piece / 2 - 1.9, -piece / 2 + 1.9, 3.4)] },
+        const P = (u: number, v: number): [number, number] =>
+          [lon + (u * ux + v * nx) / kx, lat + (u * uy + v * ny) / ky];
+        const half = 3.8, along = 1.4;
+        features.push({ type: "Feature",
+          geometry: { type: "Polygon", coordinates: [[P(-along, -half), P(along, -half), P(along, half), P(-along, half), P(-along, -half)]] },
           properties: { ...props, base: -9, height: 13.2 } });
       }
     }
