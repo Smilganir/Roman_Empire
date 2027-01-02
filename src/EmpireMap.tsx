@@ -944,7 +944,7 @@ export default function EmpireMap({
             const dropTerrainOnce = (tries = 0) => {
               if (!alive || !map) return;
               if (map.getTerrain()) { map.setTerrain(null); return; }
-              if (tries < 5) window.setTimeout(() => dropTerrainOnce(tries + 1), 400);
+              if (tries < 20) window.setTimeout(() => dropTerrainOnce(tries + 1), 500);
             };
             window.setTimeout(dropTerrainOnce, 9000);
           }
