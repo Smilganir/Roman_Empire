@@ -936,6 +936,7 @@ export default function EmpireMap({
           } else {
             terrainDropPending = true;
             terrainDropTries = 0;
+            terrainDropLast = 0;
           }
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
@@ -998,6 +999,7 @@ export default function EmpireMap({
     // the terrain for an idle pass resets the tile pipeline; the app restores it.
     let terrainDropPending = false;
     let terrainDropTries = 0;
+    let terrainDropLast = 0;
     let terrainRestoreSkip = false;
     const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
@@ -1088,8 +1090,12 @@ export default function EmpireMap({
           if (!massingIdleBound) {
             massingIdleBound = true;
             map.on("idle", () => {
-              if (terrainDropPending && map.getTerrain() && terrainDropTries < 6) {
+              // Drops are spaced at least 500 ms apart so the budget covers the whole
+              // settle window (a big city takes several seconds to register its scene),
+              // and bounded at 20 passes, about ten seconds.
+              if (terrainDropPending && map.getTerrain() && terrainDropTries < 20 && performance.now() - terrainDropLast > 500) {
                 terrainDropTries += 1;
+                terrainDropLast = performance.now();
                 terrainRestoreSkip = true;
                 map.setTerrain(null);
                 return;
