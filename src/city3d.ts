@@ -814,13 +814,6 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
 }
 
 export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number, streetsVisible = true) {
-  // With the terrain surface up, a city rebuilt after another city's teardown
-  // leaves the map's tile pipeline unable to serve the new geojson sources: the
-  // sources are added with their data and no tile is ever produced, so the city
-  // draws nothing. Build the scene with the terrain down and restore it after,
-  // which is the same toggle that unsticks the pipeline when done by hand.
-  const terrainBeforeBuild = map.getTerrain();
-  if (terrainBeforeBuild) map.setTerrain(null);
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
     map.addSource(id(base), { type: "geojson", data });
@@ -1163,19 +1156,15 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   setMonumentYear(map, scene.name, year);
-  if (terrainBeforeBuild) map.setTerrain(terrainBeforeBuild);
-  // The app re-applies its own terrain once the mount settles, and the pipeline
-  // only rebuilds when the terrain is cycled with the scene already in place.
-  for (const delay of [1000, 2500, 4500]) {
-    window.setTimeout(() => {
-      const lateTerrain = map.getTerrain();
-      if (!lateTerrain) return;
-      // Off, let the map render a frame without the terrain surface, then back on:
-      // setTerrain(null) and setTerrain(x) in the same tick coalesce and do nothing.
-      map.setTerrain(null);
-      window.setTimeout(() => { map.setTerrain(lateTerrain); }, 400);
-    }, delay);
-  }
+  // A city rebuilt after another city's teardown cannot get its geojson sources
+  // served while the terrain surface is up: the sources are added with their
+  // data and no tile is ever produced, so the city draws nothing. Dropping the
+  // terrain once, after the scene is in place, lets the map render a frame
+  // without it; the app puts the terrain back itself on its next idle.
+  window.setTimeout(() => {
+    if (!map.getTerrain()) return;
+    map.setTerrain(null);
+  }, 1500);
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
   // scene is built, and whether anything about it changes over the next seconds.
   const probeSuffix = `:${scene.name}`;
