@@ -1066,13 +1066,11 @@ export default function EmpireMap({
           if (!massingIdleBound) {
             massingIdleBound = true;
             map.on("idle", () => {
-              if (terrainDropPending) {
+              if (terrainDropPending && map.getTerrain()) {
                 terrainDropPending = false;
-                if (map.getTerrain()) {
-                  terrainRestoreSkip = true;
-                  map.setTerrain(null);
-                  return;
-                }
+                terrainRestoreSkip = true;
+                map.setTerrain(null);
+                return;
               }
               applyCityTerrain();
             });
