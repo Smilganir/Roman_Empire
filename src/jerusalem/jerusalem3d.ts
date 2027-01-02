@@ -235,6 +235,44 @@ function fadeTerrainEdge(scene: THREE.Scene) {
  * shading: hue and saturation move, lightness stays. Metal (the temple's gold
  * trim) is left alone, it is an accent the map also uses.
  */
+/**
+ * Fine ground grain for the terrain. The 2D map under the patch is hillshaded,
+ * so a flat vertex-coloured plateau reads as a cut-out however well its colour
+ * matches; this gives the ground the same kind of speckle and green drift.
+ */
+function groundGrain(): THREE.Texture {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  context.fillStyle = "#f4eddf";
+  context.fillRect(0, 0, size, size);
+  let seed = 1301;
+  const random = () => ((seed = seed * 16807 % 2147483647), (seed - 1) / 2147483646);
+  for (let i = 0; i < 9000; i++) {
+    const x = random() * size, y = random() * size, radius = 0.7 + random() * 1.8;
+    context.fillStyle = random() > 0.5
+      ? `rgba(255,252,244,${(0.04 + random() * 0.08).toFixed(3)})`
+      : `rgba(96,84,60,${(0.04 + random() * 0.09).toFixed(3)})`;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = random() * size, y = random() * size, radius = 8 + random() * 26;
+    context.fillStyle = `rgba(150,160,120,${(0.03 + random() * 0.05).toFixed(3)})`;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(30, 30);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 function tintToPalette(scene: THREE.Scene) {
   scene.traverse((object: THREE.Object3D) => {
     const mesh = object as THREE.Mesh;
@@ -262,6 +300,10 @@ function tintToPalette(scene: THREE.Scene) {
           color.multiplyScalar(0.74);
         } else retint(color, STONE_HUE);
         attribute.setXYZ(i, color.r, color.g, color.b);
+      }
+      if (terrain && !(mesh.material as THREE.MeshStandardMaterial).map) {
+        (mesh.material as THREE.MeshStandardMaterial).map = groundGrain();
+        (mesh.material as THREE.MeshStandardMaterial).needsUpdate = true;
       }
       attribute.needsUpdate = true;
       retintedAttributes.add(attribute);
