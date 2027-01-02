@@ -897,6 +897,27 @@ export default function EmpireMap({
           mounted.set(name, scene);
           syncMassing();
           setTimeout(() => { if (!alive || !map) return; syncMassing(); refreshCityMassing(map); }, 2500);
+          setTimeout(() => {
+            if (!alive || !map) return;
+            try {
+              const lid = `city3d-simulated:${name}`;
+              const style = map!.getStyle();
+              const idx = style.layers.findIndex((layer) => layer.id === lid);
+              const layer = idx >= 0 ? (style.layers[idx] as unknown as { paint?: Record<string, unknown> }) : null;
+              console.log("DIAG", JSON.stringify({
+                name,
+                terrain: map!.getTerrain()?.source ?? null,
+                elev: map!.queryTerrainElevation(scene.center),
+                idx,
+                total: style.layers.length,
+                above: idx >= 0 ? style.layers.slice(Math.max(0, idx - 3), idx).map((l) => l.id) : [],
+                h: layer?.paint?.["fill-extrusion-height"] ?? null,
+                b: layer?.paint?.["fill-extrusion-base"] ?? null,
+                zoom: +map!.getZoom().toFixed(2),
+                pitch: +map!.getPitch().toFixed(1),
+              }));
+            } catch (diagError) { console.log("DIAG_FAIL", String(diagError)); }
+          }, 7000);
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
