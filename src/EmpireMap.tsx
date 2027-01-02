@@ -901,18 +901,15 @@ export default function EmpireMap({
             if (!alive || !map) return;
             try {
               const lid = `city3d-simulated:${name}`;
-              const src = map!.getSource(lid) as unknown as { serialize?: () => { data?: { features?: Array<{ geometry?: { coordinates?: unknown } }> } } };
+              const spec = map!.getStyle().layers.find((layer) => layer.id === lid) as unknown as { source?: string } | undefined;
+              const srcId = spec?.source;
+              const src = srcId ? (map!.getSource(srcId) as unknown as { serialize?: () => { data?: { features?: Array<{ geometry?: { coordinates?: unknown } }> } } }) : undefined;
               const feats = src?.serialize?.().data?.features ?? [];
-              const geom = feats[0]?.geometry?.coordinates as unknown;
-              const firstPoint = (() => {
-                let g: unknown = geom;
-                while (Array.isArray(g) && Array.isArray(g[0])) g = g[0];
-                return g as [number, number] | undefined;
-              })();
-              const b = map!.getBounds();
-              console.log("GEO", JSON.stringify({ name, centre: scene.center, count: feats.length, first: firstPoint ?? null,
-                camCentre: [ +map!.getCenter().lng.toFixed(4), +map!.getCenter().lat.toFixed(4) ],
-                camBounds: [ +b.getWest().toFixed(3), +b.getSouth().toFixed(3), +b.getEast().toFixed(3), +b.getNorth().toFixed(3) ] }));
+              let g: unknown = feats[0]?.geometry?.coordinates;
+              while (Array.isArray(g) && Array.isArray(g[0])) g = g[0];
+              const rendered = (() => { try { return map!.queryRenderedFeatures({ layers: [lid] }).length; } catch { return -1; } })();
+              console.log("GEO", JSON.stringify({ name, srcId: srcId ?? null, count: feats.length, first: (g as [number, number]) ?? null,
+                centre: scene.center, rendered, zoom: +map!.getZoom().toFixed(2) }));
             } catch (e) { console.log("GEO_FAIL", String(e)); }
           }, 6000);
           // The water mask may already be known from an earlier scene: apply it now
