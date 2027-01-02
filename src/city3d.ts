@@ -1166,12 +1166,15 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   if (terrainBeforeBuild) map.setTerrain(terrainBeforeBuild);
   // The app re-applies its own terrain once the mount settles, and the pipeline
   // only rebuilds when the terrain is cycled with the scene already in place.
-  window.setTimeout(() => {
-    const lateTerrain = map.getTerrain();
-    if (!lateTerrain) return;
-    map.setTerrain(null);
-    map.setTerrain(lateTerrain);
-  }, 1500);
+  for (const delay of [1000, 2500, 4500]) {
+    window.setTimeout(() => {
+      const lateTerrain = map.getTerrain();
+      console.log("[city3d] terrain cycle at", delay, "terrain=" + String(lateTerrain ? lateTerrain.source : "none"));
+      if (!lateTerrain) return;
+      map.setTerrain(null);
+      map.setTerrain(lateTerrain);
+    }, delay);
+  }
   // TEMP PROBE B (switch-bug diagnosis): what the style holds right after the
   // scene is built, and whether anything about it changes over the next seconds.
   const probeSuffix = `:${scene.name}`;
