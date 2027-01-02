@@ -738,6 +738,10 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
  */
 const modelEpoch = new WeakMap<MapLibreMap, number>();
 
+/** The city's own labels, kept so the model can draw them at their true height. */
+interface ModelLabelSpec { name: string; lng: number; lat: number; h: number; from?: number; until?: number }
+const sceneModelLabels = new WeakMap<MapLibreMap, ModelLabelSpec[]>();
+
 function requestJerusalemModel(map: MapLibreMap, year: number, clear = false) {
   const epoch = (modelEpoch.get(map) ?? 0) + 1;
   modelEpoch.set(map, epoch);
@@ -747,7 +751,10 @@ function requestJerusalemModel(map: MapLibreMap, year: number, clear = false) {
         // A newer request owns the model now: this one is stale.
         if (modelEpoch.get(map) !== epoch) return;
         if (clear) module.clearJerusalemModel(map, year);
-        else module.syncJerusalemModel(map, year);
+        else {
+          module.setModelLabels(map, sceneModelLabels.get(map) ?? []);
+          module.syncJerusalemModel(map, year);
+        }
       })
       .catch(() => {
         if (modelEpoch.get(map) !== epoch) return;
@@ -1100,6 +1107,21 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     },
   });
   add("city3d-labels", scene.labels);
+  if (scene.name === "Hierosolyma") {
+    // Over the model these are drawn at the height of the thing each one names,
+    // so the model needs them with their ground point and their height.
+    const specs: ModelLabelSpec[] = [];
+    for (const feature of scene.labels.features) {
+      const name = feature.properties?.name;
+      if (!name || feature.geometry.type !== "Point") continue;
+      const [lng, lat] = feature.geometry.coordinates as [number, number];
+      const from = feature.properties?.from;
+      const until = feature.properties?.until;
+      specs.push({ name: String(name), lng, lat, h: Number(feature.properties?.h ?? 0),
+        ...(typeof from === "number" ? { from } : {}), ...(typeof until === "number" ? { until } : {}) });
+    }
+    sceneModelLabels.set(map, specs);
+  }
   const bases = labelBases.get(map) ?? new globalThis.Map<string, GeoJSON.FeatureCollection>();
   bases.set(scene.name, scene.labels);
   labelBases.set(map, bases);
