@@ -873,10 +873,11 @@ export default function EmpireMap({
     }
 
     function scheduleMount() {
+      console.log("SCHEDULE", JSON.stringify({mounting: mounting != null, wanted, prepared: [...prepared.keys()], mounted: [...mounted.keys()], failed: [...failed], keep: [...keep], vis: sceneVisible.current}));
       if (mounting != null || !wanted.some((name) => prepared.has(name))) return;
       const mount = () => {
         mounting = undefined;
-        if (!alive || !sceneVisible.current || !layers) return;
+        if (!alive || !sceneVisible.current || !layers) { console.log("MOUNT_BAIL", JSON.stringify({alive, vis: sceneVisible.current, layers: !!layers})); return; }
         // One feature set per idle slice, and never mid-gesture: a mount during a
         // wheel zoom is thrown away with the next teardown, so retry when the
         // camera settles instead of dropping the scene for good.
@@ -900,7 +901,8 @@ export default function EmpireMap({
           // The water mask may already be known from an earlier scene: apply it now
           // rather than leaving this city's blocks on the sea until the next idle.
           applyWaterMask();
-        } catch {
+        } catch (mountError) {
+          console.error("CITYMOUNT_FAILED", name, String(mountError));
           layers.removeSceneLayers(map!, name);
           failed.add(name);
         }
@@ -923,7 +925,8 @@ export default function EmpireMap({
         if (!alive || !keep.has(name)) return;
         if (!data) throw new Error("City scene unavailable");
         prepared.set(name, data);
-      } catch {
+      } catch (preloadError) {
+        console.error("CITYPRELOAD_FAILED", name, String(preloadError));
         if (alive && keep.has(name)) failed.add(name);
       } finally {
         pending.delete(name);
@@ -1117,6 +1120,7 @@ export default function EmpireMap({
       }
       for (const name of prepared.keys()) if (!keep.has(name)) prepared.delete(name);
       if (finished && layers) for (const name of mounted.keys()) layers.setMonumentYear(map, name, selectedYear.current);
+      console.log("SCAN", JSON.stringify({z: +map.getZoom().toFixed(2), focus: focus.current?.name ?? null, visible, wanted, keep: [...keep], prepared: [...prepared.keys()], mounted: [...mounted.keys()], failed: [...failed]}));
       syncMassing();
       for (const name of failed) if (!keep.has(name)) failed.delete(name);
       publishScenes();
