@@ -193,7 +193,7 @@ function showBothFaces(scene: THREE.Scene) {
 const FADE_METRES = 240;
 /** Terrain mesh name, and the map's own ground colour sampled under the city. */
 const TERRAIN_NAME = "Terrain";
-const MAP_GROUND = new THREE.Color(0xcfc7b2);
+const MAP_GROUND = new THREE.Color(0xb8c2ac);
 
 function fadeTerrainEdge(scene: THREE.Scene) {
   scene.traverse((object: THREE.Object3D) => {
@@ -246,7 +246,7 @@ function groundGrain(): THREE.Texture {
   canvas.width = size;
   canvas.height = size;
   const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-  context.fillStyle = "#f4eddf";
+  context.fillStyle = "#eef2e6";
   context.fillRect(0, 0, size, size);
   let seed = 1301;
   const random = () => ((seed = seed * 16807 % 2147483647), (seed - 1) / 2147483646);
@@ -254,14 +254,14 @@ function groundGrain(): THREE.Texture {
     const x = random() * size, y = random() * size, radius = 0.7 + random() * 1.8;
     context.fillStyle = random() > 0.5
       ? `rgba(255,252,244,${(0.04 + random() * 0.08).toFixed(3)})`
-      : `rgba(96,84,60,${(0.04 + random() * 0.09).toFixed(3)})`;
+      : `rgba(92,96,78,${(0.04 + random() * 0.09).toFixed(3)})`;
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
     context.fill();
   }
   for (let i = 0; i < 40; i++) {
     const x = random() * size, y = random() * size, radius = 8 + random() * 26;
-    context.fillStyle = `rgba(150,160,120,${(0.03 + random() * 0.05).toFixed(3)})`;
+    context.fillStyle = `rgba(150,168,140,${(0.04 + random() * 0.06).toFixed(3)})`;
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
     context.fill();
@@ -296,7 +296,7 @@ function tintToPalette(scene: THREE.Scene) {
           // The stone retint washed the ground pale, which is what made the patch
           // read as a lighter plateau inside the map. Keep the model's own ground
           // variation, bring it down onto the map's colour and off the stone hue.
-          color.lerp(MAP_GROUND, 0.6);
+          color.lerp(MAP_GROUND, 0.72);
           color.multiplyScalar(0.95);
         } else retint(color, STONE_HUE);
         attribute.setXYZ(i, color.r, color.g, color.b);
