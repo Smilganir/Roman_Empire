@@ -77,7 +77,7 @@ export const CITY_PILOTS: Readonly<Record<string, Pilot>> = {
     "corinth-peirene","See the fountain",17.5,intro("Ancient Corinth occupied an inland terrace below Acrocorinth. The Lechaion Road led north toward the port. The Roman colony dates to 44 BC, not the start of the timeline.","https://ascsa.edu.gr/excavations/ancient-corinth/about-the-excavations-1/history-timeline"),-63),
   Rhodus:extended("Rhodus",[28.2150,36.4421],15.05,14.53,-28,
     "rhodes-stadium","See the stadium",16.96,intro("The city occupied the island’s northern tip. Its Hellenistic acropolis rose west of the harbours. No Colossus is shown standing in the Roman period.","https://www.hh.gr/en/destinations/acropolis-of-rhodes/"),150),
-  Athenae:extended("Athenae",[23.7252,37.9736],15.96,15.43,2,
+  Athenae:extended("Athenae",[23.7252,37.9690],16.10,15.43,2,
     "athens-agora","See the Roman Agora",17.43,intro("The new Roman marketplace developed below the north slope of the Acropolis, beside the older Greek Agora. Later versions of the Roman market and Odeion are not shown.","https://www.odap.gr/wp-content/uploads/demo_products/012_Romaiki_Agora_Athens_ENG.pdf"),-25),
   Lugdunum:extended("Lugdunum",[4.8250,45.7565],14.65,14.28,40,
     "lyon-theatre","See Fourvière theatre",17.42,intro("The colony occupied Fourvière hill. The Three Gauls arena was outside it on the Croix-Rousse slope. The Rhône and Saône basemap shows modern channels.","https://lugdunum.grandlyon.com/fr/content/download/542/3736/DOSSIER_RESSOURCE_Architecture%20et%20urbanisme.pdf?version=6"),61),

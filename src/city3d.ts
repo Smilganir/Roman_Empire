@@ -7,7 +7,7 @@ import { HISTORIC_WATER, historicWaterFeatures } from "./cityHistoricWater";
 import { cityWaterMask, cityWaterLineMask, cityWaterCrossings, cityWaterPoints } from "./cityWater";
 import { CITY_MONUMENTS, showMonumentAtYear } from "./cityMonuments";
 import { courtGeometry, monumentGeometry } from "./cityMassing";
-import { clipStreetsToBoundary, ensureCypressSprite, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
+import { clipStreetsToBoundary, ensureTreeSprite, loadPilotLandscape, nearestStreet, schematicLandscape, streetCollection, treeCollection } from "./cityLandscapeDraft";
 import { aqueductArcade, aqueductSubstructure, romeTreeCollection } from "./romeLandscape";
 
 /** The longest undocumented run that is bridged into town as a marked inferred link. */
@@ -170,7 +170,7 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
   // ones that have one: a grid of streets, paving and street trees, with the
   // blocks hugging them. The grid is schematic, and the card says so.
   const pilot = loadedLandscape ?? (CITY_PILOTS[name] ? schematicLandscape(scene.boundary, CITY_PILOTS[name].bearing ?? 0, 95,
-    name === "Alexandria (Aegyptus)" ? { mainEvery: 3, mainWidth: 21, laneWidth: 6, avenue: { name: "Canopic Way", width: 33 } } : undefined) : undefined);
+    name === "Alexandria (Aegyptus)" ? { mainEvery: 3, mainWidth: 15, avenue: { name: "Canopic Way", width: 26 } } : undefined) : undefined);
   // Rome's curated streets are loaded before the blocks: the block grid is drawn
   // against them, so building it twice would only throw the first grid away.
   let romaStreets: GeoJSON.FeatureCollection<GeoJSON.LineString> | undefined;
@@ -213,26 +213,6 @@ export async function loadCityScene(name: string): Promise<CityScene | null> {
         const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
         const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
         trees.features.push({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cx, cy] }, properties: { size: 0.5, tint: 1 } });
-      }
-      // A Judean hillside is not a street avenue: the planting is scattered and
-      // thinner than the regular rows the other cities carry, so the cypresses do
-      // not read as a plantation. The jitter is hashed off the position, so the
-      // same tree lands in the same place on every load.
-      if (name === "Hierosolyma") {
-        const kept = trees.features.filter((feature, i) => {
-          const [x, y] = feature.geometry.coordinates as [number, number];
-          const h = Math.abs(Math.sin(x * 12981.7 + y * 7831.3 + i * 1.7));
-          return h > 0.42;
-        });
-        trees.features = kept.map((feature, i) => {
-          const [x, y] = feature.geometry.coordinates as [number, number];
-          const jx = Math.sin(i * 12.9898) * 0.000075, jy = Math.cos(i * 78.233) * 0.00006;
-          // After the city fell the planting thins: a little over half the trees
-          // carry an end year, and the layer filter drops them from AD 70 on.
-          const thins = i % 9 < 5;
-          return { ...feature, geometry: { type: "Point" as const, coordinates: [x + jx, y + jy] },
-            properties: { ...feature.properties, size: Number((0.8 + Math.abs(Math.sin(i * 3.7)) * 0.45).toFixed(2)), ...(thins ? { until: 70 } : {}) } };
-        });
       }
       scene.trees = trees;
     }
@@ -538,13 +518,8 @@ function addTimelineData(scene: CityScene) {
     const features = monumentGeometry({ ...entry, mass: entry.mass });
     const [x,y] = entry.mass.center;
     scene.landmarks.features.push(...features);
-    if (entry.noLabel) continue;
-    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,rank:entry.labelRank ?? entry.mass.height,later:false,...(entry.labelSide ? {labelSide: entry.labelSide} : {})}});
+    scene.labels.features.push({type:"Feature", geometry:{type:"Point",coordinates:[x,y]}, properties:{name:entry.mapLabel ?? entry.title,monumentId:entry.id,from:entry.from,h:entry.mass.height,later:false}});
   }
-  // On the Temple Mount the dated block carries the name on the map; the
-  // precinct label printed across the block, so the dashed outline goes without
-  // its own label and the card explains the precinct.
-  scene.labels.features = scene.labels.features.filter(feature => String(feature.properties?.monumentId) !== "jerusalem-precinct");
   // Leave space around the sources' footprints even before the monuments'
   // timeline dates, so simulated structures cannot stand in for future sites.
   const bounds = (feature: GeoJSON.Feature): [number, number, number, number] => {
@@ -561,56 +536,25 @@ function addTimelineData(scene: CityScene) {
   const padY = 22 / 110540, padX = 22 / (111320 * Math.cos(scene.center[1] * Math.PI / 180));
   const siteReserves = CENTRAL_MONUMENTS[scene.name] ? scene.labels.features.filter(f => f.properties?.h === 0) : [];
   const reserveFeatures = [...scene.landmarks.features, ...contextReserves, ...siteReserves];
-  const cityBoxes = scene.boundary.features.map(bounds).filter(box => Number.isFinite(box[0]));
-  const cityArea = cityBoxes.length
-    ? (Math.max(...cityBoxes.map(box => box[2])) - Math.min(...cityBoxes.map(box => box[0])))
-      * (Math.max(...cityBoxes.map(box => box[3])) - Math.min(...cityBoxes.map(box => box[1])))
-    : 0;
   const reserves = reserveFeatures.map(feature => ({
-    id: String(feature.properties?.monumentId ?? ""),
     box: bounds(feature),
     // The year the reserving monument appears: before it, the space it will
     // occupy is still ordinary city.
     from: (CITY_MONUMENTS[scene.name] ?? []).find(entry => entry.id === String(feature.properties?.monumentId ?? ""))?.from ?? Infinity,
-  }))
-    // A landmark whose box spans most of the city is its outline, not a building
-    // site: Jerusalem's approximate city wall is one, and reserving against it
-    // emptied the whole city of houses at every year.
-    .filter(reserve => {
-      const [w, s, e, n] = reserve.box;
-      if (![w, s, e, n].every(Number.isFinite)) return true;
-      return !(cityArea > 0 && (e - w) * (n - s) > cityArea * 0.5);
-    });
+  }));
   scene.buildings.features = scene.buildings.features.flatMap(feature => {
     const [w,s,e,n] = bounds(feature);
-    const hits = reserves.filter(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
-    if (!hits.length) return [feature];
+    const hit = reserves.find(({ box: [x0,y0,x1,y1] }) => e > x0 - padX && w < x1 + padX && n > y0 - padY && s < y1 + padY);
+    if (!hit) return [feature];
     // Jerusalem before AD 70: the platform precinct was not an empty field, so
-    // its blocks stay until the platform itself appears (now 79 BC) instead of
-    // leaving a hole in the middle of the city. A block on the platform edge
-    // overlaps several monuments - the precinct, the Western Wall, a gate - so
-    // the earliest of them dates it; taking only the first match left houses
-    // standing inside the precinct until the AD 17 Herodian monuments.
-    if (scene.name === "Hierosolyma") {
-      const from = Math.min(...hits.map(hit => hit.from));
-      if (!Number.isFinite(from)) return [];
-      const until = Math.min(Number(feature.properties?.until ?? Infinity), from);
-      // The platform's own ground is paved, not built on: those blocks leave no
-      // ruin behind, while every other block does once the city falls.
-      const onPlatform = hits.some(hit => hit.id === "jerusalem-precinct");
-      return [{ ...feature, properties: { ...feature.properties, until, precinct: true, ...(onPlatform ? { platform: true } : {}) } }];
+    // its blocks stay until the platform itself appears (AD 17 here) instead of
+    // leaving a hole in the middle of the city.
+    if (scene.name === "Hierosolyma" && Number.isFinite(hit.from)) {
+      const until = Math.min(Number(feature.properties?.until ?? Infinity), hit.from);
+      return [{ ...feature, properties: { ...feature.properties, until, precinct: true } }];
     }
     return [];
   });
-  // The platform was paved, not planted: no street trees on it at any date.
-  const platform = scene.landmarks.features.find(feature => String(feature.properties?.monumentId) === "jerusalem-precinct");
-  if (scene.name === "Hierosolyma" && scene.trees && platform) {
-    const [x0, y0, x1, y1] = bounds(platform);
-    scene.trees.features = scene.trees.features.filter(({ geometry }) => {
-      const [x, y] = geometry.coordinates as [number, number];
-      return x < x0 || x > x1 || y < y0 || y > y1;
-    });
-  }
 }
 
 function filtersForYear(name: string, year: number, modelReady = false) {
@@ -645,12 +589,6 @@ export function setMonumentYear(map: MapLibreMap, name: string, year: number) {
     if (map.getLayer(id)) map.setFilter(id, (base === "city3d-aqueduct-line" ? aqueductRouteFilter(year)
       : base === "city3d-aqueduct-inferred" ? aqueductInferredFilter(year)
       : aqueductFilter(year)) as Parameters<MapLibreMap["setFilter"]>[1]);
-  }
-  // Jerusalem's planting thins after the city fell: the trees marked with an end
-  // year drop out from AD 70 on, so the hillside reads emptier over the ruins.
-  const treeLayer = sceneId("city3d-trees", name);
-  if (name === "Hierosolyma" && map.getLayer(treeLayer)) {
-    map.setFilter(treeLayer, (year >= 70 ? ["!=", ["get", "until"], 70] : null) as Parameters<MapLibreMap["setFilter"]>[1]);
   }
   if (name === "Roma") {
     const hasRome = !!map.getSource(sceneId("city3d-landmarks", name));
@@ -705,10 +643,7 @@ const ready = name === "Roma" && modelState.get(map)?.ready === true;
     map.setLayoutProperty(ruinFeet, "visibility", ruined ? "visible" : "none");
     // Blocks that give way to a precinct (Jerusalem before AD 17) leave nothing
     // behind: their ground is the platform, not a ruin field.
-    // Only the houses that ended with the city leave a footprint: blocks that
-    // gave way to a monument earlier (Jerusalem's platform, the AD 17 works)
-    // carry an earlier `until` and their ground is the monument, not a ruin.
-    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year], ["!", ["has", "platform"]]]);
+    map.setFilter(ruinFeet, ["all", ["has", "until"], ["<=", ["get", "until"], year], ["!", ["has", "precinct"]]]);
   }
   // The legion's camp belongs to the ruined state for the same reason.
   for (const layer of ["city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label"]) {
@@ -736,7 +671,7 @@ const aqueductRouteFilter = (year: number): FilterSpecification => ["all",
 /** The undocumented link into town, drawn as a lighter dotted run. */
 const aqueductInferredFilter = (year: number): FilterSpecification => ["all",
   ["<=", ["get", "from"], year], ["get", "inferred"]];
-const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-fill", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-bridge"];
+const sceneLayerIds = [...aqueductLayerIds, "city3d-track", "city3d-historic-water-fill", "city3d-historic-water-edge", "city3d-historic-water-label", "city3d-simulated", "city3d-ruin-footprints", "city3d-buried-site", "city3d-ruins", "city3d-legion-precinct", "city3d-legion-tents", "city3d-legion-banners", "city3d-legion-label", "city3d-road-kerb", "city3d-road-paving", "city3d-road-joints", "city3d-street-edge", "city3d-street-paving", "city3d-street-names", "city3d-trees", "city3d-outline-fill", "city3d-outline", "city3d-open", "city3d-landmarks", "city3d-landmark-points", "city3d-labels", "city3d-labels-clamped", "city3d-gate-labels", "city3d-landmark-side-labels", "city3d-bridge"];
 const sceneSourceIds = ["city3d-aqueducts", "city3d-historic-water", "city3d-aqueduct-arches", "city3d-aqueduct-anchors", "city3d-buildings", "city3d-roads", "city3d-ruins", "city3d-legion-camp", "city3d-landmarks", "city3d-labels", "city3d-city-boundary", "city3d-streets", "city3d-trees", "city3d-bridges"];
 
 function sceneId(base: string, name: string) {
@@ -921,17 +856,12 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       paint: { "line-color": "#9c8f79", "line-opacity": 0.7, "line-dasharray": [1.2, 0.5], "line-width": roadWidth(1) } });
   }
   if (scene.trees?.features.length) {
-    // Judea is planted with cypress: a tall dark column, not the round Italian crown.
-    const sprite = (scene.name === "Hierosolyma" ? ensureCypressSprite(map) : undefined) ?? ensureTreeSprite(map);
+    const sprite = ensureTreeSprite(map);
     if (sprite) {
       add("city3d-trees", scene.trees);
-      // Pompeii's street planting read too large against its houses at close zoom.
-      const treeScale = scene.name === "Pompeii" ? 0.62 : 1;
       addLayer({ id:id("city3d-trees"), type:"symbol", source:id("city3d-trees"),minzoom:14.2,
         layout:{"icon-image":sprite,"icon-anchor":"bottom","icon-pitch-alignment":"viewport","icon-allow-overlap":true,
-          // The cypress art is a tall narrow column, so it takes a smaller icon-size
-          // than the round crown to stand at the same height on the street.
-          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",treeScale * (scene.name === "Hierosolyma" ? 0.17 : 0.25),["get","size"]],16,["*",treeScale * (scene.name === "Hierosolyma" ? 0.44 : 0.66),["get","size"]],17.5,["*",treeScale * (scene.name === "Hierosolyma" ? 0.70 : 1.05),["get","size"]]]} });
+          "icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],14.2,["*",0.25,["get","size"]],16,["*",0.66,["get","size"]],17.5,["*",1.05,["get","size"]]]} });
     }
   }
   // Aqueducts are drawn whether or not the city has monument massing: a route that
@@ -1058,6 +988,16 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "circle-stroke-color": "#fff7e6", "circle-stroke-width": 1,
     },
   });
+  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
+    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
+    layout: {
+      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
+      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
+      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
+      "text-max-width": 8, "text-padding": 1,
+    },
+    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
+  });
   addLayer({
     id: id("city3d-labels"),
     type: "symbol",
@@ -1074,25 +1014,13 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "text-allow-overlap": false,
       "text-ignore-placement": false,
       "text-optional": true,
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], ["get", "h"], 0]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
     },
     paint: {
       "text-color": "#3b2d1c",
       "text-halo-color": "#fffaf0",
       "text-halo-width": 1.6,
     },
-  });
-  // The gate and stair labels go in after the general labels, so a minor gate
-  // yields its text to a monument that was already labelled on the map.
-  if (scene.labels.features.some(feature => feature.properties?.labelSide)) addLayer({
-    id: id("city3d-gate-labels"), type: "symbol", source: id("city3d-labels"), filter: byYear.gates,
-    layout: {
-      "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 10,
-      "text-anchor": ["case", ["==", ["get", "labelSide"], "left"], "top-right", "bottom-left"],
-      "text-offset": ["case", ["==", ["get", "labelSide"], "left"], ["literal", [-0.2, 0.8]], ["literal", [0.2, -0.8]]],
-      "text-max-width": 8, "text-padding": 1,
-    },
-    paint: { "text-color": "#463321", "text-halo-color": "#fff7e6", "text-halo-width": 1.3 },
   });
   const labelLayout = {
     "text-field": ["get", "name"],
@@ -1103,7 +1031,7 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
     "text-allow-overlap": false,
     "text-ignore-placement": false,
     "text-optional": true,
-    "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], ["get", "h"], 0]],
+    "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
   } as Record<string, unknown>;
   // Same label, same style: this copy differs only in taking an explicit anchor,
   // used for the labels clampCityLabels moves back inside the canvas edge.
