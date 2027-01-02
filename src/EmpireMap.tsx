@@ -916,6 +916,7 @@ export default function EmpireMap({
           layers.addSceneLayers(map!, { ...scene, buildings: ready ?? { type: "FeatureCollection", features: [] } }, selectedYear.current, cityRoadsVisible.current);
           terrainDropPending = true;
           terrainDropTries = 0;
+          terrainIdleTicks = 0;
           timing(name).mount = Math.round(performance.now() - mountStarted);
           installed.add(name);
           mounted.set(name, scene);
@@ -978,6 +979,7 @@ export default function EmpireMap({
     // idle puts the terrain back.
     let terrainDropPending = false;
     let terrainDropTries = 0;
+    let terrainIdleTicks = 0;
     let terrainRestoreSkip = false;
     const boundaryCentre = (collection: GeoJSON.FeatureCollection | undefined): [number, number] | null => {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, count = 0;
@@ -1071,11 +1073,17 @@ export default function EmpireMap({
               // Drop the terrain for an idle pass, up to a few times: the app puts it
               // back between passes, and the pipeline only resets when a pass runs
               // with the terrain actually down.
-              if (terrainDropPending && map.getTerrain() && terrainDropTries < 6) {
-                terrainDropTries += 1;
-                terrainRestoreSkip = true;
-                map.setTerrain(null);
-                return;
+              if (terrainDropPending) {
+                terrainIdleTicks += 1;
+                // Space the drops out: the app only re-applies the terrain on an idle,
+                // so every third pass is one where the surface is actually up again.
+                if (terrainIdleTicks % 3 === 0 && map.getTerrain() && terrainDropTries < 15) {
+                  terrainDropTries += 1;
+                  terrainRestoreSkip = true;
+                  map.setTerrain(null);
+                  return;
+                }
+                if (terrainDropTries >= 15) terrainDropPending = false;
               }
               applyCityTerrain();
             });
