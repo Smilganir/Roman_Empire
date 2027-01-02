@@ -823,7 +823,10 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
   sceneGenerations.set(scene.name, (sceneGenerationCounter += 1));
   const id = (base: string) => sceneId(base, scene.name);
   const add = (base: string, data: GeoJSON.FeatureCollection) => {
-    map.addSource(id(base), { type: "geojson", data });
+    // TEMP PROBE (switch-bug diagnosis): hand maplibre a fresh copy of the data
+    // instead of the cached scene object it may already have processed.
+    const cloned = typeof structuredClone === "function" ? structuredClone(data) : (JSON.parse(JSON.stringify(data)) as GeoJSON.FeatureCollection);
+    map.addSource(id(base), { type: "geojson", data: cloned });
     // TEMP PROBE (switch-bug diagnosis): what the scene actually handed the style.
     console.log("[city3d] add source", id(base), "features=" + (data?.features?.length ?? -1));
   };
