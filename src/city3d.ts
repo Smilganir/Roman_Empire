@@ -1167,9 +1167,28 @@ export function addSceneLayers(map: MapLibreMap, scene: CityScene, year: number,
       "styleLoaded=" + String(map.isStyleLoaded()), "loaded=" + String(map.loaded()),
       "keys=" + srcKeys.join("|"));
   };
+  // TEMP PROBE C: what keeps the style un-loaded. Every source with its loaded
+  // state, any layer pointing at a source that is no longer in the style, and
+  // the sprite/glyph state.
+  const probeC = () => {
+    const style = map.getStyle();
+    const sourceIds = Object.keys(style.sources);
+    const loadedMap = sourceIds.map((key) => key + "=" + String(map.isSourceLoaded(key))).join(",");
+    const dangling = style.layers
+      .filter((layer) => "source" in layer && layer.source && !sourceIds.includes(String(layer.source)))
+      .map((layer) => layer.id + "->" + String((layer as { source?: string }).source));
+    const stillCity = style.layers.filter((layer) => layer.id.includes("city3d")).length;
+    console.log("[city3d] probeC", "styleLoaded=" + String(map.isStyleLoaded()), "loaded=" + String(map.loaded()),
+      "sources=" + sourceIds.length, "loadedMap=" + loadedMap,
+      "dangling=" + dangling.length + (dangling.length ? ":" + dangling.join("|") : ""),
+      "city3dLayers=" + stillCity,
+      "sprite=" + String((style as { sprite?: unknown }).sprite ? "set" : "none"),
+      "glyphs=" + String((style as { glyphs?: unknown }).glyphs ? "set" : "none"));
+  };
   probeB("now");
   window.setTimeout(() => probeB("t+2s"), 2000);
   window.setTimeout(() => probeB("t+6s"), 6000);
+  window.setTimeout(probeC, 6000);
 }
 /** Floating map controls on the phone sit over the canvas: clear them when
  * deciding whether a label still has room. */
