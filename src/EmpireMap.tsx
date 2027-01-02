@@ -2114,7 +2114,7 @@ export default function EmpireMap({
           </div>
         </div>}
         {active3D && <button type="button" className="map-exit-city" onClick={exitCity}>Back</button>}
-        {eventFocus && !active3D && <button type="button" className="map-exit-city" onClick={exitEventFocus}>Back</button>}
+        {eventFocus && !active3D && <button type="button" className="map-exit-city map-event-back" style={mobileMap ? { position: "fixed", left: 12, bottom: 16, zIndex: 8 } : undefined} onClick={exitEventFocus}>Back</button>}
         {showReset && !active3D && !eventFocus && <button type="button" className="map-reset" onClick={goToOverview}>Reset map</button>}
       </div>
       {active3D && cityIdentity && (cityCardOpen
