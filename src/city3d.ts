@@ -810,12 +810,15 @@ export function removeSceneLayers(map: MapLibreMap, name: string) {
   for (const layer of map.getStyle().layers) {
     if (layer.id.endsWith(suffix) && map.getLayer(layer.id)) map.removeLayer(layer.id);
   }
+  // TEMP PROBE (switch-bug diagnosis): keep the old city's sources instead of
+  // removing them. Removing a source whose geojson data is still being processed
+  // is the classic way to wedge the worker, and every post-switch source dies.
   for (const base of sceneSourceIds) {
     const id = sceneId(base, name);
-    if (map.getSource(id)) map.removeSource(id);
+    if (!map.getSource(id)) continue;
   }
   for (const id of Object.keys(map.getStyle().sources)) {
-    if (id.endsWith(suffix) && map.getSource(id)) map.removeSource(id);
+    if (id.endsWith(suffix) && map.getSource(id)) continue;
   }
 }
 
